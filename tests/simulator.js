@@ -51,6 +51,10 @@ function verifyPower(){
   assert(p.shareMean===(peak?(100*annual/peak).toFixed(2)+'%':'—'),'mean vs peak')
  }
 }
+// The page opens with the design of the paper: BELT alone, 1 x 1 km panels. The other checks start from three bands.
+assert(coreSide===1&&mode===1&&mask===1&&activeTracks().every(t=>t.band===0)&&activeTracks().reduce((a,t)=>a+t.n,0)===8534830&&powerReadings(phase).electricMean==='3.49','start '+[coreSide,mode,mask,powerReadings(phase).electricMean]);
+assert(/id="size" value="1"/.test(html),'size field at the start');
+snapshot('initial');mask=7;chooseSide(331);
 if(part('core')){
 // The embedded tables unpack to the exact calculated files.
 {const fs=require('fs'),large=fs.readFileSync(__dirname+'/../data/large.bin'),f=[];
@@ -158,10 +162,10 @@ assert(compact(9999)==='9,999'&&compact(40259)==='40.3k'&&compact(15164219)==='1
  for(let t=64;t<81;t++){const a=infraredColor(t),b=infraredColor(t+1);assert(abs(b[0]-a[0])+abs(b[1]-a[1])>14,'one degree is visible at '+t)}
  const was=[az,el,phase];sun=season(phase);const lon=atan2(sun[1],sun[0]),hue=()=>{update();draw();const im=scene.getImageData(0,0,cv.width,cv.height).data;let red=0,other=0;for(let k=0;k<view.z.length;k+=7){const x=k%view.w-view.ox,y=(k/view.w|0)-view.oy,q=view.z[k];if(q===-9||Math.hypot(x,y)<view.r)continue;const o=4*k;if(im[o]>1.6*im[o+1]&&im[o]>2.5*im[o+2])red++;else other++}return red/(red+other)};
  az=lon+PI-.5;el=.2;const behind=hue();snapshot('backSide');az=lon+.5;const front=hue();assert(behind>.7&&front<.05,'back '+behind+' front '+front);[az,el,phase]=was;update();draw()}
-// Start: Core, Lower and Upper with the largest squares that leave no band empty.
-assert(coreSide===331&&mode===1&&mask===7&&new Set(activeTracks().map(t=>t.band)).size===3,'initial');
+// Three bands with the largest squares that leave no band empty.
+assert(coreSide===331&&mode===1&&mask===7&&new Set(activeTracks().map(t=>t.band)).size===3,'three bands');
 for(let d=332;d<=3875;d++)assert(layouts[d].panels.includes(0),'331 km is the largest');
-snapshot('initial');mask=1;chooseSide(200);
+snapshot('threeBands');mask=1;chooseSide(200);
 assert(coreSide===200&&activeTracks().length===1&&activeTracks()[0].n===202&&activeTracks()[0].h===2429,'BELT');
 assert(!html.includes('Layout')&&!html.includes('Grid ·'),'no layout selector');
 assert(influenceTotal(1,0)[4]===-means[4]&&means[4]===0&&influenceTotal(1,0)[0]===0,'packed totals');

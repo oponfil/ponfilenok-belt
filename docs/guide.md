@@ -1,6 +1,6 @@
 # Using the simulator
 
-Open `ponfilenok-belt.html` in Chrome. Reload the page to return every setting to its default. The physics is described in [model.md](model.md).
+Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and 1 × 1 km panels, the baseline design. Reload the page to return every setting to its default. The physics is described in [model.md](model.md).
 
 ## Scene
 

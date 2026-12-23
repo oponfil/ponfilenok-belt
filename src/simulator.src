@@ -151,7 +151,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="pair"><h2>Orbital bands</h2><small id="ltan" tabindex="0" data-tip="Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.">Sun-synchronous, 18:00 LTAN</small></div>
 <div id="models" class="tab"><button>Surface</button><button class="active">Satellites</button></div>
 <div id="packedBox">
-<div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="331" step="1" min="1" max="3875"><small>km</small></div></div>
+<div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3875"><small>km</small></div></div>
 <div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">331</button><button type="button">430</button></div>
 <canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km."></canvas>
 <div class="pair"><span id="counts"></span></div></div>
@@ -172,7 +172,7 @@ const $=id=>document.getElementById(id),{cos,sin,abs,sqrt,atan2,asin,acos,pow,mi
 const names=['Belt of Eternal Light','Lower','Upper','Outer'],codes='ABCD',colors=['#f2f6fa','#ffc173','#35e07f','#d69afb'],limits=[[1442,2430],[400,1442],[2430,3272],[3272,TOP-R]];
 const fmt=x=>x.toLocaleString('en-US',{maximumFractionDigits:2}),pw=x=>x.toFixed(2),buttons=id=>Array.from($(id).children);
 const data=new Float32Array(Uint8Array.from(atob('TABLEDATA'),c=>c.charCodeAt(0)).buffer);
-let mask=7,mode=1,phase=83,fromSun=false,az=1.19,el=.32,zoom=1,means,series,year,drag=null; // series: 180 steps, year: 365 days
+let mask=1,mode=1,phase=83,fromSun=false,az=1.19,el=.32,zoom=1,means,series,year,drag=null; // series: 180 steps, year: 365 days
 // Surface table: 180 dates, 16 band selections, 29 values in PW at the mean distance from the Sun.
 const value=(k,c=mask)=>data.subarray((k*16+c)*29,(k*16+c+1)*29);
 const sum=row=>row[0]+row[1]+row[2]+row[3];
@@ -283,8 +283,8 @@ const layouts=(()=>{
  return list
 })();
 function bandAt(h){return h<1442?1:h<2430?0:h<3272?2:3}
-// Start with the largest squares that fit in every band. Outer is off at first.
-let coreSide=layouts.findLastIndex(o=>o&&o.panels.every(n=>n)),panelSide=coreSide,SQ,tracks=[];
+// The page opens with the design of the paper: BELT alone (mask 1) with 1 km squares.
+let coreSide=1,panelSide=coreSide,SQ,tracks=[];
 const coreShadows=new Float32Array(unpack('CORESHADOWS',SHADOWSSIZE).buffer);
 // Up to 430 km (litMax) BELT alone is never shaded and never shades Earth.
 const clearCore=()=>mode&&mask===1&&panelSide<=litMax;
