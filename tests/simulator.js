@@ -53,7 +53,7 @@ function verifyPower(){
  }
 }
 // The page opens with the design of the paper: BELT alone, 1 x 1 km panels. The other checks start from three bands.
-assert(coreSide===1&&mode===1&&mask===1&&activeTracks().every(t=>t.band===0)&&activeTracks().reduce((a,t)=>a+t.n,0)===layouts[1].panels[0]&&powerReadings(phase).electricMean==='3.31','start '+[coreSide,mode,mask,powerReadings(phase).electricMean]);
+assert(coreSide===1&&mode===1&&mask===1&&activeTracks().every(t=>t.band===0)&&activeTracks().reduce((a,t)=>a+t.n,0)===layouts[1].panels[0]&&powerReadings(phase).electricMean==='3.29','start '+[coreSide,mode,mask,powerReadings(phase).electricMean]);
 // The rest starts from the layout without light pressure and from panels that deflect nothing.
 const defaults={...panelDefaults};
 const usePressure=on=>{Object.assign(panelDefaults,on?defaults:{...defaults,deflected:0});Object.assign(panelNow,panelDefaults);efficiency=.3;layoutKey='';layOut();if(!on)setOrbits(null);update()};
@@ -114,8 +114,8 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  // Without light pressure every size has the orbits of bands.bin in all bands.
  const far=packing(1e9,0,.9);for(const d of sizes){const a=far(d,layouts[d].first.panels[0]),b=layouts[d].first.orbits;assert(a.length===b.length&&a.every((o,i)=>abs(o.h-b[i][0])<.01&&abs(o.n-b[i][1])<=1),'no pressure '+d)}
  usePressure(true);mask=1;mode=1;coreSide=1;update();const o=layouts[1];
- assert(activeTracks().length===201&&panelCount()===8061758&&abs(o.ratio[0]-8061758/8534830)<1e-12&&o.swing[0]>50&&o.swing[0]<55,'orbits of the default design '+[activeTracks().length,panelCount(),o.swing]);
- [.945,.889,.659,.701].forEach((v,c)=>near(o.ratio[c],v,'panels of band '+codes[c],.002));
+ assert(activeTracks().length===200&&panelCount()===8018376&&abs(o.ratio[0]-8018376/8534830)<1e-12&&o.swing[0]>54&&o.swing[0]<60,'orbits of the default design '+[activeTracks().length,panelCount(),o.swing]);
+ [.940,.889,.638,.695].forEach((v,c)=>near(o.ratio[c],v,'panels of band '+codes[c],.002));
  assert(abs(sizeTotals(1)[0]-received(means))<1e-3,'power by size');
  // Seen from the Sun on dates between those of the calculation, neighbouring orbits of A and B drawn point by point stay
  // apart, and A stays out of the shadow of Earth. Orbits of C and D keep their distance along the radius.
@@ -130,15 +130,21 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=400+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}
  // Heavier panels and more deflected light leave more orbits.
  const count=q=>{put(q);return o.ratio[0]};
- near(count({density:100}),.817,'100 g/m2');near(count({density:1000}),.985,'1000 g/m2');near(count({deflected:0}),.39,'nothing deflected',.03);near(count({density:100,deflected:0}),.04,'100 g/m2, nothing deflected',.02);
- // The deflected light heats nothing: 63% of the light is absorbed instead of 90%.
+ near(count({density:100}),.802,'100 g/m2');near(count({density:1000}),.980,'1000 g/m2');near(count({deflected:0}),.39,'nothing deflected',.03);near(count({density:100,deflected:0}),.04,'100 g/m2, nothing deflected',.02);
+ // The deflected light does not heat its own panel: 63% of the light is absorbed instead of 90%.
  put({});assert(abs(balance.kept-.63)<1e-12,'heat');
- {const h=balance,single=(.63*1361*meanFlux/(2*.85*sigma))**.25-273.15;assert(h.temperature[0]>single+2&&h.temperature[0]<single+12,'cooler panels '+[h.temperature[0],single]);
+ {const h=balance,single=(.63*1361*meanFlux/(2*.85*sigma))**.25-273.15;assert(h.temperature[0]>single+2&&h.temperature[0]<single+14,'cooler panels '+[h.temperature[0],single]);
   const heat=h.load[0],lost=.85*sigma*(h.temperature[0]+273.15)**4*h.faces[0];assert(abs(heat/lost-1)<.01,'balance '+[heat,lost])}
+ // The deflected light leaves as a fan from 90 to 97 degrees: not brighter than the Sun, with sin^2 most = pi sin^2 rho / rho.
+ {let solid=0,power=0,lean=0,flat=0;const N=2000,rho=.26656*D;for(let i=0;i<N;i++){const g=fan.most*(i+.5)/N,w=sin(g)*cos(g);solid+=w*fan.most/N*2*rho;power+=w;lean+=w*sin(g);flat+=w*cos(g)}assert(abs(solid/(PI*sin(rho)**2)-1)<1e-4&&abs(fan.most/D-6.94)<.01&&abs(lean/power-fan.lean)<1e-5&&abs(flat/power-fan.flat)<1e-5,'fan '+[solid,fan.most,fan.lean,fan.flat])}
+ // Part of it meets other panels and heats them, but not in Surface mode. Its share follows the area of the panels.
+ {mask=1;put({});const met=balance.flow[0][0],share=fanShare(1,0,0);assert(share>.06&&share<.07,'fan on BELT '+share);const pure=balance.load[0];panelNow.deflected=0;const without=heatBalance(1,1,means).flow[0][0];panelNow.deflected=30;assert(abs(balance.load[0]-pure)<1e-12&&met>without*.6,'heat of the fan '+[met,without]);
+  const total=c=>[0,1,2,3].reduce((s,b)=>s+fanShare(1,c,b),0);[.0785,.085,.041,.018].forEach((v,c)=>{near(total(c),v,'light of '+codes[c]+' on panels',.002);near(total(c),fanLost[c],'the same in the layout',.002)});
+  for(const d of [4,150,1000,3500])for(let c=0;c<4;c++)for(let b=0;b<4;b++){const v=fanShare(d,c,b);assert(v>=0&&v<.12,'fan '+[d,c,b,v])}}
  // The table of sparse.cpp for the full bands agrees with heat.cpp.
  for(let c=0;c<4;c++){const a=heatShares(1,1<<c,c);[a.to[c],a.earth,a.lit].forEach((v,i)=>assert(abs(v-atSparse[12*c+8+i])<.004,'heat of a full band '+[c,i,v,atSparse[12*c+8+i]]));const s=sharesOf(1,1<<c,c);assert(s.earth>a.earth&&s.earth<atSparse[12*c+1]*1.02&&s.to[c]<a.to[c],'a sparser band sees more of Earth')}
  // Light against the real orbits of the default design at 1 km, from "bands layout".
- for(const [m,want,earth] of [[2,{1:.9764},.0025],[4,{2:.9136},0],[8,{3:.7144},.01798],[7,{0:.9949,1:.9764,2:.9095},.0025],[15,{0:.9516,1:.9408,2:.8472,3:.6806},.02008]]){let e=0;for(let k=0;k<180;k++)e+=takenFromEarth(1,m,k)/ref/180;near(e,earth,'light of Earth '+m,.0004);
+ for(const [m,want,earth] of [[2,{1:.9765},.00249],[4,{2:.9150},0],[8,{3:.7146},.0179],[7,{0:.9952,1:.9765,2:.9111},.00249],[15,{0:.9518,1:.9412,2:.8498,3:.6812},.02001]]){let e=0;for(let k=0;k<180;k++)e+=takenFromEarth(1,m,k)/ref/180;near(e,earth,'light of Earth '+m,.0004);
   for(const c in want){let v=0;for(let k=0;k<180;k++)v+=flux[k]/180*shareOf(o,+c,m,k);near(v,want[c],'light of '+codes[c]+' in '+m)}}
  // Bands gain light when the others are sparser, but not more than without them.
  {mask=15;put({density:100,deflected:0});const thin=means.slice(0,4).map((v,c)=>v/max(1,o.panels[c])),there=o.panels.slice();usePressure(false);mask=15;update();const full=means.slice(0,4).map((v,c)=>v/layouts[1].panels[c]);for(let c=0;c<4;c++)if(there[c])assert(thin[c]>=full[c]-1e-12&&thin[c]<=1.361e-6*meanFlux+1e-12,'light of a panel '+[c,full[c],thin[c]]);usePressure(true);mask=1;update()}
@@ -162,7 +168,7 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  // The curve of all sizes is calculated in short steps and then equals the direct one.
  {const direct=sizeTotals(1).slice();setOrbits(lay);let steps=0;while(!sizeTotals(1,5))steps++;assert(steps>3&&totalsOf[1].every((v,i)=>v===direct[i]),'curve in steps '+steps)}
  // The largest size with an orbit in every band.
- assert(sizes.filter(d=>!layouts[d].panels.includes(0)).at(-1)===246,'246 km is the largest');
+ assert(sizes.filter(d=>!layouts[d].panels.includes(0)).at(-1)===239,'239 km is the largest');
  usePressure(false);[mask,mode,coreSide]=save;update()}
 // Sunlight reflected by Earth.
 {const save=[mask,mode,coreSide];
@@ -269,7 +275,7 @@ for(const w of [236,296,340,400]){
  assert((sweepX(10,w)-sweepX(1,w))/(w-44)<.17&&abs((sweepX(3875,w)-sweepX(100,w))/(w-44)-.55)<.02,'x proportions');
 }
 sweep.clientWidth=296;
-assert(buttons('sizeLabels').map(b=>b.textContent).join(',')==='1,3,10,30,100,246,430','seven presets');
+assert(buttons('sizeLabels').map(b=>b.textContent).join(',')==='1,3,10,30,100,239,430','seven presets');
 // The power axis fits the curve: it fills most of the height, with a margin.
 for(const m of [1,3,7,15]){mask=m;update();const some=totals.filter(p=>p>0),hi=sweepY(max(...some),184),lo=sweepY(min(...some),184);assert(hi>32&&lo<161&&(lo-hi)/129>.85,'fit '+m+' '+[lo,hi]);assert(powerTicks(powerMin,powerMax).length>=3,'ticks '+m)}
 mask=1;update();

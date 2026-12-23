@@ -38,6 +38,11 @@ assert len(warm)==4*(4+32*14)
 # Rebuild in model/ by running ./sparse ../data/bands.bin > ../data/sparse.bin   The format is described in sparse.cpp.
 sparse=Path('../data/sparse.bin').read_bytes()
 assert len(sparse)==4*4*3*4
+# Deflected light that meets panels. The loop that writes it is in docs/development.md.
+fan=[[float(x) for x in l.split(',')] for l in Path('../data/fan.csv').read_text().split()]
+assert all(len(v)==21 for v in fan) and fan[0][0]==1 and fan[-1][0]==3875 and all(a[0]<b[0] for a,b in zip(fan,fan[1:])) and all(fan[0][1:5])
+assert s.count('FANDATA')==1
+s=s.replace('FANDATA',str(fan).replace(' ','').replace('.0,',','))
 # The large tables are stored as raw deflate and unpacked by inflate() in the page.
 import zlib
 def deflate(b):

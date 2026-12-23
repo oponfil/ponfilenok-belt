@@ -122,7 +122,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="panelFields">
 <div class="pair" data-tip="Share of the light on the side towards the Sun that becomes electricity, at working temperature. It cannot exceed the absorbed light: absorptance times the light that is not deflected."><label for="efficiency">Efficiency</label><span class="flex range"><span id="efficiencyMin">1</span><input type="range" id="efficiencyRange" min="1" max="100" step="1" value="30" aria-label="Efficiency"><span id="efficiencyMax">100</span></span><span class="flex"><input type="number" id="efficiency" min="1" max="100" step="1" value="30"><small>%</small></span></div>
 <div class="pair" id="absorptanceRow" data-tip="Share of the light that is not deflected and that the panel absorbs. The rest is reflected towards the Sun. The more it absorbs, the hotter it gets."><label for="absorptance">Absorptance</label><span class="flex range"><span id="absorptanceMin">1</span><input type="range" id="absorptanceRange" min="1" max="100" step="1" value="90" aria-label="Absorptance"><span id="absorptanceMax">100</span></span><span class="flex"><input type="number" id="absorptance" min="1" max="100" step="1" value="90"><small>%</small></span></div>
-<div class="pair" id="deflectedRow" data-tip="Share of sunlight that the cells cannot use and that the panel sends sideways, at 90° to the sunlight. It does not heat the panel, and its recoil holds the orbit against light pressure. More of it leaves room for more orbits. The maximum is what the electricity leaves free."><label for="deflected">Deflected light</label><span class="flex range"><span id="deflectedMin">0</span><input type="range" id="deflectedRange" min="0" max="99" step="1" value="30" aria-label="Deflected light"><span id="deflectedMax">99</span></span><span class="flex"><input type="number" id="deflected" min="0" max="99" step="1" value="30"><small>%</small></span></div>
+<div class="pair" id="deflectedRow" data-tip="Share of sunlight that the cells cannot use and that the panel sends sideways, at 90° to 97° to the sunlight. It does not heat the panel, and its recoil holds the orbit against light pressure. More of it leaves room for more orbits. The maximum is what the electricity leaves free."><label for="deflected">Deflected light</label><span class="flex range"><span id="deflectedMin">0</span><input type="range" id="deflectedRange" min="0" max="99" step="1" value="30" aria-label="Deflected light"><span id="deflectedMax">99</span></span><span class="flex"><input type="number" id="deflected" min="0" max="99" step="1" value="30"><small>%</small></span></div>
 <div class="pair" id="emissivityRow" data-tip="How well both faces radiate heat, compared with an ideal black surface. The higher it is, the cooler the panel."><label for="emissivity">Emissivity</label><span class="flex range"><span id="emissivityMin">5</span><input type="range" id="emissivityRange" min="5" max="100" step="1" value="85" aria-label="Emissivity"><span id="emissivityMax">100</span></span><span class="flex"><input type="number" id="emissivity" min="5" max="100" step="1" value="85"><small>%</small></span></div>
 <div class="pair" id="onboardRow" data-tip="Share of the electricity used on the panels, where it turns into heat. The rest is sent away from Earth."><label for="onboard">On-board use</label><span class="flex range"><span id="onboardMin">0</span><input type="range" id="onboardRange" min="0" max="100" step="1" value="100" aria-label="On-board use"><span id="onboardMax">100</span></span><span class="flex"><input type="number" id="onboard" min="0" max="100" step="1" value="100"><small>%</small></span></div>
 <div class="pair" id="densityRow" data-tip="Mass of a panel per square metre. Light pressure shifts the orbits of light panels more, so fewer orbits fit into the bands."><label for="density">Density</label><span class="flex range"><span id="densityMin">50</span><input type="range" id="densityRange" min="0" max="100" step="0.5" value="39" aria-label="Density"><span id="densityMax">5,000</span></span><span class="flex"><input type="number" id="density" min="50" max="5000" step="10" value="300"><small>g/m²</small></span></div>
@@ -154,7 +154,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="models" class="tab"><button>Surface</button><button class="active">Satellites</button></div>
 <div id="packedBox">
 <div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3875"><small>km</small></div></div>
-<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">246</button><button type="button">430</button></div>
+<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">239</button><button type="button">430</button></div>
 <canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km."></canvas>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
@@ -288,12 +288,20 @@ const layouts=(()=>{
 })();
 // Light pressure and the orbits of all bands. Orbits are nearly circular. The light pressure in the
 // orbital plane shifts them sideways, and the shift z (eccentricity vector times the orbit radius) turns with
-// the season. Panels hold it down with the recoil of the light they send sideways, at 90 degrees to sunlight.
-// All panels face the Sun, so such a beam meets them edge-on and passes. It avoids Earth by 100 km.
+// the season. Panels hold it down with the recoil of the light they send sideways. It leaves as a fan, see "fan". Most of
+// it passes between the panels, which are almost edge-on to it. The whole fan avoids Earth by 100 km.
 // A and B stay nested as seen from the Sun on every date, with the same free gap as in core_A.py.
 // Orbits of C and D cross in this view and keep the altitude step of bands.cpp at every point.
 const beltMax=141,atSparse=new Float32Array(Uint8Array.from(atob('CKy8PJWKDz6O/488YAarPGLTYj0Y3wM+O/KGPDWqozxtoIs9eqL+Pdlegzz13KA8A522PPT9WD7Ny7A8S+PMPJJEZD1gykk+BemiPINbyTx/aow9/0ZEPnHbnTwks8c8DEkDPXd3zz08C3s8GUlyPOsNvj2GVMM9BZFxPMsuYTy7Auw9ZfS+PeAgbjwFfVs8lYqDPd+WpT1DZZM8R2fAO7ptCz6J9qI98Q2SPNu3tTuzVjM+meChPYN/kTyjTrE7'),c=>c.charCodeAt(0)).buffer);
 const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabola through q = 0, 0.5 and 1
+// The beam cannot be brighter than the Sun, whose disk has the angular radius rho, and a flat panel cannot shine along
+// itself. If the beam is not wider than the Sun sideways, it takes at least the angles from 0 to "most" above the panel,
+// towards the Sun, which is 90 to 97 degrees to sunlight. The light at the angle g is proportional to sin g. "lean" and
+// "flat" are the means of sin g and cos g.
+const fan=(()=>{const rho=.26656*D,most=asin(sin(rho)*sqrt(PI/rho)),s=sin(most);return {most,lean:2*s/3,flat:2*(1-cos(most)**3)/(3*s*s)}})();
+// Share of the deflected light of A, B, C and D that meets any panel, with all bands on and 1 km squares, from
+// pressure_check.cpp. It pushes these panels against their own steering, so it is not counted as useful.
+const fanLost=[.078,.085,.041,.018];
 const packing=(()=>{
  const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=400,GAP=.001,DEL=23.72*D,ALPHA=.272*D,P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
  const b=h=>(R+h)*cos(asin(((R+h)/TOP)**3.5)+DEL),C=b(2430)/(R+2430),RHO=(R+LOW)*C*C; // as in core_A.py
@@ -309,13 +317,13 @@ const packing=(()=>{
  // Sun. S is the part of the direction to the Sun in the orbital plane, along x. In the shadow of Earth there is no force.
  // Opposite the shadow a beam then gives no force along y, so that the orbit neither rises nor falls.
  function forces(a,S){
-  const Z=sqrt(max(0,1-S*S)),edge=sqrt(1-R*R/(a*a))/S,dark=edge<1?acos(edge):0,out=Array.from({length:BEAMS+1},()=>[0,0]),turns=96;
+  const Z=sqrt(max(0,1-S*S)),reach=sqrt(a*a-CLEAR*CLEAR),edge=sqrt(1-R*R/(a*a))/S,dark=edge<1?acos(edge):0,out=Array.from({length:BEAMS+1},()=>[0,0]),turns=96;
   for(let i=0;i<turns;i++){
    const u=(PI-dark)*(2*(i+.5)/turns-1),x=cos(u),y=sin(u),w=(1-dark/PI)/turns;
    // The eccentricity vector changes by twice the force along the orbit times the radius, less the radial force times the tangent.
    const add=(o,p,q)=>{const radial=p*x+q*y,along=q*x-p*y;o[0]+=w*(radial*x-2*along*y)/1.5;o[1]+=w*(2*along*x+radial*y)/1.5};
    add(out[0],S,0);
-   const X=a*x*Z,Y=a*y,near=CLEAR*CLEAR-(a*x*S)**2,most=near>0?PI-asin(min(1,sqrt(near)/sqrt(X*X+Y*Y))):PI,outwards=atan2(Y,X);
+   const X=a*x*Z,Y=a*y,away=sqrt(X*X+Y*Y),behind=max(0,-a*x*S),most=acos(max(-1,min(1,max(...[0,.5,1].map(q=>(behind*sin(q*fan.most)-reach)/(away*cos(q*fan.most))))))),outwards=atan2(Y,X);
    const beam=(o,angle,part)=>{let q=angle-outwards;q-=T*Math.round(q/T);q=outwards+max(-most,min(most,q));add(o,-part*cos(q)*Z,-part*sin(q))};
    for(let k=0;k<BEAMS;k++)if(abs(u)<dark)beam(out[k+1],cos(T*k/BEAMS)>0?PI:0,abs(cos(T*k/BEAMS)));else beam(out[k+1],T*k/BEAMS+PI,1)
   }
@@ -340,7 +348,7 @@ const packing=(()=>{
    fourier(re,im,-1);for(let j=0;j<N;j++){const q=(twice?gain[j]*gain[j]:gain[j])/N;re[j]*=q;im[j]*=q}fourier(re,im,1)
   };
   // The nearest force that the beams can give: they reach every point of a polygon.
-  const reach=o.force.map(f=>Float64Array.from(f.slice(1).flat(),v=>v*deflected)),best=[0,0];
+  const reach=o.force.map(f=>Float64Array.from(f.slice(1).flat(),v=>v*deflected*fan.flat*(1-fanLost[bandAt(o.h)]))),best=[0,0];
   const nearest=(v,x,y)=>{
    let out=false,least=1e99;best[0]=x;best[1]=y;
    for(let k=0;k<2*BEAMS;k+=2){const l=(k+2)%(2*BEAMS);if((v[l]-v[k])*(y-v[k+1])<(v[l+1]-v[k+1])*(x-v[k])){out=true;break}}
@@ -400,7 +408,7 @@ const packing=(()=>{
  }
  return (mass,deflected,absorptance)=>{
   prepared??=[lower,middle,upper].map(v=>v.map(prepare));
-  const push=(1-deflected)*(2-absorptance)+deflected;
+  const push=(1-deflected)*(2-absorptance)+deflected*(1+fan.lean);
   const [under,belt,over]=prepared.map(v=>v.map(o=>shift(o,mass,push,deflected))),inner=[under.map(outline),belt.map(outline)];
   const mix=(p,q,w)=>p.map((v,j)=>v+w*(q[j]-v));
   const between=(list,h)=>{
@@ -553,6 +561,16 @@ function sharesOf(d,live,c){
  if(o.ratio[c]<1){const [self,earth,lit,front]=sparser(c,o.ratio[c]);q[c]*=self;q[4]*=earth;for(let i=5;i<13;i++)q[i]*=i===5?lit:front}
  return {to:q.slice(0,5),earth:q[4],lit:q[5],front:q.slice(6)}
 }
+// Share of the deflected light of band c that meets the panels of band b, from pressure_check.cpp for the default orbits of
+// some sizes. Per area of the panels that it meets it changes slowly with the size.
+const fanShare=(()=>{
+ const rows=[[1,8018376,13479531,9867806,41171432,0.06406,0.00776,0.00392,0.00245,0.00528,0.0756,0.00189,0.00193,0.00186,0.00203,0.03513,0.00181,0.00023,0.00025,0.00043,0.01653],[2,8097572,13627000,10002284,41337332,0.06486,0.00783,0.00438,0.00239,0.00526,0.07675,0.00205,0.00197,0.00193,0.00207,0.03504,0.00175,0.00027,0.00026,0.00039,0.01628],[3,8058564,13698513,10047069,41566725,0.06335,0.00759,0.0047,0.00247,0.00581,0.07726,0.00193,0.00185,0.00213,0.00222,0.03523,0.00174,0.00022,0.00021,0.00048,0.01581],[5,8215500,13819350,10324825,41659400,0.06184,0.00823,0.00416,0.00271,0.00567,0.07671,0.00204,0.00203,0.00217,0.00205,0.03422,0.00177,0.00025,0.00025,0.0005,0.01462],[10,8410200,14016000,10103300,42754300,0.06073,0.00843,0.0043,0.00275,0.00626,0.07484,0.0019,0.00198,0.00208,0.00212,0.03265,0.00191,0.00031,0.00024,0.00055,0.01377],[20,8800000,14010400,10077200,43894400,0.05801,0.00826,0.00462,0.00257,0.0063,0.06979,0.00196,0.00221,0.00246,0.00211,0.03159,0.00178,0.00029,0.00034,0.00051,0.01271],[30,8399700,14391000,9639000,43730100,0.05524,0.00908,0.00448,0.00271,0.00629,0.07285,0.00194,0.0023,0.00278,0.00248,0.02866,0.00177,0.00027,0.00038,0.00043,0.01139],[50,7997500,14825000,9182500,44730000,0.04894,0.00911,0.00463,0.00281,0.00588,0.07256,0.00198,0.00229,0.00281,0.00249,0.02676,0.00163,0.0003,0.00036,0.00043,0.01035],[70,8379000,15484000,9667700,46932200,0.04495,0.00958,0.00522,0.00288,0.00612,0.06709,0.00208,0.00241,0.00283,0.00217,0.02301,0.00193,0.00018,0.00042,0.00052,0.00967],[100,7980000,14900000,9220000,44170000,0.04076,0.00779,0.00493,0.00301,0.005,0.06109,0.00183,0.00224,0.0026,0.00184,0.01902,0.00173,0.00027,0.00037,0.00047,0.00827],[141,11173122,15328251,6461325,46561302,0.04094,0.00779,0.00328,0.00286,0.00601,0.05241,0.00119,0.00238,0.00462,0.00333,0.0237,0.00399,0.00024,0.00026,0.00026,0.00642],[142,5787068,15848904,6512972,46941792,0.03628,0.00456,0.0042,0.00317,0.00217,0.05907,0.00141,0.00256,0.00326,0.00317,0.02309,0.0035,0.00012,0.00031,0.00023,0.0064],[200,8080000,15080000,9280000,43720000,0.03658,0.00412,0.00398,0.00272,0.00276,0.05814,0.00161,0.00232,0.00036,0.00106,0.00359,2e-05,0.00047,0.00048,0.00067,0.00545],[239,9653449,17536147,11195716,39699095,0.03578,0.00434,0.00371,0.00217,0.00291,0.04654,0.00182,0.00209,0.00012,0.00058,0.00079,0,0.00025,0.00055,0.00068,0.00452],[331,13147320,12270832,0,53356207,0.03678,0.00344,0,0.00421,0.00404,0.03932,0,0.00288,0,0,0,0,0.00026,0.00031,0,0.0048],[430,17010800,15346700,0,45115600,0.03609,0.00405,0,0.0039,0.0048,0.03628,0,0.00303,0,0,0,0,0.00077,0.00024,0,0.00328],[547,21243839,18850167,0,59243382,0.03525,0.0048,0,0.00392,0.00581,0.03481,0,0.00382,0,0,0,0,0.00029,0,0,0.0007],[800,30080000,0,0,42240000,0.03347,0,0,0.00266,0,0,0,0,0,0,0,0,0.00267,0,0,0.0076],[1327,47545083,0,0,77480876,0.03148,0,0,0.00299,0,0,0,0,0,0,0,0,0.00034,0,0,0.0032],[2000,64000000,0,0,0,0.02816,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0],[3000,90000000,0,0,0,0.02665,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0],[3875,105109375,0,0,0,0.02132,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0]],per=[]; // side, areas of the bands, 4 x 4 shares
+ for(const [i,v] of rows.entries())per.push(Array.from({length:16},(_,q)=>{const c=q>>2,b=q&3;return v[1+c]&&v[1+b]?v[5+q]/v[1+b]:per[i-1][q]}));
+ return (d,c,b)=>{
+  let i=1;while(i<rows.length-1&&rows[i][0]<d)i++;
+  const w=Math.log(d/rows[i-1][0])/Math.log(rows[i][0]/rows[i-1][0]),q=4*c+b;return min(1,(per[i-1][q]*(1-w)+per[i][q]*w)*areaOf(d,b))
+ }
+})();
 // Sunlight that Earth reflects onto the working side of band c on date k, in PW.
 const earthAlbedo=.29,waves=k=>{const M=T*k/180;return [1,cos(M),sin(M),cos(2*M),sin(2*M),cos(3*M),sin(3*M)]};
 const waveSteps=Array.from({length:180},(_,k)=>waves(k)),waveMean=waveSteps[0].map((_,i)=>flux.reduce((s,f,k)=>s+f*waveSteps[k][i],0)/180);
@@ -576,18 +594,20 @@ function heatBalance(d,m,light){
  // Reflected sunlight absorbed on both sides, less the light that the working side deflects
  // and the electricity that leaves.
  const daylight=on.map((c,i)=>faces[i]*share[i].lit*1361*meanFlux*earthAlbedo*a-light[25+c]*(aside+sent));
+ // Deflected light that meets the back of other panels: aimed[i][j] goes from i to j, in PW.
+ const aimed=on.map(c=>on.map(b=>mode?light[c]*deflected/100*fanShare(d,c,b)*a:0)),caught=on.map((c,j)=>aimed.reduce((s,v)=>s+v[j],0));
  // Radiation leaving the panels: their own heat plus everything that arrives and is not
  // kept. In balance nothing is kept, so emissivity drops out.
- const own=on.map((c,i)=>light[c]*kept+daylight[i]),arriving=leaving=>on.map((c,j)=>infrared[j]+leaving.reduce((s,q,i)=>s+q*share[i].to[c],0));
+ const own=on.map((c,i)=>light[c]*kept+daylight[i]+caught[i]),arriving=leaving=>on.map((c,j)=>infrared[j]+leaving.reduce((s,q,i)=>s+q*share[i].to[c],0));
  let leaving=own;for(let n=0;n<60;n++){const heat=arriving(leaving);leaving=own.map((q,i)=>q+heat[i])}
  const heat=arriving(leaving),temperature=[null,null,null,null],shade=[0,0,0,0],load=[0,0,0,0];
  // flow[i][j]: radiation of i that j absorbs, in PW. 0 to 3 are the bands, 4 is Earth.
  const flow=Array.from({length:5},()=>Array(5).fill(0));
  on.forEach((c,i)=>{
-  on.forEach((b,j)=>flow[c][b]=e*leaving[i]*share[i].to[b]);
+  on.forEach((b,j)=>flow[c][b]=e*leaving[i]*share[i].to[b]+aimed[i][j]);
   flow[c][4]=leaving[i]*share[i].to[4];flow[4][c]=e*infrared[i]+daylight[i];
-  shade[c]=(daylight[i]+e*heat[i])/faces[i]; // W/m2 per face without direct sunlight
-  load[c]=light[c]*kept+daylight[i]+e*heat[i];
+  shade[c]=(daylight[i]+caught[i]+e*heat[i])/faces[i]; // W/m2 per face without direct sunlight
+  load[c]=light[c]*kept+daylight[i]+caught[i]+e*heat[i];
   // The Surface receives sunlight at many angles and has no single temperature.
   if(mode)temperature[c]=celsius(1361*meanFlux*kept/2+shade[c],e)
  });
@@ -1658,7 +1678,7 @@ function cellDetails(i,j,grids){
  if(shade)lines.push('Blocks '+(part<.005?'less than 0.01':pw(part))+'% of the sunlight of '+name(j));
  if(shade)lines.push('Net: '+signed(read(0,0),2)+' PW'+also(0));
  if(earth)lines.push('Warming: ≈ '+signed(read(0,1),1)+' °C, after centuries');
- lines.push('Heat source: '+(i===4?'infrared and reflected sunlight from Earth':'infrared from the panels'));
+ lines.push('Heat source: '+(i===4?'infrared and reflected sunlight from Earth':'infrared from the panels'+(mode?' and the sunlight they deflect':'')));
  if(shade)lines.push('In Net, blocked sunlight counts as '+Math.round(100*(earth?1-earthAlbedo:balance.kept))+'%: the part that becomes heat');
  return lines.join('\n')
 }
@@ -1713,7 +1733,7 @@ function bandOrbits(c,number=compact){
 }
 function describeSize(b){
  const d=+b.textContent,o=layouts[d],n=o.orbits.filter(([h])=>bandAt(h)===0).length;
- const about={1:'Baseline design, the recommended size. ',246:'With the default panels, the largest size with an orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
+ const about={1:'Baseline design, the recommended size. ',239:'With the default panels, the largest size with an orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
  const tip=(about[d]||'')+'Band A holds '+fmt(o.panels[0])+' panels of '+(d+' × '+d+' km').replaceAll(' ','\u00a0')+' on '+n+(n===1?' orbit':' orbits')+'.';
  b.setAttribute('data-tip',tip);b.setAttribute('aria-label',d+' km. '+tip);
 }

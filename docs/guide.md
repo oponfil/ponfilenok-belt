@@ -12,7 +12,7 @@ Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and 1 × 1 
 What the scene shows:
 
 - **The Sun** appears in the background when the camera looks towards it, at its true angular size of about half a degree. Earth and the orbits are drawn without perspective, so zooming does not move the Sun.
-- **The dark side of the panels** has a false colour that shows the temperature, from dark red to amber. At the default settings sunlit panels are at 38–51 °C, and most of the scale lies there, so a difference of one or two degrees is visible. Panels in shade are much darker.
+- **The dark side of the panels** has a false colour that shows the temperature, from dark red to amber. At the default settings sunlit panels are at 38–53 °C, and most of the scale lies there, so a difference of one or two degrees is visible. Panels in shade are much darker.
 - **Shadows** on Earth and on the panels show one moment and the central solar ray. Panels too small for the picture cast an even shadow with their average density. The power figures do not come from the picture. They include the whole solar disk and all overlaps.
 - **Earth's rotation** is fixed, so that the shadow is easy to follow.
 - Below 20 km, narrow ribbons stand for the many small panels. Their brightness hardly depends on the gaps between the panels, so each band keeps its colour. The magnifier shows them one by one.
@@ -36,7 +36,7 @@ Click or drag to choose a date. After a click, the arrow keys move it by one day
 All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending node): they cross the equator northwards at 18:00 local mean solar time and follow the line between day and night.
 
 - **Satellites** shows separate panels. **Surface** turns each band into a continuous opaque sheet, the geometric limit of the band.
-- **Square side**: 1 km is the baseline design. 246 km is the largest side with an orbit in every band for the default panels. 430 km is the largest that BELT alone keeps fully sunlit all year.
+- **Square side**: 1 km is the baseline design. 239 km is the largest side with an orbit in every band for the default panels. 430 km is the largest that BELT alone keeps fully sunlit all year.
 - The size graph shows the annual mean light that the selected bands receive, direct and reflected by Earth. Electric power is this value times the efficiency. Teal marks BELT designs without shading, amber designs with some shading. The line breaks where no orbit fits. It drops where one orbit or panel fewer fits.
 - **Band rows** give the annual mean light received. In Surface mode they show the altitude limits of the band. In Satellites mode they show the orbits it really has with the chosen side: their number and altitudes, the number of panels and the average per orbit. Large numbers are shortened, and the tooltip gives them in full.
 - **Panel properties** (the gear in Panel view): efficiency, absorptance, deflected light, emissivity, on-board use of electricity and density. Each has a slider with its range and a field for an exact value. Efficiency, absorptance and deflected light limit each other, so the ends of their sliders move. Density goes from 50 to 5,000 g/m². Hover over a row for its meaning. They open in Satellites mode and, except density, also apply to Surface. Density, deflected light and absorptance change the number of orbits and panels in every band. The new orbits appear about a second after the slider is released, and the size graph follows. If a typed value is not possible, the nearest possible one is set.

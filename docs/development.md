@@ -10,6 +10,7 @@ model/large.cpp  ->  data/large.bin    (BELT, 142-3,875 km)
 both tables      ->  model/bands.cpp  ->  data/bands.bin   (all bands: layout and shading)
 data/bands.bin   ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
 data/bands.bin   ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
+built page       ->  model/pressure_check.cpp -> data/fan.csv  (deflected light that meets panels)
 model/annual.cpp ->  data/surface.bin  (Surface mode)
 model/surface_heat.cpp -> data/surface_heat.bin  (heat and light from Earth in Surface mode)
 
@@ -49,7 +50,18 @@ Useful checks:
 
 The `check` of `bands` compares the model with individual squares on date 83 of 180.
 
-The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. `orbits` takes a little over a minute, `light` about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
+`fan.csv` needs the orbits that the built page calculates. After a change of the orbits or the beam, build the page, run this in `model/` for about a minute and build again. The orbits do not depend on `fan.csv`:
+
+```bash
+clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
+for d in 1 2 3 5 10 20 30 50 70 100 141 142 200 239 331 430 547 800 1327 2000 3000 3875; do
+  node ../tests/pressure_layout.js 300 30 $d > layout.txt && ./pressure_check layout.txt row
+done > ../data/fan.csv
+```
+
+Its sums for 1 km are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`.
+
+The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` takes two to three minutes, `light` about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
@@ -70,6 +82,7 @@ All binary tables are little-endian, without headers.
 | `bands.bin` | For each side from 1 to 3,875 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
 | `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches A, B, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
 | `sparse.bin` | 4 bands × 3 shares of the orbits (0, 0.5, 1) × 4 float32 shares of heat, described in `sparse.cpp` |
+| `fan.csv` | For the default panels and some sides: side in km, area of the panels in A, B, C and D in km², then 16 shares of the deflected light of A that meets A, B, C and D, the same for B, C and D |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
 | `surface_heat.bin` | 4 float32 areas of A, B, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
@@ -91,7 +104,7 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 |---|---|
 | Sunlight and seasons | `season`, `flux` |
 | Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
-| Orbits under light pressure | `packing` (orbits), `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
+| Orbits under light pressure | `fan`, `fanShare` (deflected light), `packing` (orbits), `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
 | Sunlight reflected by Earth | `reflected`, `waves`, `received` |
 | Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `surfaceShares`, `heatBalance`, `updateHeat` |
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
@@ -118,7 +131,7 @@ Some values are repeated, because each model file can be used on its own. Change
 | BELT orbit at 2,429 km | `core_A.py`, `large.cpp`, `bands.cpp`, `simulator.src` (`packing`) |
 | Packing rules of BELT: 23.72°, 0.272°, 0.1% | `core_A.py`, `simulator.src` (`packing`) |
 | Gaps of B, C and D: 24% and 113% of the side | `bands.cpp`, `simulator.src` (`packing`) |
-| Deflected beam: 90°, 100 km above Earth | `pressure_check.cpp`, `simulator.src` (`packing`) |
+| Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`) |
 | First size with one orbit, 142 km | `large.cpp`, `bands.cpp`, `build.py`, `simulator.src` (`beltMax`) |
 | Largest side, 3,875 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
 | Largest sunlit side, 430 km | `build.py`, `simulator.src` (`litMax`, preset, texts). `large.cpp` calculates it |
