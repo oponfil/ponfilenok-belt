@@ -792,7 +792,7 @@ let panelOpen=false,lift=0; // height of the stretched graph under the other too
 // The gear, the panel properties and Sun view follow the preview. The properties open to
 // its right, or above it where Magnifier needs the room.
 function placePanelTools(W,H,ratio){
- const w=210*ratio,h=232*ratio,shown=ratio>0&&!!(mode&&panelCount()),open=shown&&panelOpen,beside=W>=930,box=$('panelBox'),gear=$('panelToggle'),graph=$('timeline');
+ const w=210*ratio,h=insetHeight*ratio,shown=ratio>0&&!!(mode&&panelCount()),open=shown&&panelOpen,beside=W>=930,box=$('panelBox'),gear=$('panelToggle'),graph=$('timeline');
  // Above the preview the properties also clear the annual graph, which can reach under them.
  const above=max(22+h,!wide&&graph.offsetTop<H&&W<700?graph.offsetHeight+22:0);
  const put=(e,o)=>{for(const key in o)e.style[key]=Math.round(o[key])+'px'};
@@ -806,9 +806,52 @@ function placePanelTools(W,H,ratio){
  const from=left+(tools?.offsetWidth||72)+12,to=W-(!wide&&graph.offsetTop<H?graph.offsetWidth+14:0)-14,room=to-from>=230;
  put($('credits'),room?{left:from,width:to-from,bottom:lift+10}:{left:14,width:W-28,bottom:lift+(open&&!beside?above+box.offsetHeight+8:h+22)})
 }
+const insetHeight=264;
+// Least and most sunlight on one square metre of band c of the Surface within the year, without shade.
+// It meets the Sun at many angles.
+const surfaceSun=(()=>{const known=[];return c=>known[c]??=(()=>{
+ let least=9,most=0;
+ for(let k=0;k<180;k+=4)for(let j=0;j<=4;j++){
+  const S=season(k),a=(R+limits[c][0]+j/4*(limits[c][1]-limits[c][0]))/TOP,s=min(.999999,a**3.5),co=sqrt(1-s*s);
+  for(let i=0;i<72;i++){
+   const u=i*5*D,x=s*sin(u),y=cos(u),z=co*sin(u),inc=3.5*s/co*sin(u),q=flux[k]*abs(co*S[0]-s*S[2]-inc*dotXYZ(S,x,y,z))/sqrt(1+inc*inc);
+   least=min(least,q);most=max(most,q)
+  }
+ }
+ return [least,most]
+})()})();
+// Lowest and highest temperature of the active bands within the year in °C, or null without panels.
+// A band that is ever in shade cools down to the temperature without sunlight.
+function heatRange(){
+ if(!balance)return null;
+ const sunlight=1361*balance.kept/2,e=panelNow.emissivity/100;let low=1e9,high=-1e9;
+ balance.shade.forEach((q,c)=>{
+  if(!q)return;
+  const [least,most]=mode?[min(...flux),max(...flux)]:surfaceSun(c),shaded=earthShadow(c)+selfShadow(c)+[0,1,2,3].reduce((s,i)=>s+(i===c?0:means[5+4*i+c]),0)>1e-6;
+  low=min(low,celsius(q+(shaded?0:sunlight*least),e));high=max(high,celsius(q+sunlight*most,e))
+ });
+ return high>low?[low,high]:null
+}
+// Scale of the colours of the unlit side over this range. Equal distances are equal changes of
+// colour, because most of the change lies between 40 and 55 °C.
+function heatTicks([low,high]){
+ const N=240,at=[0],value=i=>low+(high-low)*i/N;
+ for(let i=1;i<=N;i++){const a=infraredColor(value(i-1)),b=infraredColor(value(i));at.push(at[i-1]+a.reduce((s,v,k)=>s+abs(b[k]-v),0)+.02)}
+ const place=t=>{const x=min(N,max(0,(t-low)/(high-low)*N)),i=min(N-1,floor(x));return (at[i]+(x-i)*(at[i+1]-at[i]))/at[N]},step=high-low>40?5:1;
+ const inner=[1/3,2/3].map(w=>step*Math.round(value(at.findIndex(v=>v>=w*at[N]))/step));
+ return {place,ticks:[...new Set([Math.round(low),...inner,Math.round(high)])]}
+}
+function heatScale(x,y,w,h,size){
+ const range=heatRange();if(!range)return;
+ const {place,ticks}=heatTicks(range),n=ticks.length-1,bar=g.createLinearGradient(x,0,x+w,0);
+ for(let i=0;i<=40;i++){const t=range[0]+(range[1]-range[0])*i/40;bar.addColorStop(place(t),'rgb('+infraredColor(t).map(Math.round).join()+')')}
+ g.beginPath();g.roundRect(x,y,w,h,h/2);g.fillStyle=bar;g.fill();g.strokeStyle='#4a5d70';g.lineWidth=1;g.stroke();
+ g.font='500 '+size+'px system-ui';g.fillStyle='#9fb3c5';
+ ticks.forEach((t,i)=>{const text=signed(t,0).replace('+',''),long=g.measureText(text).width;g.fillText(text,i===0?x:i===n?x+w-long:x+w*place(t)-long/2,y+h+size)})
+}
 function inset(W,H,F){
  if(H<300){placePanelTools(W,H,0);return}
- let ratio=min(1.1,W/800,(H-122)/232);
+ let ratio=min(1.1,W/800,(H-122)/insetHeight);
  if(W<580)ratio=max(.50,min(.70,W/770));
  // Preview size depends only on the viewport, including when Sun view follows the Sun.
  // Keep labels legible on the smaller preview.
@@ -822,8 +865,8 @@ function inset(W,H,F){
  const temperatures=sunlitNow(),first=max(0,temperatures.findIndex(t=>t!==null)),warm=temperatures[first]??0;
  const accent=panel?colors[first]:'#ffcf7b';
  // The same 14 px margin from the left and bottom edges.
- g.save();g.translate(14,H-14-ratio*232);g.scale(ratio,ratio);
- g.beginPath();g.roundRect(0,0,210,232,12);g.fillStyle='#0a1421ed';g.fill();g.strokeStyle='#304355';g.lineWidth=1;g.stroke();
+ g.save();g.translate(14,H-14-ratio*insetHeight);g.scale(ratio,ratio);
+ g.beginPath();g.roundRect(0,0,210,insetHeight,12);g.fillStyle='#0a1421ed';g.fill();g.strokeStyle='#304355';g.lineWidth=1;g.stroke();
  g.font='600 '+labelSize+'px system-ui';g.fillStyle='#b1c7da';g.fillText(panel?'PANEL VIEW':'SUN · '+(side?'SIDE':back?'FAR':'NEAR'),12,20);
  g.save();g.translate(105,115);
  const ex=81*dx,ey=81*dy;
@@ -854,7 +897,10 @@ function inset(W,H,F){
   const gap=.62,wide=size=>{g.font='600 '+size+'px system-ui';return list.reduce((s,q)=>s+g.measureText(q[0]).width,0)+gap*size*(list.length-1)};
   const size=min(labelSize*1.05,labelSize*188/wide(labelSize));let x=105-wide(size)/2;g.textAlign='left';
   for(const [text,color] of list){g.fillStyle=color;g.fillText(text,x,219);x+=g.measureText(text).width+gap*size}
+ }else if(mask&&!mode){
+  const text='Unlit side, °C';g.font='600 '+labelSize+'px system-ui';g.fillStyle='#b1c7da';g.fillText(text,105-g.measureText(text).width/2,219)
  }
+ heatScale(13,229,184,9,labelSize*.95);
  g.restore()
 }
 function mesh(buf,f,r){
@@ -1162,7 +1208,7 @@ function useImagery(lonAt,latAt,ds,day,night){
 }
 const mapTurn=.62;
 // False colour of thermal radiation by temperature in °C. With the default properties sunlit
-// panels are at 65 to 80 °C, so most of the scale, dark red to amber, lies there.
+// panels are at 38 to 53 °C, so most of the scale, dark red to amber, lies there.
 const glow=[[-150,18,5,7],[-60,34,8,10],[5,62,10,11],[36,100,14,11],[42,165,42,16],[48,222,98,28],[53,253,162,54],[120,255,205,112],[260,255,236,190],[500,255,250,235]];
 function infraredColor(t){
  const i=min(glow.length-2,max(0,glow.findLastIndex(q=>q[0]<=t))),[a,b]=[glow[i],glow[i+1]],w=min(1,max(0,(t-a[0])/(b[0]-a[0])));
@@ -1174,18 +1220,20 @@ function sunlitNow(){
  const sunlight=1361*fluxAt(phase)*(balance?.kept??0)/2,e=panelNow.emissivity/100;
  return [0,1,2,3].map(c=>balance?.shade[c]?celsius(balance.shade[c]+sunlight,e):null)
 }
-// Colours of the unlit side of the panels per band, for 0 to 64 parts of direct sunlight.
+// Colours of the unlit side per band, for 0 to backSteps parts of direct sunlight.
+const backSteps=512;
 function backColors(){
- if(!mode||!balance)return null;
+ if(!balance)return null;
  const sunlight=1361*fluxAt(phase)*balance.kept/2,e=panelNow.emissivity/100;
- return balance.shade.map(q=>q?Array.from({length:65},(_,i)=>infraredColor(celsius(q+sunlight*i/64,e))):null)
+ return balance.shade.map(q=>q?Array.from({length:backSteps+1},(_,i)=>infraredColor(celsius(q+sunlight*i/backSteps,e))):null)
 }
 // Shade a rasterized view.
 function paint(buf,p,f,r,lf,quality,ribbons,smooth){
  const {w,h}=buf,[U,V,F]=f;
  const clear=clearCore();
  let d=dot(sun,F),sx=dot(sun,U),sy=dot(sun,V);
- const back=d<0?backColors():null;
+ // All panels face the Sun, so their unlit side shows only from behind. A Surface can show it from anywhere.
+ const back=d<0||!mode?backColors():null;
  const edgeUnit=panelSide*r/R*abs(d);
  const panelW=edgeUnit/max(.00001,Math.hypot(dot(lf[1],U),dot(lf[1],V)));
  const panelH=edgeUnit/max(.00001,Math.hypot(dot(lf[0],U),dot(lf[0],V)));
@@ -1221,7 +1269,9 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
    }else{
     let dark=!clear&&ds<0&&r2+z*z-ds*ds<1;
     let s=min(.999999,(sqrt(r2+z*z)*R/TOP)**3.5),co=sqrt(1-s*s),inc=3.5*s/co*sin(u*T);
-    let l=abs((co*sun[0]-s*sun[2]-inc*ds/sqrt(r2+z*z))/sqrt(1+inc*inc));
+    let slope=(co*sun[0]-s*sun[2]-inc*ds/sqrt(r2+z*z))/sqrt(1+inc*inc),l=abs(slope);
+    // The Surface shows its unlit side where the camera and the Sun are on different sides of it.
+    let behind=back&&back[c]&&(mode||slope*(co*F[0]-s*F[2]-inc*z/sqrt(r2+z*z))<0);
     let lines=c===3?86:26,edges=min(v,1-v);
     let rib=abs(v*lines-Math.round(v*lines)),panel=abs(u*184-Math.round(u*184));
     // White needs less angle shading, otherwise BELT looks grey. Upper is tilted
@@ -1237,10 +1287,11 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
     let base=rgb[c];
     // Gaps between tiny panels darken the ribbon only slightly, so the bands keep their colours.
     if(ribbons)val=.86+.2*sqrt(v);
- if(back&&back[c]){
-     // The side away from the Sun is dark. Its colour shows the temperature.
-     base=back[c][Math.round(64*(dark?0:1-loss))];
-     if(ribbons)val=.8+.2*sqrt(v);else val=val<1?.8:1
+    if(behind){
+     // The side away from the Sun is dark. Its colour shows the temperature. On the Surface the
+     // sunlight also depends on the angle to the Sun.
+     base=back[c][Math.round(backSteps*(dark?0:(1-loss)*(mode?1:l)))];
+     if(ribbons)val=.8+.2*sqrt(v);else if(mode)val=val<1?.8:1;else val=1
     }else val*=dark?.2:1-.72*loss;
     if(mode&&!ribbons){
      let border=min(min(u,1-u)*panelW,min(v,1-v)*panelH);

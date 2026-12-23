@@ -23,7 +23,7 @@ const snapshot=name=>snap(snapDir+'/'+name);
 const savedRound=g.roundRect.bind(g);
 let previewBox;
 g.roundRect=(x,y,w,h,...r)=>{
- if(w===210&&h===232){let m=g.getTransform();previewBox=[m.e,m.f,m.a*w,m.d*h].map(v=>Number((v/devicePixelRatio).toFixed(2))).join(',')}
+ if(w===210&&h===264){let m=g.getTransform();previewBox=[m.e,m.f,m.a*w,m.d*h].map(v=>Number((v/devicePixelRatio).toFixed(2))).join(',')}
  return savedRound(x,y,w,h,...r)
 };
 function sharp(){
@@ -106,7 +106,7 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  setPanel('onboard',NaN);assert(panelNow.onboard===100,'empty field');
  draw();assert(!$('panelToggle').hidden&&$('panelBox').hidden,'gear');$('panelToggle').onclick();assert(!$('panelBox').hidden,'gear opens');const w0=cv.clientWidth;for(const w of [390,w0]){cv.clientWidth=w;draw();assert(($('panelBox').style.left==='14px')===(w<930),'place of the properties '+w)}$('panelToggle').onclick();assert($('panelBox').hidden,'gear closes');panelOpen=true;
  $('panelReset').onclick();assert(efficiency===.3&&panelNow.absorptance===90&&$('panelReset').hidden,'defaults');usePressure(false);
- mode=0;update();assert($('matrix').innerHTML.includes('°C')&&balance.toEarth>0&&sunlitNow().every(t=>t===null)&&backColors()===null,'Surface has a heat balance without a single temperature');draw();assert($('panelToggle').hidden&&$('panelBox').hidden,'no panel properties in Surface');panelOpen=false;
+ mode=0;update();assert($('matrix').innerHTML.includes('°C')&&balance.toEarth>0&&sunlitNow().every(t=>t===null)&&backColors().every((q,c)=>!q===!(mask>>c&1)),'Surface has a heat balance without a single temperature');draw();assert($('panelToggle').hidden&&$('panelBox').hidden,'no panel properties in Surface');panelOpen=false;
  mode=1;mask=0;update();assert(sunlitNow().every(t=>t===null)&&!$('matrix').innerHTML,'no bands');mask=2;coreSide=1000;update();assert(sunlitNow().every(t=>t===null)&&!$('matrix').innerHTML,'empty band');
  [mask,mode,coreSide]=save;update()}
 // Light pressure and deflected light.
@@ -253,6 +253,27 @@ assert(compact(9999)==='9,999'&&compact(40259)==='40.3k'&&compact(15164219)==='1
  for(let t=36;t<53;t++){const a=infraredColor(t),b=infraredColor(t+1);assert(abs(b[0]-a[0])+abs(b[1]-a[1])>14,'one degree is visible at '+t)}
  usePressure(true);const was=[az,el,phase];sun=season(phase);const lon=atan2(sun[1],sun[0]),hue=()=>{update();draw();const im=scene.getImageData(0,0,cv.width,cv.height).data;let red=0,other=0;for(let k=0;k<view.z.length;k+=7){const x=k%view.w-view.ox,y=(k/view.w|0)-view.oy,q=view.z[k];if(q===-9||Math.hypot(x,y)<view.r)continue;const o=4*k;if(im[o]>1.6*im[o+1]&&im[o]>2.5*im[o+2])red++;else other++}return red/(red+other)};
  az=lon+PI-.5;el=.2;const behind=hue();snapshot('backSide');az=lon+.5;const front=hue();assert(behind>.7&&front<.05,'back '+behind+' front '+front);[az,el,phase]=was;usePressure(false);draw()}
+// Surface: the unlit side is red, the lit side is not. The normal comes from the depth of neighbouring pixels.
+{const was=[mask,mode,az,el,phase];mask=1;mode=0;
+ for(const p of [2,83,140])for(const turn of [0,.8,1.6,2.4,PI,4,5]){
+  phase=p;sun=season(p);az=atan2(sun[1],sun[0])+turn;el=turn===0?asin(sun[2]):turn===PI?-asin(sun[2]):.3;update();draw();
+  const [U,V,F]=frame(az,el),im=scene.getImageData(0,0,cv.width,cv.height).data,S=[dot(sun,U),dot(sun,V),dot(sun,F)],w=view.w;let right=0,wrong=0,red=0;
+  for(let k=w+1;k<view.z.length-w-1;k+=5){
+   if(![k,k-1,k+1,k-w,k+w].every(q=>view.z[q]!==-9&&view.id[q]===view.id[k])||Math.hypot(k%w-view.ox,(k/w|0)-view.oy)<view.r*1.01)continue;
+   const zx=(view.z[k+1]-view.z[k-1])/2*view.r,zy=-(view.z[k+w]-view.z[k-w])/2*view.r;if(max(abs(zx),abs(zy))>20)continue;
+   const facing=(S[2]-zx*S[0]-zy*S[1])/Math.hypot(1,zx,zy);if(abs(facing)<.06)continue;
+   const o=4*k,hot=im[o]>1.3*im[o+1];if(hot)red++;if(hot===(facing<0))right++;else wrong++
+  }
+  const all=right+wrong;assert(all>300&&wrong<.02*all,'sides of the Surface '+[p,turn,right,wrong]);if(turn===0)assert(!red,'from the Sun');if(turn===PI)assert(red===all,'from behind '+[red,all])
+ }
+ az=atan2(sun[1],sun[0])+2.4;draw();snapshot('surfaceBack');[mask,mode,az,el,phase]=was;sun=season(phase);update();draw()}
+// The colour scale runs from the lowest to the highest temperature that the bands really have within the year.
+{const was=[mask,mode,coreSide,phase],year=()=>{const all=[];for(let k=0;k<180;k++){phase=k;all.push(...sunlitNow().filter(t=>t!==null))}return [min(...all),max(...all)]},set=(...q)=>{[mode,mask,coreSide]=q;update();return heatRange()};
+ usePressure(true);for(const d of [1,430]){const q=set(1,1,d),y=year();assert(abs(q[0]-y[0])<.01&&abs(q[1]-y[1])<.01,'scale of the sunlit BELT '+[q,y])}
+ for(const [m,d] of [[1,1000],[2,1],[4,1],[8,1],[15,1]]){const q=set(1,m,d),y=year();assert(abs(q[1]-y[1])<.01&&q[0]<-50&&q[0]>-130,'scale with shade '+[m,d,q])}
+ for(const m of [1,2,4,8,15]){const q=set(0,m,1);assert(q[0]<-50&&q[0]>-130&&q[1]>40&&q[1]<60,'scale of the Surface '+[m,q])}
+ for(const [md,m,d] of [[1,1,1],[1,15,1],[1,1,3709],[0,1,1],[0,15,1]]){const q=set(md,m,d),{place,ticks}=heatTicks(q);assert(ticks.length===4&&ticks.every((t,i)=>!i||t>ticks[i-1]&&place(t)-place(ticks[i-1])>.15)&&place(q[0])===0&&place(q[1])===1,'marks of the scale '+ticks)}
+ assert(set(1,0,1)===null,'no scale without bands');[mask,mode,coreSide,phase]=was;usePressure(false);update()}
 // Three bands with the largest squares that leave no band empty.
 assert(coreSide===331&&mode===1&&mask===7&&new Set(activeTracks().map(t=>t.band)).size===3,'three bands');
 for(let d=332;d<=3875;d++)assert(layouts[d].panels.includes(0),'331 km is the largest');

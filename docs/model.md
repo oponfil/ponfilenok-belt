@@ -265,7 +265,7 @@ The side away from the Sun is coloured by its temperature, from dark red to ambe
 
 Bands become continuous opaque surfaces that join neighbouring orbits. `annual.cpp` integrates the first surface met by each solar ray for 180 dates, 360 azimuths and 12 points on a ring within the solar disk. This mode shows the geometric limit of a band, not a buildable design.
 
-`surface_heat.cpp` calculates the heat and the light reflected by Earth. From a million points per band it follows rays from both sides of the sheet to the first surface, Earth or space. Every point receives sunlight on the side turned to the Sun, whichever it is, and radiates equally from both sides, in proportion to the sunlight that it gets over the year. The panel properties are the same as for Satellites. The angle to the Sun changes along the surface, so no single temperature is given.
+`surface_heat.cpp` calculates the heat and the light reflected by Earth. From a million points per band it follows rays from both sides of the sheet to the first surface, Earth or space. Every point receives sunlight on the side turned to the Sun, whichever it is, and radiates equally from both sides, in proportion to the sunlight that it gets over the year. The panel properties are the same as for Satellites. The angle to the Sun changes along the surface, so no single temperature is given. The scene shows it as the colour of the side away from the Sun, on the same scale as for the panels. The temperature follows from the sunlight of the date at each point, with its angle, and the mean radiation from Earth and other surfaces over the band and the year.
 
 | Bands | Heat from panels, W/m² | Shading of Earth, W/m² | Net effect, W/m² |
 |---|---|---|---|
