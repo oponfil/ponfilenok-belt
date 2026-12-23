@@ -17,6 +17,10 @@
 // it, six numbers averaged over both faces:
 //   shares of the rays that reach A, B, C, D and Earth, and the share that reaches Earth
 //   multiplied by the cosine of the solar zenith angle there (0 at night).
+// Then seven int16 with the same scale: the last share for the face towards the Sun only,
+// which turns light into electricity. It depends on the mean anomaly M of the date as
+//   c0 + c1 cos M + c2 sin M + c3 cos 2M + c4 sin 2M + c5 cos 3M + c6 sin 3M.
+// Times the albedo of Earth it is the reflected light in units of direct sunlight.
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -30,7 +34,7 @@
 #include <vector>
 using namespace std;
 constexpr double R=6378.137,TOP=12352.49483676733,T=2*M_PI,D=M_PI/180;
-constexpr int LAST=3875,SAMPLES=32768; // samples per band, two rays each
+constexpr int LAST=3875,SAMPLES=32768; // samples per band, two rays each and one towards Earth
 struct V{double x,y,z;};
 V operator+(V a,V b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 V operator-(V a,V b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
@@ -62,12 +66,12 @@ double meet(const Ring&g,double u0,int first,double d,V x,V v,double z,V sun){
  }
  return best;
 }
-struct Result{double v[16][4][6]={};bool has[4]={};};
+struct Result{double v[16][4][6]={},front[16][4][7]={};bool has[4]={};};
 Result trace(int d,const vector<Ring>&rings){
  Result r;vector<int> own[4];double panels[4]={};
  for(size_t i=0;i<rings.size();i++){own[rings[i].band].push_back(i);panels[rings[i].band]+=rings[i].n;r.has[rings[i].band]=true;}
- uint64_t state=0x9E3779B97F4A7C15ull*(d+1);
- auto random=[&]{state+=0x9E3779B97F4A7C15ull;uint64_t z=state;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return ((z^(z>>31))>>11)*0x1p-53;};
+ uint64_t streams[2]={0x9E3779B97F4A7C15ull*(d+1),0xD1B54A32D192ED03ull*(d+1)}; // heat, reflected light
+ auto random=[&](int stream=0){uint64_t&state=streams[stream];state+=0x9E3779B97F4A7C15ull;uint64_t z=state;z=(z^(z>>30))*0xBF58476D1CE4E5B9ull;z=(z^(z>>27))*0x94D049BB133111EBull;return ((z^(z>>31))>>11)*0x1p-53;};
  // Evenly spread points in seven dimensions (additive recurrence).
  double phi=1.1;for(int i=0;i<60;i++)phi=pow(1+phi,1./8);
  for(int b=0;b<4;b++)if(r.has[b]){
@@ -92,6 +96,20 @@ Result trace(int d,const vector<Ring>&rings){
      if(to==4)r.v[m][b][5]+=.5/SAMPLES*day;
     }
    }
+   // Sunlight reflected by Earth onto the front face: one ray, spread evenly over the disk of Earth.
+   const double far=sqrt(dot(x,x)),open=1-sqrt(1-R*R/(far*far)),ca=1-p[5]*open,sa=sqrt(max(0.,1-ca*ca));
+   const V down=x*(-1/far),e1=f.t-down*dot(f.t,down),side=e1*(1/sqrt(dot(e1,e1)));
+   const V v=down*ca+side*(sa*cos(T*p[6]))+cross(down,side)*(sa*sin(T*p[6]));
+   const double z=dot(v,sun),B=dot(x,v),earth=-B-sqrt(max(0.,B*B-dot(x,x)+R*R)),day=dot(x+v*earth,sun)/R;
+   if(z<=1e-6||day<=0)continue;
+   double near[4]={1e18,1e18,1e18,1e18};
+   for(size_t i=0;i<rings.size();i++){const bool mine=int(i)==self;near[rings[i].band]=min(near[rings[i].band],meet(rings[i],mine?u:T*random(1),mine,d,x,v,z,sun));}
+   const double w=z*day*2*open/SAMPLES,M=T*p[0];
+   const double wave[7]={1,2*cos(M),2*sin(M),2*cos(2*M),2*sin(2*M),2*cos(3*M),2*sin(3*M)};
+   for(int m=1;m<16;m++)if(m>>b&1){
+    bool seen=true;for(int c=0;c<4;c++)seen&=!(m>>c&1)||near[c]>earth;
+    if(seen)for(int i=0;i<7;i++)r.front[m][b][i]+=w*wave[i];
+   }
   }
  }
  return r;
@@ -108,9 +126,9 @@ int main(int argc,char**argv){
  if(at!=bytes.size())return 1;
  if(argc>3&&string(argv[2])=="print"){
   const Result r=trace(atoi(argv[3]),sizes.at(atoi(argv[3])));
-  puts("bands band  to A      B      C      D      Earth  daylight");
+  puts("bands band  to A      B      C      D      Earth  daylight  front: c0 to c6");
   for(int m=1;m<16;m++)for(int b=0;b<4;b++)if(m>>b&1&&r.v[m][b][4]>0){bool ok=true;for(int c=0;c<4;c++)ok&=!(m>>c&1)||r.has[c];if(!ok)continue;
-   printf("%5d    %c ",m,"ABCD"[b]);for(double v:r.v[m][b])printf(" %.4f",v);puts("");}
+   printf("%5d    %c ",m,"ABCD"[b]);for(double v:r.v[m][b])printf(" %.4f",v);for(double v:r.front[m][b])printf(" %.5f",v);puts("");}
   return 0;
  }
  vector<Result> all(LAST+1);atomic<int> next{1};vector<thread> pool;
@@ -118,6 +136,9 @@ int main(int argc,char**argv){
  for(auto&t:pool)t.join();
  for(int d=1;d<=LAST;d++)for(int m=1;m<16;m++){
   bool ok=true;for(int c=0;c<4;c++)ok&=!(m>>c&1)||all[d].has[c];
-  if(ok)for(int b=0;b<4;b++)if(m>>b&1)for(double v:all[d].v[m][b]){const uint16_t w=lround(v*65535);fwrite(&w,2,1,stdout);}
+  if(ok)for(int b=0;b<4;b++)if(m>>b&1){
+   for(double v:all[d].v[m][b]){const uint16_t w=lround(v*65535);fwrite(&w,2,1,stdout);}
+   for(double v:all[d].front[m][b]){const int16_t w=lround(v*65535);fwrite(&w,2,1,stdout);}
+  }
  }
 }

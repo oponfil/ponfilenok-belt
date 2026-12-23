@@ -32,6 +32,9 @@ assert at==len(bands)
 heat=Path('../data/heat.bin').read_bytes()
 film=Path('../data/surface.bin').read_bytes()
 assert len(film)==334080
+# Rebuild in model/ by running ./surface_heat > ../data/surface_heat.bin   The format is described in surface_heat.cpp.
+warm=Path('../data/surface_heat.bin').read_bytes()
+assert len(warm)==4*(4+32*14)
 # The large tables are stored as raw deflate and unpacked by inflate() in the page.
 import zlib
 def deflate(b):
@@ -41,7 +44,7 @@ def deflate(b):
 for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('SHADOWSSIZE',len(shadows))]:
     assert s.count(tag)==1,tag
     s=s.replace(tag,str(n))
-for tag,f in [('CORESHADOWS',deflate(shadows)),('BANDSDATA',deflate(bands)),('HEATDATA',deflate(heat)),('TABLEDATA',film),('DAYDATA',Path('../data/earth.jpg').read_bytes()),('NIGHTDATA',Path('../data/night.png').read_bytes())]:
+for tag,f in [('CORESHADOWS',deflate(shadows)),('BANDSDATA',deflate(bands)),('HEATDATA',deflate(heat)),('TABLEDATA',film),('SURFACEHEAT',warm),('DAYDATA',Path('../data/earth.jpg').read_bytes()),('NIGHTDATA',Path('../data/night.png').read_bytes())]:
  assert s.count(tag)==1,tag
  s=s.replace(tag,b64encode(f).decode())
 Path('../ponfilenok-belt.html').write_bytes(s.encode('utf-8'))

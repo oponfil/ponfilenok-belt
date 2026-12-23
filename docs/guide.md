@@ -6,7 +6,7 @@ Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and 1 × 1 
 
 - **Drag** to orbit, **scroll** to zoom up to 20×. The camera follows the Sun through the year until you drag.
 - **Sun view** looks from the Sun towards Earth and restores 1× zoom.
-- The upper right corner shows the power now and the annual mean. The Sun marks intercepted sunlight, the lightning bolt electric power. The percentage is the share of the annual peak and applies to both.
+- The upper right corner shows the power now and the annual mean. The Sun marks the light that the panels receive, direct and reflected by Earth. The lightning bolt marks electric power. The percentage is the share of the annual peak and applies to both.
 - **Panel view** in the lower left corner shows the direction of the Sun from the camera, and how a panel is turned. The rotation along the orbit is removed there for clarity. The scene keeps it. The lower line gives the temperature of panels in full sunlight in each band on the selected date. Earth is closest to the Sun in early January, so panels are about 5 °C warmer then than in early July. The gear opens the panel properties. In Surface mode only the Sun is shown, with a note whether it is on the near or the far side.
 
 What the scene shows:
@@ -37,9 +37,9 @@ All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending n
 
 - **Satellites** shows separate panels. **Surface** turns each band into a continuous opaque sheet, the geometric limit of the band.
 - **Square side**: 1 km is the baseline design. 331 km is the largest side with an orbit in every band. 430 km is the largest that BELT alone keeps fully sunlit all year.
-- The size graph shows the annual mean solar power that the selected bands receive. Electric power is this value times the efficiency. Teal marks BELT designs without shading, amber designs with some shading. The line breaks where no orbit fits. It drops where one orbit or panel fewer fits.
-- **Band rows** give the annual mean solar power. In Surface mode they show the altitude limits of the band. In Satellites mode they show the orbits it really has with the chosen side: their number and altitudes, the number of panels and the average per orbit. Large numbers are shortened, and the tooltip gives them in full.
-- **Panel properties** (the gear in Panel view): efficiency, absorptance, emissivity and on-board use of electricity. Hover over a name for its meaning. They open in Satellites mode. The chosen efficiency also applies to Surface.
+- The size graph shows the annual mean light that the selected bands receive, direct and reflected by Earth. Electric power is this value times the efficiency. Teal marks BELT designs without shading, amber designs with some shading. The line breaks where no orbit fits. It drops where one orbit or panel fewer fits.
+- **Band rows** give the annual mean light received. In Surface mode they show the altitude limits of the band. In Satellites mode they show the orbits it really has with the chosen side: their number and altitudes, the number of panels and the average per orbit. Large numbers are shortened, and the tooltip gives them in full.
+- **Panel properties** (the gear in Panel view): efficiency, absorptance, emissivity and on-board use of electricity. Hover over a name for its meaning. They open in Satellites mode and also apply to Surface.
 
 ## Mutual influence
 

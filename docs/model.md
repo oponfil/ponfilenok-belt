@@ -24,7 +24,7 @@ The Sun's position uses the mean anomaly M and the first-order longitude L = M +
 
 Irradiance is 1,361 W/m² at the mean distance from the Sun and follows the inverse square of the distance, from Kepler's equation. It is 3.4% higher around 3 January and 3.3% lower around 4 July. The annual mean is 0.014% above 1,361 W/m².
 
-Electric power is 30% of the intercepted sunlight by default. No other losses are included. See [Panel heat](#panel-heat) for the rest of the energy.
+Electric power is 30% of the light that the panels receive on the side towards the Sun by default: direct sunlight and [sunlight reflected by Earth](#sunlight-reflected-by-earth). No other losses are included. See [Panel heat](#panel-heat) for the rest of the energy.
 
 ## Bands
 
@@ -95,13 +95,30 @@ The simulator shows these quantities:
 
 For the Earth row, `bands.cpp` and `annual.cpp` also follow the rays that end in Earth's shadow and find how much of their light would pass the other panels. Light that another panel would block anyway is not counted as a loss to Earth.
 
+## Sunlight reflected by Earth
+
+Earth reflects 29% of sunlight, evenly in all directions and with the same share everywhere on its day side. Part of it reaches the side of the panels that faces the Sun and becomes electricity with the same efficiency as direct sunlight. `heat.cpp` finds this part for every size and band selection: for 32,768 points per band it sends a ray towards a random point of Earth's disk and checks that no other panel is in the way. The change over the year is stored as a mean and three harmonics.
+
+Annual means at 1 km, in percent of the direct sunlight that the band receives:
+
+| Bands | A | B | C | D |
+|---|---|---|---|---|
+| A | 0.58 | – | – | – |
+| All | 0.61 | 0.78 | 0.46 | 0.23 |
+
+For BELT at 1 km this adds 0.02 PW of electricity. Over the year the share changes between 0.72% and 0.37%.
+
+The gain is largest around December, when the orbits lie close to the line between day and night. Around June they are tilted by up to 41° from it. Half of each orbit is then over the night side, where the working side faces dark ground, and half over the day side, where Earth is behind the panels. The back of the panels produces no electricity. Light from Earth that falls on it only becomes heat.
+
+Clouds, ice, land and sea are not distinguished. If the reflected share grows near the line between day and night, as it does over clouds and oceans, the gain is up to a fifth higher.
+
 ## Panel heat
 
 Four panel properties can be changed in the simulator:
 
 | Property | Default | Meaning |
 |---|---|---|
-| Efficiency, η | 30% | Share of the intercepted sunlight that becomes electricity, at working temperature |
+| Efficiency, η | 30% | Share of the received light that becomes electricity, at working temperature |
 | Absorptance, α | 90% | Share of the sunlight that is absorbed. The rest is reflected towards the Sun |
 | Emissivity, ε | 85% | Thermal radiation of both faces compared with a black surface |
 | On-board use, b | 100% | Share of the electricity that turns into heat on the panels. The rest leaves without reaching Earth |
@@ -112,7 +129,7 @@ A panel that receives the solar power P must radiate P·[α − η(1 − b)], pl
 
 `heat.cpp` finds where this radiation goes. For every size and band selection it follows 65,536 rays per band from both faces, with random dates and orbital phases, until they meet Earth, a panel or space. The table holds annual mean shares. Heat that reaches other panels is radiated again, and the page solves this exchange for the active bands.
 
-Earth reflects 29% of sunlight and radiates the remaining 71% evenly, 242 W/m² on average. The panels intercept some of both and return part to Earth. This is included.
+Earth reflects 29% of sunlight and radiates the remaining 71% evenly, 242 W/m² on average. The panels intercept some of both, on both sides, and return part to Earth. This is included.
 
 Two results follow from the balance:
 
@@ -138,7 +155,7 @@ Annual means with the default properties:
 
 For A at 1 km, sending all electricity away from Earth lowers the temperature to 41 °C and the net effect to +2.00 W/m². An absorptance of 75% with on-board use gives 57 °C and +2.45 W/m².
 
-For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W/m² ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). Heat is calculated for Satellites only.
+For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W/m² ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). The table is for Satellites. For Surface see [Surface mode](#surface-mode).
 
 ### Change of Earth's temperature
 
@@ -176,7 +193,7 @@ A table of A, B, C, D and Earth shows how each row acts on each column. All valu
 - For panels, °C is the change in the temperature that matches the average heat load over sunlight and shade. It is lower than the temperature in sunlight.
 - For Earth, °C uses the climate estimate above, with the same limits.
 - Values below 0.001 PW in the Earth column are treated as zero, because the table is rounded.
-- Surface mode shows shading only.
+- Surface mode has the same table for the continuous surfaces.
 
 ## Dark side of the panels in the scene
 
@@ -186,24 +203,37 @@ The side away from the Sun is coloured by its temperature, from dark red to ambe
 
 Bands become continuous opaque surfaces that join neighbouring orbits. `annual.cpp` integrates the first surface met by each solar ray for 180 dates, 360 azimuths and 12 points on a ring within the solar disk. This mode shows the geometric limit of a band, not a buildable design.
 
+`surface_heat.cpp` calculates the heat and the light reflected by Earth. From a million points per band it follows rays from both sides of the sheet to the first surface, Earth or space. Every point receives sunlight on the side turned to the Sun, whichever it is, and radiates equally from both sides, in proportion to the sunlight that it gets over the year. The panel properties are the same as for Satellites. The angle to the Sun changes along the surface, so no single temperature is given.
+
+| Bands | Heat from panels, W/m² | Shading of Earth, W/m² | Net effect, W/m² |
+|---|---|---|---|
+| A | +18.56 | 0.00 | +18.56 |
+| A+B | +44.28 | −1.32 | +42.96 |
+| A+B+C | +57.44 | −1.32 | +56.12 |
+| All | +132.97 | −120.81 | +12.16 |
+
+A never comes between the Sun and Earth, so it only warms Earth. The full surface blocks half of Earth's sunlight, and most of the two effects cancels. Changes this large are far outside the range of the climate estimate.
+
+Light from Earth adds 2.1% to the direct sunlight of A alone, 0.36 PW of electricity. Unlike the panels, the surface does not face the Sun squarely and sees more of Earth.
+
 ## Main results
 
-Annual mean electric power in PW, Satellites mode:
+Annual mean electric power in PW, Satellites mode, with the light reflected by Earth:
 
 | Side, km | Panels in BELT | A | A+B | A+B+C | All bands |
 |---|---|---|---|---|---|
-| 1 | 8,534,830 | 3.49 | 9.54 | 15.06 | 29.62 |
-| 10 | 84,528 | 3.45 | 9.51 | 15.03 | 29.65 |
-| 100 | 803 | 3.28 | 9.29 | 14.42 | 29.05 |
-| 331 | 120 | 5.37 | 10.34 | 16.19 | 31.49 |
-| 430 | 92 | 6.95 | 13.10 | 13.10 | 33.98 |
-| 1,000 | 37 | 15.09 | 15.09 | 15.09 | 33.10 |
-| 3,709 | 8 | 44.10 | 44.10 | 44.10 | 44.10 |
-| 3,875 | 7 | 42.06 | 42.06 | 42.06 | 42.06 |
+| 1 | 8,534,830 | 3.51 | 9.60 | 15.15 | 29.74 |
+| 10 | 84,528 | 3.47 | 9.58 | 15.12 | 29.77 |
+| 100 | 803 | 3.30 | 9.35 | 14.50 | 29.16 |
+| 331 | 120 | 5.40 | 10.40 | 16.28 | 31.60 |
+| 430 | 92 | 6.98 | 13.18 | 13.18 | 34.11 |
+| 1,000 | 37 | 15.16 | 15.16 | 15.16 | 33.21 |
+| 3,709 | 8 | 44.33 | 44.33 | 44.33 | 44.33 |
+| 3,875 | 7 | 42.27 | 42.27 | 42.27 | 42.27 |
 
 Equal values in a row mean that the added band is empty at that size. At 1 km all bands hold 98,376,421 panels on 2,015 orbits.
 
-Surface mode gives 17.17 PW for A, 34.46 for A+B, 47.73 for A+B+C and 96.94 for all bands.
+Surface mode gives 17.53 PW for A, 35.11 for A+B, 48.73 for A+B+C and 98.58 for all bands.
 
 `core_A.py` also compares panel shapes of equal area in band A. Squares give more power than circles, hexagons or triangles at every size from 1 to 424 km. This is why the model uses squares. The comparison uses the conservative packing at all sizes.
 
@@ -215,23 +245,27 @@ Surface mode gives 17.17 PW for A, 34.46 for A+B, 47.73 for A+B+C and 96.94 for 
 |---|---|
 | Satellite shading against individual squares at random positions | within about 0.4 percentage points of received light |
 | Surface table against separate ray tracing | within 0.4 PW of intercepted sunlight per band |
+| Sunlight in `surface_heat.cpp` against the Surface table | within 0.07 PW of 244 for D, 0.002 PW for the other bands |
+| Surface heat that reaches Earth against rays followed through every reflection and re-emission | within 1% for A, A+B and A+B+C, up to 6% low with D |
 | Surface table of A alone against its projected area | within 0.001% |
 | Earth row and diagonal of the shading table against individual squares, 100 and 331 km, three dates | within about 0.4 percentage points of received light |
 | Mutual shading of A and B, individual squares, 21 sizes from 30 to 566 km | none found |
 | Heat shares against rays through every single square, 30 to 3,709 km | within about 0.2 percentage points |
+| Light reflected by Earth onto BELT at 331 km against rays through every single square, 12 parts of the year | within 0.012% of direct sunlight |
 | Earth shadow of the single orbit, finer sampling | within 0.00005 of the panel area |
 
-The first check is built into `bands.cpp` (`check`). The tests repeat the heat check at 331 km. The projected-area and single-orbit geometry are also covered by the tests. The other checks were one-off programs run on 22 December 2026 and are not kept in the project.
+The first check is built into `bands.cpp` (`check`). The tests repeat the heat check at 331 km. The projected-area and single-orbit geometry are also covered by the tests. The other checks were one-off programs run on 22 and 23 December 2026 and are not kept in the project.
 
 ## Simplifications
 
 - Satellites move at constant speed on their orbits. The orbits start 137.508° apart in phase.
-- Earth is an opaque sphere without an atmosphere. Atmospheric refraction, absorption and drag are ignored.
+- Earth is an opaque sphere without an atmosphere. Atmospheric refraction, absorption and drag are ignored. The light that BELT loses at 1 km because its rays pass through the air near Earth's edge is about 0.002% over the year, for B it is 0.2%.
 - Orbits are ideal: J₂ sets the precession, and other perturbations, sunlight pressure and orbital errors are ignored.
 - Panels are flat and rigid, and point at the Sun perfectly. Forces on such large bodies are ignored.
 - The solar disk is uniformly bright.
 - Efficiency does not depend on temperature. Degradation and power transmission are ignored.
-- Panels radiate evenly in all directions, and reflected sunlight never reaches Earth.
+- Panels radiate evenly in all directions, and sunlight reflected by them never reaches Earth.
+- Earth reflects 29% of sunlight everywhere, evenly in all directions. Shade of the panels on Earth does not reduce it.
 - Panel heat uses annual mean shares and powers. Combining them date by date would lower the heat that reaches Earth by less than 1%.
 - The gaps are geometric. Navigation errors and collision avoidance need a separate study.
 - The 24% and 113% gaps in B, C and D are a design choice, not a physical limit.

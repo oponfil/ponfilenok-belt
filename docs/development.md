@@ -10,6 +10,7 @@ model/large.cpp  ->  data/large.bin    (BELT, 142-3,875 km)
 both tables      ->  model/bands.cpp  ->  data/bands.bin   (all bands: layout and shading)
 data/bands.bin   ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
 model/annual.cpp ->  data/surface.bin  (Surface mode)
+model/surface_heat.cpp -> data/surface_heat.bin  (heat and light from Earth in Surface mode)
 
 src/simulator.src + data/ + model/  ->  src/build.py  ->  ponfilenok-belt.html
 ```
@@ -26,6 +27,7 @@ clang++ -std=c++17 -O3 -pthread large.cpp -o large && ./large > ../data/large.bi
 clang++ -std=c++17 -O3 -ffast-math -pthread bands.cpp -o bands && ./bands ../data/core_A.csv ../data/large.bin > ../data/bands.bin
 clang++ -std=c++17 -O3 -ffast-math -pthread heat.cpp -o heat && ./heat ../data/bands.bin > ../data/heat.bin
 clang++ -std=c++17 -O3 -ffast-math annual.cpp -o annual && ./annual 0 > ../data/surface.bin
+clang++ -std=c++17 -O3 -ffast-math surface_heat.cpp -o surface_heat && ./surface_heat > ../data/surface_heat.bin
 ```
 
 If `core_A.csv` changes, redraw the figure in `model.md` with `python3 docs/panel_shapes.py` from the project root.
@@ -39,6 +41,7 @@ Useful checks:
 ./bands ../data/core_A.csv ../data/large.bin print 331
 ./bands ../data/core_A.csv ../data/large.bin check 331 83
 ./heat ../data/bands.bin print 331
+./surface_heat print ../data/surface.bin
 ```
 
 The `check` of `bands` compares the model with individual squares on date 83 of 180.
@@ -52,8 +55,9 @@ All binary tables are little-endian, without headers.
 | `core_A.csv` | One row per size and panel shape. The build uses the squares from 1 to 141 km |
 | `large.bin` | For each side from 142 to 3,875 km: int32 panel count, then 180 pairs of float32 in km²: panel area in Earth's shadow, sunlight area taken from Earth |
 | `bands.bin` | For each side from 1 to 3,875 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
-| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches A, B, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle |
+| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches A, B, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
+| `surface_heat.bin` | 4 float32 areas of A, B, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
 The 39 shares per date are 24 received shares (A 4, B 4, C 8, D 8, for the band selections listed in `KEEP`) and 15 values of light diverted from Earth, multiplied by 4. In band selections A = 1, B = 2, C = 4, D = 8.
 
@@ -73,7 +77,8 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 |---|---|
 | Sunlight and seasons | `season`, `flux` |
 | Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
-| Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `heatBalance`, `updateHeat` |
+| Sunlight reflected by Earth | `reflected`, `waves`, `received` |
+| Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `surfaceShares`, `heatBalance`, `updateHeat` |
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
 | Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
 | Dark side of the panels | `infraredColor`, `backColors` |

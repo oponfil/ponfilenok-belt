@@ -120,7 +120,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="panelBox" role="group" aria-label="Panel properties" hidden>
 <div class="pair"><h3>Panel properties</h3><button class="link" type="button" id="panelReset" hidden>Defaults</button></div>
 <div id="panelFields">
-<div class="pair"><label for="efficiency" data-tip="Share of the intercepted sunlight that becomes electricity, at working temperature.">Efficiency</label><span class="flex"><input type="number" id="efficiency" min="1" max="100" step="1" value="30"><small>%</small></span></div>
+<div class="pair"><label for="efficiency" data-tip="Share of the light on the side towards the Sun that becomes electricity, at working temperature.">Efficiency</label><span class="flex"><input type="number" id="efficiency" min="1" max="100" step="1" value="30"><small>%</small></span></div>
 <div class="pair" id="absorptanceRow"><label for="absorptance" data-tip="Share of sunlight that the panel absorbs. The rest is reflected.">Absorptance</label><span class="flex"><input type="number" id="absorptance" min="1" max="100" step="1" value="90"><small>%</small></span></div>
 <div class="pair" id="emissivityRow"><label for="emissivity" data-tip="How well both faces radiate heat, compared with an ideal black surface. It sets the panel temperature.">Emissivity</label><span class="flex"><input type="number" id="emissivity" min="5" max="100" step="1" value="85"><small>%</small></span></div>
 <div class="pair" id="onboardRow"><label for="onboard" data-tip="Share of the electricity used on the panels, where it turns into heat. The rest is sent away from Earth.">On-board use</label><span class="flex"><input type="number" id="onboard" min="0" max="100" step="1" value="100"><small>%</small></span></div>
@@ -175,7 +175,9 @@ const data=new Float32Array(Uint8Array.from(atob('TABLEDATA'),c=>c.charCodeAt(0)
 let mask=1,mode=1,phase=83,fromSun=false,az=1.19,el=.32,zoom=1,means,series,year,drag=null; // series: 180 steps, year: 365 days
 // Surface table: 180 dates, 16 band selections, 29 values in PW at the mean distance from the Sun.
 const value=(k,c=mask)=>data.subarray((k*16+c)*29,(k*16+c+1)*29);
-const sum=row=>row[0]+row[1]+row[2]+row[3];
+// Direct sunlight on the bands, and all the light that the panels turn into electricity:
+// with the sunlight reflected by Earth onto their working side.
+const sum=row=>row[0]+row[1]+row[2]+row[3],received=row=>sum(row)+row[25]+row[26]+row[27]+row[28];
 // Panel properties in percent.
 const panelDefaults={efficiency:30,absorptance:90,emissivity:85,onboard:100},panelNow={...panelDefaults};
 let efficiency=.30;
@@ -289,46 +291,68 @@ const coreShadows=new Float32Array(unpack('CORESHADOWS',SHADOWSSIZE).buffer);
 // Up to 430 km (litMax) BELT alone is never shaded and never shades Earth.
 const clearCore=()=>mode&&mask===1&&panelSide<=litMax;
 function shadowIndex(d,k){return ((d-litMax-1)*180+k)*2}
-// Where the heat radiated by band c goes when the bands m are on. heat.cpp describes the
-// table: shares that reach A, B, C, D and Earth, and the sunlit part of Earth.
+// Light and heat between the bands and Earth when the bands m are on. For band c: "to" are the
+// shares of its heat that reach A, B, C, D and Earth. "earth" is the part of the view that Earth
+// takes, averaged over both sides, "lit" the same weighted by the sunlight on Earth. "front" is
+// "lit" for the side towards the Sun: seven numbers that describe its change over the year.
+const bits=m=>[0,1,2,3].filter(c=>m>>c&1);
 const heatShares=(()=>{
- const table=new Uint16Array(heatBytes.buffer),start=[null],bits=m=>[0,1,2,3].filter(c=>m>>c&1);let at=0;
+ const table=new Uint16Array(heatBytes.buffer),signed16=new Int16Array(heatBytes.buffer),start=[null];let at=0;
  for(const o of layouts.slice(1)){
   const has=o.panels.reduce((a,n,c)=>a|(n?1<<c:0),0),row=[];
-  for(let m=1;m<16;m++)if(!(m&~has)){row[m]=at;at+=6*bits(m).length}
+  for(let m=1;m<16;m++)if(!(m&~has)){row[m]=at;at+=13*bits(m).length}
   start.push(row)
  }
  if(at!==table.length)throw Error('Corrupt heat table');
- return (d,m,c)=>{const i=start[d][m]+6*bits(m).indexOf(c);return Array.from(table.subarray(i,i+6),v=>v/65535)}
+ return (d,m,c)=>{const i=start[d][m]+13*bits(m).indexOf(c),v=Array.from(table.subarray(i,i+6),v=>v/65535);return {to:v.slice(0,5),earth:v[4],lit:v[5],front:Array.from(signed16.subarray(i+6,i+13),v=>v/65535)}}
 })();
+// The same for the Surface, from surface_heat.cpp, with the areas of the bands in km2.
+const surfaceTable=new Float32Array(Uint8Array.from(atob('SURFACEHEAT'),c=>c.charCodeAt(0)).buffer);
+const surfaceShares=(()=>{
+ const rows=[];let at=4;for(let m=1;m<16;m++){rows[m]=[];for(const c of bits(m)){const v=Array.from(surfaceTable.subarray(at,at+=14));rows[m][c]={to:v.slice(0,5),earth:v[5],lit:v[6],front:v.slice(7)}}}
+ return (m,c)=>rows[m][c]
+})();
+const areaOf=(d,c)=>mode?layouts[d].panels[c]*d*d:surfaceTable[c]; // one side, km2
+const liveBands=(d,m)=>mode?bits(m).reduce((s,c)=>s|(layouts[d].panels[c]?1<<c:0),0):m;
+const sharesOf=(d,live,c)=>mode?heatShares(d,live,c):surfaceShares(live,c);
+// Sunlight that Earth reflects onto the working side of band c on date k, in PW.
+const earthAlbedo=.29,waves=k=>{const M=T*k/180;return [1,cos(M),sin(M),cos(2*M),sin(2*M),cos(3*M),sin(3*M)]};
+const waveSteps=Array.from({length:180},(_,k)=>waves(k)),waveMean=waveSteps[0].map((_,i)=>flux.reduce((s,f,k)=>s+f*waveSteps[k][i],0)/180);
+const reflect=(d,live,c,wave)=>earthAlbedo*1.361e-6*areaOf(d,c)*sharesOf(d,live,c).front.reduce((s,v,i)=>s+v*wave[i],0);
+function reflected(d,m,k){
+ const live=liveBands(d,m),wave=waveSteps[k]??waves(k),light=fluxAt(k);
+ return [0,1,2,3].map(c=>live>>c&1?max(0,reflect(d,live,c,wave))*light:0)
+}
 // Heat balance of the active bands for the annual mean light they receive (PW).
-const earthAlbedo=.29,earthArea=4*PI*R*R*1e6,sigma=5.670374e-8;
+const earthArea=4*PI*R*R*1e6,sigma=5.670374e-8;
 // Equilibrium warming from doubled CO2 in °C, best estimate and likely range, and the
 // forcing that causes it in W/m2 (IPCC AR6, chapter 7). Warming is taken proportional to forcing.
 // Temperature of a surface that radiates q W/m2 with emissivity e.
 const celsius=(q,e)=>(max(0,q)/(e*sigma))**.25-273.15;
 const climateSensitivity=[3,2.5,4],doubling=3.93;
-function heatBalance(d,m,received){
+function heatBalance(d,m,light){
  const {absorptance,emissivity,onboard}=panelNow,a=absorptance/100,e=emissivity/100,kept=a-efficiency*(1-onboard/100);
- const on=[0,1,2,3].filter(c=>m>>c&1&&layouts[d].panels[c]),live=on.reduce((s,c)=>s|1<<c,0);
- const share=on.map(c=>heatShares(d,live,c)),faces=on.map(c=>2*layouts[d].panels[c]*d*d*1e-9); // PW per W/m2
- const infrared=on.map((c,i)=>faces[i]*share[i][4]*1361*meanFlux*(1-earthAlbedo)/4); // from Earth
- const daylight=on.map((c,i)=>faces[i]*share[i][5]*1361*meanFlux*earthAlbedo*a);
+ const live=liveBands(d,m),on=bits(live);
+ const share=on.map(c=>sharesOf(d,live,c)),faces=on.map(c=>2*areaOf(d,c)*1e-9); // PW per W/m2
+ const infrared=on.map((c,i)=>faces[i]*share[i].earth*1361*meanFlux*(1-earthAlbedo)/4); // from Earth
+ // Reflected sunlight absorbed on both sides, less the electricity from it that leaves.
+ const daylight=on.map((c,i)=>faces[i]*share[i].lit*1361*meanFlux*earthAlbedo*a-light[25+c]*efficiency*(1-onboard/100));
  // Radiation leaving the panels: their own heat plus everything that arrives and is not
  // kept. In balance nothing is kept, so emissivity drops out.
- const own=on.map((c,i)=>received[c]*kept+daylight[i]),arriving=leaving=>on.map((c,j)=>infrared[j]+leaving.reduce((s,q,i)=>s+q*share[i][c],0));
+ const own=on.map((c,i)=>light[c]*kept+daylight[i]),arriving=leaving=>on.map((c,j)=>infrared[j]+leaving.reduce((s,q,i)=>s+q*share[i].to[c],0));
  let leaving=own;for(let n=0;n<60;n++){const heat=arriving(leaving);leaving=own.map((q,i)=>q+heat[i])}
  const heat=arriving(leaving),temperature=[null,null,null,null],shade=[0,0,0,0],load=[0,0,0,0];
  // flow[i][j]: radiation of i that j absorbs, in PW. 0 to 3 are the bands, 4 is Earth.
  const flow=Array.from({length:5},()=>Array(5).fill(0));
  on.forEach((c,i)=>{
-  on.forEach((b,j)=>flow[c][b]=e*leaving[i]*share[i][b]);
-  flow[c][4]=leaving[i]*share[i][4];flow[4][c]=e*infrared[i]+daylight[i];
+  on.forEach((b,j)=>flow[c][b]=e*leaving[i]*share[i].to[b]);
+  flow[c][4]=leaving[i]*share[i].to[4];flow[4][c]=e*infrared[i]+daylight[i];
   shade[c]=(daylight[i]+e*heat[i])/faces[i]; // W/m2 per face without direct sunlight
-  load[c]=received[c]*kept+daylight[i]+e*heat[i];
-  temperature[c]=celsius(1361*meanFlux*kept/2+shade[c],e)
+  load[c]=light[c]*kept+daylight[i]+e*heat[i];
+  // The Surface receives sunlight at many angles and has no single temperature.
+  if(mode)temperature[c]=celsius(1361*meanFlux*kept/2+shade[c],e)
  });
- return {toEarth:leaving.reduce((s,q,i)=>s+q*share[i][4],0),temperature,flow,shade,load,kept,faces:[0,1,2,3].map(c=>on.includes(c)?faces[on.indexOf(c)]:0)}
+ return {toEarth:leaving.reduce((s,q,i)=>s+q*share[i].to[4],0),temperature,flow,shade,load,kept,faces:[0,1,2,3].map(c=>on.includes(c)?faces[on.indexOf(c)]:0)}
 }
 // Linear interpolation between the 45 calculated dates.
 function sample(table,slot,k){
@@ -363,8 +387,8 @@ function selfShadow(c){
  if(!mode)return flux.reduce((s,f,k)=>s+f*value(k)[25+c],0)/180;
  const o=layouts[coreSide];return o.panels[c]*coreSide**2*1.361e-6*o.own[slots[c][keep[c].indexOf(c<2?mask&~(c?1:2):mask)]]
 }
-// Values of one date: 4 band powers, light kept from Earth, 4 x 4 mutual shading,
-// light that Earth would regain without each band.
+// Values of one date: direct sunlight on 4 bands, light kept from Earth, 4 x 4 mutual shading,
+// light that Earth would regain without each band, light that Earth reflects onto 4 bands.
 function swarmRow(d,m,k){
   const q=Array(25).fill(0);
   for(let c=0;c<4;c++)if(m&(1<<c)){
@@ -374,13 +398,13 @@ function swarmRow(d,m,k){
   if(m===1)q[4]=d>litMax?between(k,i=>coreShadows[shadowIndex(d,i)+1])*1.361e-6*fluxAt(k):0;
   else if(m)q[4]=takenFromEarth(d,m,k);
   for(let i=0;i<4;i++)if(m>>i&1)q[21+i]=m===1<<i?q[4]:max(0,takenFromEarth(d,m,k)-takenFromEarth(d,m&~(1<<i),k));
-  return q
+  return [...q,...reflected(d,m,k)]
 }
 const steps=Array.from({length:180},(_,k)=>k),swarmSeries=(d,m)=>steps.map(k=>swarmRow(d,m,k));
 // The same values for the Surface.
 function surfaceRow(k){
  const at=steps[k]===undefined?null:value(k),light=fluxAt(k),one=(i,c=mask)=>between(k,j=>value(j,c)[i]);
- return Array.from({length:25},(_,i)=>light*(i<21?at?at[i]:one(i):one(4)-one(4,mask&~(1<<i-21))))
+ return [...Array.from({length:25},(_,i)=>light*(i<21?at?at[i]:one(i):one(4)-one(4,mask&~(1<<i-21)))),...reflected(0,mask,k)]
 }
 const powerRow=k=>mode?swarmRow(panelSide,mask,k):surfaceRow(k);
 function makeTrack(h,k,n){
@@ -671,7 +695,7 @@ function dotXYZ(a,x,y,z){return a[0]*x+a[1]*y+a[2]*z}
 
 let solarPeak=0;
 function powerReadings(k){
- const now=sum(powerRow(k)),mean=sum(means);
+ const now=received(powerRow(k)),mean=received(means);
  const share=v=>solarPeak>0?(100*min(1,v/solarPeak)).toFixed(2)+'%':'—';
  return {solar:pw(now),solarMean:pw(mean),electric:pw(now*efficiency),electricMean:pw(mean*efficiency),share:share(now),shareMean:share(mean)}
 }
@@ -710,7 +734,7 @@ function powerOverlay(W,H){
  label(p.share,nowX,98,14,white,600);
  label(p.shareMean,avgX,98,14,muted);
  g.restore();
- const text='Solar intercepted '+p.solar+' PW now, '+p.solarMean+' PW annual mean. Electric power '+p.electric+' PW now, '+p.electricMean+' PW annual mean. Share of annual peak '+p.share+' now, '+p.shareMean+' annual mean.';
+ const text='Light received by the panels '+p.solar+' PW now, '+p.solarMean+' PW annual mean. Electric power '+p.electric+' PW now, '+p.electricMean+' PW annual mean. Share of annual peak '+p.share+' now, '+p.shareMean+' annual mean.';
  if($('powerText').textContent!==text)$('powerText').textContent=text;
 }
 // Bilinear texture lookup for the lens, where one texel covers many pixels.
@@ -874,6 +898,7 @@ function infraredColor(t){
 }
 // Temperature of panels in full sunlight on the selected date, per band.
 function sunlitNow(){
+ if(!mode)return [null,null,null,null];
  const sunlight=1361*fluxAt(phase)*(balance?.kept??0)/2,e=panelNow.emissivity/100;
  return [0,1,2,3].map(c=>balance?.shade[c]?celsius(balance.shade[c]+sunlight,e):null)
 }
@@ -1162,7 +1187,7 @@ function cycleMetric(rows,metric,dates=yearDays){
  const loss=metric===1;
  // Panel shading: light lost to Earth's shadow and to other panels. Rounding of the tables is below 0.001%.
  const lost=(q,k)=>{const v=100*(1-sum(q)/openLight(k));return v>.001?v:0};
- const measure=(q,k)=>!loss?sum(q)*efficiency:sum(q)>0?lost(q,k):0,raw=rows.map((q,i)=>measure(q,dates[i]));
+ const measure=(q,k)=>!loss?received(q)*efficiency:sum(q)>0?lost(q,k):0,raw=rows.map((q,i)=>measure(q,dates[i]));
  const peak=max(...raw),low=min(...raw),available=rows.some(q=>sum(q)>0);
  const percent=v=>loss?v:peak?min(100,100*v/peak):0,pct=raw.map(percent);
  const minPercent=min(...pct);
@@ -1227,7 +1252,7 @@ function curve(){
 // sunlight is a weighted sum over these dates.
 const dateWeight=Array(DATES).fill(0);
 flux.forEach((f,k)=>{const j=k>>2,w=(k&3)/4;dateWeight[j]+=(1-w)*f/180;dateWeight[(j+1)%DATES]+=w*f/180});
-// Annual mean solar power in PW of the active bands for every side length.
+// Annual mean light in PW received by the active bands for every side length.
 const totalsOf={};
 let totals;
 function sizeTotals(m){
@@ -1238,6 +1263,7 @@ function sizeTotals(m){
    if(!c&&i+1>litMax)for(let k=0;k<180;k++)p+=bandPower(i+1,c,m,k)/180;
    else for(let k=0;k<180;k+=4)p+=bandPower(i+1,c,m,k)/flux[k]*dateWeight[k/4]
   }
+  const live=liveBands(i+1,m);for(const c of bits(live))p+=reflect(i+1,live,c,waveMean);
   return p
  })
 }
@@ -1351,13 +1377,12 @@ function influenceTotal(effect,unit){
 }
 function updateInfluence(){
  $('influence').hidden=!sum(means);
- $('influenceTabs').hidden=!mode; // heat is calculated for Satellites only
  if(!sum(means)){$('matrix').innerHTML='';return}
- const kind=mode?effect:1,inDegrees=mode?unit:0,grid=influence(kind,inDegrees),total=influenceTotal(kind,inDegrees),largest=list=>max(1e-9,...list.map(abs)),peak=largest(grid.flat()),label=[...codes,'Earth'],digits=inDegrees?1:2;
+ const grid=influence(effect,unit),total=influenceTotal(effect,unit),largest=list=>max(1e-9,...list.map(abs)),peak=largest(grid.flat()),label=[...codes,'Earth'],digits=unit?1:2;
  const heading=(i,scope)=>'<th scope="'+scope+'" style="color:'+(colors[i]||'#79b8f3')+'">'+label[i]+'</th>';
- const text=v=>abs(v)<1e-6?'0':abs(v)<.5*10**-digits?(v<0?'&gt;−':'&lt;')+(inDegrees?'0.1':'0.01'):signed(v,digits);
+ const text=v=>abs(v)<1e-6?'0':abs(v)<.5*10**-digits?(v<0?'&gt;−':'&lt;')+(unit?'0.1':'0.01'):signed(v,digits);
  // Red warms, blue cools. The stronger the effect, the stronger the colour.
- const tip=text=>text?'data-tip="'+text+'"':'',grids=[0,1,2].map(e=>[0,1].map(u=>mode?influence(e,u):e===1&&!u?grid:null));
+ const tip=text=>text?'data-tip="'+text+'"':'',grids=[0,1,2].map(e=>[0,1].map(u=>influence(e,u)));
  const cell=(v,name,top=peak)=>v===null?'<td '+name+' style="color:#475669">–</td>':
   '<td '+name+' style="background:rgba('+(abs(v)<1e-6?'120,140,165,.08':(v>0?'214,48,44,':'38,112,224,')+(.1+.68*(abs(v)/top)**.7).toFixed(3))+')">'+text(v)+'</td>';
  $('matrix').innerHTML='<thead><tr><th class="muted" title="Each row acts on each column" aria-label="Each row acts on each column">→</th>'+label.map((_,i)=>heading(i,'col')).join('')+'</tr></thead><tbody>'+
@@ -1372,41 +1397,37 @@ function cellDetails(i,j,grids){
  const shade=read(1,0);if(shade===null)return 'No orbit fits this square side';
  const part=-100*shade/(earth?ref*meanFlux:openMean(j)),also=(e,u=read(e,1))=>earth?', '+signed(read(e,0)*1e15/earthArea,2)+' W/m²':', '+signed(u,1)+' °C';
  const lines=[(i===4?'Earth':'Band '+codes[i])+' acts on '+(i===j?'itself':name(j))];
- if(mode)lines.push('Heating: '+signed(read(2,0),2)+' PW'+also(2));
- lines.push('Shading: '+(shade?signed(shade,2)+' PW'+(mode&&!earth?also(1):''):'none'));
+ lines.push('Heating: '+signed(read(2,0),2)+' PW'+also(2));
+ lines.push('Shading: '+(shade?signed(shade,2)+' PW'+(!earth?also(1):''):'none'));
  if(shade)lines.push('Blocks '+(part<.005?'less than 0.01':pw(part))+'% of the sunlight of '+name(j));
- if(mode){
-  if(shade)lines.push('Net: '+signed(read(0,0),2)+' PW'+also(0));
-  if(earth)lines.push('Warming: ≈ '+signed(read(0,1),1)+' °C, after centuries');
-  lines.push('Heat source: '+(i===4?'infrared and reflected sunlight from Earth':'infrared from the panels'));
-  if(shade)lines.push('In Net, blocked sunlight counts as '+Math.round(100*(earth?1-earthAlbedo:balance.kept))+'%: the part that becomes heat')
- }
+ if(shade)lines.push('Net: '+signed(read(0,0),2)+' PW'+also(0));
+ if(earth)lines.push('Warming: ≈ '+signed(read(0,1),1)+' °C, after centuries');
+ lines.push('Heat source: '+(i===4?'infrared and reflected sunlight from Earth':'infrared from the panels'));
+ if(shade)lines.push('In Net, blocked sunlight counts as '+Math.round(100*(earth?1-earthAlbedo:balance.kept))+'%: the part that becomes heat');
  return lines.join('\n')
 }
 // Everything that acts on column j, as text for the tooltip of its total.
 function totalDetails(j){
- const [net,shade,heat]=mode?[0,1,2].map(i=>influenceTotal(i,0)[j]):[0,influenceTotal(1,0)[j],0],earth=j===4;
+ const [net,shade,heat]=[0,1,2].map(i=>influenceTotal(i,0)[j]),earth=j===4;
  const share=100*means[4]/(ref*meanFlux),part=share>0&&share<.005?'less than 0.01':pw(share);
  const lines=['All effects on '+(earth?'Earth':'band '+codes[j]),'Shading: '+signed(shade,2)+' PW'+(earth?', '+part+'% of its sunlight':'')];
- if(mode){
-  const perArea=x=>signed(x*1e15/earthArea,2)+' W/m²',warm=i=>signed(influenceTotal(i,1)[j],1)+' °C',f=net*1e15/earthArea;
-  if(!earth)lines[1]+=', '+warm(1);
-  lines.splice(1,0,'Heating: '+signed(heat,2)+' PW, '+(earth?perArea(heat):warm(2)));
-  lines.push('Net: '+signed(net,2)+' PW, '+(earth?perArea(net):warm(0)));
-  if(earth){
-   const [best,low,high]=climateSensitivity.map(q=>signed(q*f/doubling,1));
-   lines.push('Warming: ≈ '+best+' °C, likely '+low+' to '+high+', after centuries');
-   if(abs(f)>=2*doubling)lines.push('Rough estimate: above 8 W/m² most climate models warm more')
-  }
-  lines.push('In Net, blocked sunlight counts as '+Math.round(100*(earth?1-earthAlbedo:balance.kept))+'%: the part that becomes heat')
+ const perArea=x=>signed(x*1e15/earthArea,2)+' W/m²',warm=i=>signed(influenceTotal(i,1)[j],1)+' °C',f=net*1e15/earthArea;
+ if(!earth)lines[1]+=', '+warm(1);
+ lines.splice(1,0,'Heating: '+signed(heat,2)+' PW, '+(earth?perArea(heat):warm(2)));
+ lines.push('Net: '+signed(net,2)+' PW, '+(earth?perArea(net):warm(0)));
+ if(earth){
+  const [best,low,high]=climateSensitivity.map(q=>signed(q*f/doubling,1));
+  lines.push('Warming: ≈ '+best+' °C, likely '+low+' to '+high+', after centuries');
+  if(abs(f)>=2*doubling)lines.push('Rough estimate: above 8 W/m² most climate models warm more')
  }
+ lines.push('In Net, blocked sunlight counts as '+Math.round(100*(earth?1-earthAlbedo:balance.kept))+'%: the part that becomes heat')
  return lines.join('\n')
 }
 const signed=(x,n)=>(x>=.5*10**-n?'+':x<=-.5*10**-n?'−':'')+abs(x).toFixed(n);
 function updateHeat(){
  for(const key in panelNow)$(key).value=panelNow[key];
  $('panelReset').hidden=Object.keys(panelNow).every(key=>panelNow[key]===panelDefaults[key]);
- balance=mode?heatBalance(coreSide,mask,means):null;
+ balance=heatBalance(coreSide,mask,means);
 }
 function setPanel(key,v){
  if(Number.isFinite(v)){
@@ -1437,12 +1458,12 @@ function update(){
   drawSweep()
  }else series=steps.map(surfaceRow);
  year=yearDays.map(powerRow);
- means=Array(25).fill(0);
- for(let q of series)for(let i=0;i<25;i++)means[i]+=q[i]/180;
- solarPeak=max(...year.map(sum));
+ means=Array(29).fill(0);
+ for(let q of series)for(let i=0;i<29;i++)means[i]+=q[i]/180;
+ solarPeak=max(...year.map(received));
  updateHeat();updateInfluence();
  const empty=i=>mode&&!layouts[coreSide].panels[i];
- buttons('bands').forEach((b,i)=>{let on=!!(mask&(1<<i));b.setAttribute('aria-pressed',on);b.querySelector('output').textContent=!on?'Off':empty(i)?'No orbit fits':pw(means[i])+' PW';
+ buttons('bands').forEach((b,i)=>{let on=!!(mask&(1<<i));b.setAttribute('aria-pressed',on);b.querySelector('output').textContent=!on?'Off':empty(i)?'No orbit fits':pw(means[i]+means[25+i])+' PW';
   const orbits=mode?bandOrbits(i):[],o=b.querySelector('.orbits');o.innerHTML=orbits.map(x=>'<span>'+x+'</span>').join(' · ');o.title=mode?bandOrbits(i,fmt).join(' · ')+(orbits.length>3?' on average':''):'';o.hidden=!orbits.length;
   b.querySelector('small').hidden=!!mode});
   buttons('models').forEach((b,i)=>b.classList.toggle('active',i===Number(mode!==0)));
