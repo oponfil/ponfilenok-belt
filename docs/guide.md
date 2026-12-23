@@ -1,0 +1,64 @@
+# Using the simulator
+
+Open `ponfilenok-belt.html` in Chrome. Reload the page to return every setting to its default. The physics is described in [model.md](model.md).
+
+## Scene
+
+- **Drag** to orbit, **scroll** to zoom up to 20×. The camera follows the Sun through the year until you drag.
+- **Sun view** looks from the Sun towards Earth and restores 1× zoom.
+- The upper right corner shows the power now and the annual mean. The Sun marks intercepted sunlight, the lightning bolt electric power. The percentage is the share of the annual peak and applies to both.
+- **Panel view** in the lower left corner shows the direction of the Sun from the camera, and how a panel is turned. The rotation along the orbit is removed there for clarity. The scene keeps it. The lower line gives the temperature of panels in full sunlight in each band on the selected date. Earth is closest to the Sun in early January, so panels are about 5 °C warmer then than in early July. The gear opens the panel properties. In Surface mode only the Sun is shown, with a note whether it is on the near or the far side.
+
+What the scene shows:
+
+- **The Sun** appears in the background when the camera looks towards it, at its true angular size of about half a degree. Earth and the orbits are drawn without perspective, so zooming does not move the Sun.
+- **The dark side of the panels** has a false colour that shows the temperature, from dark red to amber. At the default settings sunlit panels are at 65–80 °C, and most of the scale lies there, so a difference of one or two degrees is visible. Panels in shade are much darker.
+- **Shadows** on Earth and on the panels show one moment and the central solar ray. Panels too small for the picture cast an even shadow with their average density. The power figures do not come from the picture. They include the whole solar disk and all overlaps.
+- **Earth's rotation** is fixed, so that the shadow is easy to follow.
+- Below 20 km, narrow ribbons stand for the many small panels. Their brightness hardly depends on the gaps between the panels, so each band keeps its colour. The magnifier shows them one by one.
+- One step of the date is one day, so satellites can seem to jump.
+
+## Magnifier
+
+Press **M** or the Magnifier button in the upper left corner and move the pointer over the belt. On a touch screen, drag. Every panel appears at its calculated position, size and orientation. Magnification goes from 4× to 1200×. **Auto** matches it to the panel size, and the slider or scrolling sets a fixed value. The scale bar applies to lengths perpendicular to the line of sight. The magnifier passes over everything else in the scene, and what lies under it does not react to the mouse until you close it with **M** or **Esc**. Over its own controls it stays where it was, so you can adjust it there. The magnifier does not affect any calculation.
+
+## Annual cycle
+
+The graph is in the lower right corner of the scene, or below it in a narrow window. It has one point for each day from 1 January to 31 December. The button with two arrows stretches it across the scene.
+
+- **Power**: electric power as a share of the annual peak.
+- **Shading**: share of the panels' sunlight lost to Earth's shadow and to other panels. For BELT alone it is zero up to 430 km.
+
+Click or drag to choose a date. After a click, the arrow keys move it by one day. Two points mark the maximum and the minimum, and a click moves exactly to them. If an extreme lasts for some time, its point marks the middle of that period.
+
+## Orbital bands
+
+All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending node): they cross the equator northwards at 18:00 local mean solar time and follow the line between day and night.
+
+- **Satellites** shows separate panels. **Surface** turns each band into a continuous opaque sheet, the geometric limit of the band.
+- **Square side**: 1 km is the baseline design. 331 km is the largest side with an orbit in every band. 430 km is the largest that BELT alone keeps fully sunlit all year.
+- The size graph shows the annual mean solar power that the selected bands receive. Electric power is this value times the efficiency. Teal marks BELT designs without shading, amber designs with some shading. The line breaks where no orbit fits. It drops where one orbit or panel fewer fits.
+- **Band rows** give the annual mean solar power. In Surface mode they show the altitude limits of the band. In Satellites mode they show the orbits it really has with the chosen side: their number and altitudes, the number of panels and the average per orbit. Large numbers are shortened, and the tooltip gives them in full.
+- **Panel properties** (the gear in Panel view): efficiency, absorptance, emissivity and on-board use of electricity. Hover over a name for its meaning. They open in Satellites mode. The chosen efficiency also applies to Surface.
+
+## Mutual influence
+
+These values are annual means and do not depend on the selected date.
+
+- Each row acts on each column. The diagonal is the effect of a band on itself.
+- **Net** combines both effects, **Shading** and **Heating** show them separately. **PW** and **°C** switch between power and temperature.
+- Red means warming, blue means cooling. The stronger the effect, the stronger the colour.
+- **Total** is the effect of all rows together. For shading it can exceed the sum of the cells, because some light is blocked twice.
+- Point at any cell to see heating, shading and net effect of that pair, and the share of sunlight it blocks. Point at a value in the Total row to see heating, shading and net effect in PW and °C. For Earth it also gives the share of blocked sunlight, W/m² of its surface and the approximate warming with its likely range.
+
+## Earth imagery
+
+The built-in maps have a resolution of about 20 km at the equator and work offline. With a connection, the magnifier and the enlarged scene load satellite imagery once the view rests: up to 10 m on the day side, with colours adjusted to the built-in map, and 500 m night lights on the night side.
+
+The line at the bottom of the scene names the imagery in use, in the scene and in the magnifier.
+
+- Day: Sentinel-2 cloudless 2016, [cloudless.eox.at](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), colours modified.
+- Night: Black Marble 2016 (VIIRS, Suomi NPP) by NASA, provided by [NASA's Global Imagery Browse Services (GIBS)](https://earthdata.nasa.gov/gibs), part of NASA's Earth Science Data and Information System (ESDIS).
+- Built-in maps: from the three.js examples.
+
+Licences are in [THIRD_PARTY.md](../THIRD_PARTY.md).

@@ -1,0 +1,19 @@
+{
+  "name": "ponfilenok-belt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ponfilenok Belt: interactive model of the Belt of Eternal Light",
+  "author": "Oleg Ponfilenok",
+  "license": "MIT",
+  "repository": "github:oponfil/ponfilenok-belt",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "python3 src/build.py",
+    "test": "node tests/simulator.js && node tests/magnifier.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.80"
+  }
+}

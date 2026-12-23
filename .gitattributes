@@ -1,0 +1,9 @@
+* text=auto eol=lf
+# Calculated tables stay byte for byte as the programs wrote them.
+*.csv -text
+*.bin binary
+*.jpg binary
+*.png binary
+# The page template is HTML. The page itself is generated from it.
+src/simulator.src linguist-language=HTML
+ponfilenok-belt.html -diff linguist-generated

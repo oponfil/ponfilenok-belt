@@ -1,0 +1,10 @@
+.DS_Store
+*.textClipping
+node_modules/
+__pycache__/
+*.log
+# Compiled calculations
+model/annual
+model/bands
+model/heat
+model/large

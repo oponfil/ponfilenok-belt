@@ -1,0 +1,130 @@
+# Development
+
+How the project is built and what to watch when changing it. The physics is described in [model.md](model.md).
+
+## From model to page
+
+```
+model/core_A.py  ->  data/core_A.csv   (BELT, 1-141 km)
+model/large.cpp  ->  data/large.bin    (BELT, 142-3,875 km)
+both tables      ->  model/bands.cpp  ->  data/bands.bin   (all bands: layout and shading)
+data/bands.bin   ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
+model/annual.cpp ->  data/surface.bin  (Surface mode)
+
+src/simulator.src + data/ + model/  ->  src/build.py  ->  ponfilenok-belt.html
+```
+
+`ponfilenok-belt.html` is generated. Edit `src/simulator.src` and rebuild, because the build overwrites any change made in the HTML.
+
+## Recalculating the tables
+
+This is needed only after a change in `model/`. It takes a C++17 compiler and Python 3. Run in `model/`, in this order:
+
+```bash
+python3 core_A.py > ../data/core_A.csv
+clang++ -std=c++17 -O3 -pthread large.cpp -o large && ./large > ../data/large.bin
+clang++ -std=c++17 -O3 -ffast-math -pthread bands.cpp -o bands && ./bands ../data/core_A.csv ../data/large.bin > ../data/bands.bin
+clang++ -std=c++17 -O3 -ffast-math -pthread heat.cpp -o heat && ./heat ../data/bands.bin > ../data/heat.bin
+clang++ -std=c++17 -O3 -ffast-math annual.cpp -o annual && ./annual 0 > ../data/surface.bin
+```
+
+If `core_A.csv` changes, redraw the figure in `model.md` with `python3 docs/panel_shapes.py` from the project root.
+
+On a 10-core Mac `bands` takes about 10 minutes and `heat` about 5. The others take less than half a minute. With the same compiler and flags the tables come out byte for byte the same. Other flags can change the last digits.
+
+Useful checks:
+
+```bash
+./large check
+./bands ../data/core_A.csv ../data/large.bin print 331
+./bands ../data/core_A.csv ../data/large.bin check 331 83
+./heat ../data/bands.bin print 331
+```
+
+The `check` of `bands` compares the model with individual squares on date 83 of 180.
+
+## Table formats
+
+All binary tables are little-endian, without headers.
+
+| File | Content |
+|---|---|
+| `core_A.csv` | One row per size and panel shape. The build uses the squares from 1 to 141 km |
+| `large.bin` | For each side from 142 to 3,875 km: int32 panel count, then 180 pairs of float32 in km²: panel area in Earth's shadow, sunlight area taken from Earth |
+| `bands.bin` | For each side from 1 to 3,875 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
+| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches A, B, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle |
+| `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
+
+The 39 shares per date are 24 received shares (A 4, B 4, C 8, D 8, for the band selections listed in `KEEP`) and 15 values of light diverted from Earth, multiplied by 4. In band selections A = 1, B = 2, C = 4, D = 8.
+
+The tables contain geometry only. The page multiplies them by the sunlight of each date (`flux`). The exceptions are the 52 annual shadow values in `bands.bin`, which already include it.
+
+## The build
+
+`build.py` replaces placeholders in the template with the tables and Earth maps. It also checks the tables: complete size range, orbits equal to `core_A.csv` and `large.bin`, altitude limits and spacing between orbits. It stops on any mismatch.
+
+`bands.bin`, `heat.bin` and the shadow part of `large.bin` are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 5 MB that works without a server or a connection.
+
+## The page
+
+All code is in `src/simulator.src`, in plain JavaScript without libraries.
+
+| Part | Where to look |
+|---|---|
+| Sunlight and seasons | `season`, `flux` |
+| Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
+| Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `heatBalance`, `updateHeat` |
+| Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
+| Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
+| Dark side of the panels | `infraredColor`, `backColors` |
+| Warming of Earth | `climateSensitivity`, `doubling`, `degrees` |
+| The Sun in the background | `sunPoint`, `drawSun` |
+| Panel shading | `openLight`, `surfacePower`, `cycleMetric` |
+| 3D scene: a software renderer that draws every pixel | `mesh`, `panelMesh`, `ribbonMesh`, `paint` |
+| Shadows in the scene | `makeLight`, `veil`, `cast` |
+| Magnifier | `drawLens` |
+| Satellite imagery | `planTiles`, `loadTile`, `useImagery` |
+| Graphs | `curve` (year), `drawSweep` (size) |
+
+The scene draws shadows for one moment and one central ray. The power figures come from the tables, not from the picture. The tests compare the two.
+
+## Values kept in several places
+
+Some values are repeated, because each model file can be used on its own. Change them together:
+
+| Value | Files |
+|---|---|
+| Band limits 400, 1,442, 2,430, 3,272 km | `simulator.src`, `annual.cpp`, `bands.cpp`, `heat.cpp`; those of A also in `core_A.py`, `build.py` and the tests |
+| BELT orbit at 2,429 km | `core_A.py`, `large.cpp`, `bands.cpp` |
+| First size with one orbit, 142 km | `large.cpp`, `bands.cpp`, `build.py` |
+| Largest side, 3,875 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
+| Largest sunlit side, 430 km | `build.py`, `simulator.src` (`litMax`, preset, texts). `large.cpp` calculates it |
+| Solar constants, 1,361 W/m² | all model files and `simulator.src` |
+| Default efficiency, 30% | `core_A.py`, `simulator.src` (`panelDefaults`, `efficiency`, the field, texts) |
+
+The texts in the README and `docs/` quote results. After recalculating, check them too.
+
+## Tests
+
+```bash
+npm install
+npm test
+```
+
+The parts are independent and can run in parallel, for example `node tests/simulator.js bands`.
+
+| File | Parts | Covers |
+|---|---|---|
+| `tests/simulator.js` | `core`, `bands` | tables, geometry, power, shading, panel heat, graphs, interface |
+| `tests/magnifier.js` | `controls`, `panels`, `limits`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
+
+`tests/frame.js` puts the scene, its overlay and the lens into one picture for the snapshots.
+
+The tests run the built HTML in Node.js with a canvas library, so build first. Snapshots go to a temporary folder, and its path is printed at the end.
+
+## Rules for changes
+
+- The interface is in English only.
+- The page must open with a double click and work offline.
+- Do not simplify the physical model without the author's agreement.
+- After any change, rebuild and run all tests.
