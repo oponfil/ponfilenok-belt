@@ -8,3 +8,6 @@ model/annual
 model/bands
 model/heat
 model/large
+model/sparse
+model/pressure_check
+model/layout.txt

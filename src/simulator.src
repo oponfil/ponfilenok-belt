@@ -101,13 +101,13 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 #packedBox{padding:12px 12px 10px;border-radius:9px;background:#09131f;border:1px solid #263c50}
 #panelToggle{position:absolute;padding:0;border:0;background:none;color:#9fb6ca;width:26px;height:26px;min-height:0;border-radius:6px}#panelToggle svg{width:15px;height:15px}
 #panelToggle:hover{background:#23344a;color:white}#panelToggle.active{background:#174252;color:#98f8fc}
-#panelBox{position:absolute;box-sizing:border-box;width:220px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:7px 11px 8px;border-radius:8px;background:#0a1421f2;border:1px solid #304355}
+#panelBox{position:absolute;box-sizing:border-box;width:340px;max-width:calc(100% - 28px);display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:7px 11px 8px;border-radius:8px;background:#0a1421f2;border:1px solid #304355}
 #panelBox h3{margin:0;font-size:12px;font-weight:600;color:#b1c7da}#panelBox small{font-size:11px}#panelReset{font-size:11px;padding:0 3px;min-height:0}
 #panelFields{display:grid;gap:3px;flex:1;align-content:space-evenly}
-#panelFields .pair{gap:6px;font-size:12px}#panelFields .flex{gap:4px}#panelFields label{color:#b7cadd;cursor:help;white-space:nowrap}
-#panelFields input{width:46px;color:var(--cyan);background:#08131f;font:600 12px system-ui;text-align:center;padding:2px;border:1px solid #375065;border-radius:6px;appearance:textfield;-moz-appearance:textfield}
-#panelFields input::-webkit-inner-spin-button{display:none}
-#panelFields [data-tip]:after{top:auto;bottom:calc(100% + 4px);width:max-content;max-width:190px;white-space:normal;line-height:1.35}
+#panelFields .pair{display:grid;grid-template-columns:86px 1fr 77px;gap:8px;font-size:12px}#panelFields .flex{gap:4px}#panelFields .range{min-width:0;color:#96aec5;font-size:10px;font-variant-numeric:tabular-nums}.range span{width:12px;text-align:right}.range span+input+span{width:26px;text-align:left}#panelFields label{color:#b7cadd;cursor:help;white-space:nowrap}
+#panelFields input[type=range]{flex:1;width:0;min-width:0;height:18px;margin:0;accent-color:var(--cyan);cursor:pointer}#panelFields input[type=number]{width:46px;box-sizing:border-box;color:var(--cyan);background:#08131f;font:600 12px system-ui;text-align:center;padding:2px;border:1px solid #375065;border-radius:6px;appearance:textfield;-moz-appearance:textfield}
+#panelFields small{width:27px}#panelFields input::-webkit-inner-spin-button{display:none}
+#panelFields [data-tip]:after{top:auto;bottom:calc(100% + 4px);width:max-content;max-width:300px;white-space:normal;line-height:1.35}#panelFields .pair:has([type=range]:active):after{display:none}
 #packedBox small{font-size:11px}#counts{color:var(--cyan);font-weight:600;font-size:13px}
 #sizeLabels{display:flex;gap:4px;margin-top:6px}#sizeLabels button{padding:6px 0;flex:1;font-size:11px;font-variant-numeric:tabular-nums}#sizeLabels button.active{border-color:#4b939a;background:#18383f;color:#a5fffb}
 </style></head><body>
@@ -120,10 +120,12 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="panelBox" role="group" aria-label="Panel properties" hidden>
 <div class="pair"><h3>Panel properties</h3><button class="link" type="button" id="panelReset" hidden>Defaults</button></div>
 <div id="panelFields">
-<div class="pair"><label for="efficiency" data-tip="Share of the light on the side towards the Sun that becomes electricity, at working temperature.">Efficiency</label><span class="flex"><input type="number" id="efficiency" min="1" max="100" step="1" value="30"><small>%</small></span></div>
-<div class="pair" id="absorptanceRow"><label for="absorptance" data-tip="Share of sunlight that the panel absorbs. The rest is reflected.">Absorptance</label><span class="flex"><input type="number" id="absorptance" min="1" max="100" step="1" value="90"><small>%</small></span></div>
-<div class="pair" id="emissivityRow"><label for="emissivity" data-tip="How well both faces radiate heat, compared with an ideal black surface. It sets the panel temperature.">Emissivity</label><span class="flex"><input type="number" id="emissivity" min="5" max="100" step="1" value="85"><small>%</small></span></div>
-<div class="pair" id="onboardRow"><label for="onboard" data-tip="Share of the electricity used on the panels, where it turns into heat. The rest is sent away from Earth.">On-board use</label><span class="flex"><input type="number" id="onboard" min="0" max="100" step="1" value="100"><small>%</small></span></div>
+<div class="pair" data-tip="Share of the light on the side towards the Sun that becomes electricity, at working temperature. It cannot exceed the absorbed light: absorptance times the light that is not deflected."><label for="efficiency">Efficiency</label><span class="flex range"><span id="efficiencyMin">1</span><input type="range" id="efficiencyRange" min="1" max="100" step="1" value="30" aria-label="Efficiency"><span id="efficiencyMax">100</span></span><span class="flex"><input type="number" id="efficiency" min="1" max="100" step="1" value="30"><small>%</small></span></div>
+<div class="pair" id="absorptanceRow" data-tip="Share of the light that is not deflected and that the panel absorbs. The rest is reflected towards the Sun. The more it absorbs, the hotter it gets."><label for="absorptance">Absorptance</label><span class="flex range"><span id="absorptanceMin">1</span><input type="range" id="absorptanceRange" min="1" max="100" step="1" value="90" aria-label="Absorptance"><span id="absorptanceMax">100</span></span><span class="flex"><input type="number" id="absorptance" min="1" max="100" step="1" value="90"><small>%</small></span></div>
+<div class="pair" id="deflectedRow" data-tip="Share of sunlight that the cells cannot use and that the panel sends sideways, at 90° to the sunlight. It does not heat the panel, and its recoil holds the orbit against light pressure. More of it leaves room for more orbits. The maximum is what the electricity leaves free."><label for="deflected">Deflected light</label><span class="flex range"><span id="deflectedMin">0</span><input type="range" id="deflectedRange" min="0" max="99" step="1" value="30" aria-label="Deflected light"><span id="deflectedMax">99</span></span><span class="flex"><input type="number" id="deflected" min="0" max="99" step="1" value="30"><small>%</small></span></div>
+<div class="pair" id="emissivityRow" data-tip="How well both faces radiate heat, compared with an ideal black surface. The higher it is, the cooler the panel."><label for="emissivity">Emissivity</label><span class="flex range"><span id="emissivityMin">5</span><input type="range" id="emissivityRange" min="5" max="100" step="1" value="85" aria-label="Emissivity"><span id="emissivityMax">100</span></span><span class="flex"><input type="number" id="emissivity" min="5" max="100" step="1" value="85"><small>%</small></span></div>
+<div class="pair" id="onboardRow" data-tip="Share of the electricity used on the panels, where it turns into heat. The rest is sent away from Earth."><label for="onboard">On-board use</label><span class="flex range"><span id="onboardMin">0</span><input type="range" id="onboardRange" min="0" max="100" step="1" value="100" aria-label="On-board use"><span id="onboardMax">100</span></span><span class="flex"><input type="number" id="onboard" min="0" max="100" step="1" value="100"><small>%</small></span></div>
+<div class="pair" id="densityRow" data-tip="Mass of a panel per square metre. Light pressure shifts the orbits of light panels more, so fewer orbits fit into the bands."><label for="density">Density</label><span class="flex range"><span id="densityMin">50</span><input type="range" id="densityRange" min="0" max="100" step="0.5" value="39" aria-label="Density"><span id="densityMax">5,000</span></span><span class="flex"><input type="number" id="density" min="50" max="5000" step="10" value="300"><small>g/m²</small></span></div>
 </div>
 </div>
 <div class="viewTools">
@@ -152,7 +154,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="models" class="tab"><button>Surface</button><button class="active">Satellites</button></div>
 <div id="packedBox">
 <div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3875"><small>km</small></div></div>
-<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">331</button><button type="button">430</button></div>
+<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">246</button><button type="button">430</button></div>
 <canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km."></canvas>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
@@ -179,7 +181,7 @@ const value=(k,c=mask)=>data.subarray((k*16+c)*29,(k*16+c+1)*29);
 // with the sunlight reflected by Earth onto their working side.
 const sum=row=>row[0]+row[1]+row[2]+row[3],received=row=>sum(row)+row[25]+row[26]+row[27]+row[28];
 // Panel properties in percent.
-const panelDefaults={efficiency:30,absorptance:90,emissivity:85,onboard:100},panelNow={...panelDefaults};
+const panelDefaults={efficiency:30,absorptance:90,deflected:30,emissivity:85,onboard:100,density:300},panelNow={...panelDefaults};
 let efficiency=.30;
 // Sunlight on each date relative to 1,361 W/m2 at the mean distance: the inverse
 // square of the distance to the Sun, from Kepler's equation.
@@ -280,10 +282,232 @@ const layouts=(()=>{
   const [night,own]=[0,96].map(b=>Array.from({length:24},(_,i)=>view.getFloat32(at+b+4*i,true)));at+=192;
   const table=new Uint16Array(buf.slice(at,at+DATES*78));at+=DATES*78;
   const panels=[0,0,0,0];for(const [h,n] of orbits)panels[bandAt(h)]+=n;
-  list.push({orbits,eclipse,night,own,table,panels})
+  list.push({eclipse,night,own,table,first:{orbits,panels}})
  }
  return list
 })();
+// Light pressure and the orbits of all bands. Orbits are nearly circular. The light pressure in the
+// orbital plane shifts them sideways, and the shift z (eccentricity vector times the orbit radius) turns with
+// the season. Panels hold it down with the recoil of the light they send sideways, at 90 degrees to sunlight.
+// All panels face the Sun, so such a beam meets them edge-on and passes. It avoids Earth by 100 km.
+// A and B stay nested as seen from the Sun on every date, with the same free gap as in core_A.py.
+// Orbits of C and D cross in this view and keep the altitude step of bands.cpp at every point.
+const beltMax=141,atSparse=new Float32Array(Uint8Array.from(atob('SPARSEDATA'),c=>c.charCodeAt(0)).buffer);
+const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabola through q = 0, 0.5 and 1
+const packing=(()=>{
+ const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=400,GAP=.001,DEL=23.72*D,ALPHA=.272*D,P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
+ const b=h=>(R+h)*cos(asin(((R+h)/TOP)**3.5)+DEL),C=b(2430)/(R+2430),RHO=(R+LOW)*C*C; // as in core_A.py
+ const days=Array.from({length:N},(_,j)=>({s:season(180*j/N),f:sunlightAt(180*j/N)}));
+ // Directions in the plane of the sky, perpendicular to the Sun.
+ const sky=days.map(({s})=>{const l=sqrt(s[0]*s[0]+s[1]*s[1]),x=[-s[1]/l,s[0]/l,0],y=[s[1]*x[2]-s[2]*x[1],s[2]*x[0]-s[0]*x[2],s[0]*x[1]-s[1]*x[0]];return Array.from({length:W},(_,i)=>x.map((v,c)=>cos(T*i/W)*v+sin(T*i/W)*y[c]))});
+ // Altitudes of the calculation: B, A, then C and D. Between them everything is interpolated.
+ const row=(from,to,step)=>{const v=[];for(let h=from;h<to-1e-6;h+=step)v.push(h);return [...v,to]};
+ const lower=row(FLOOR,LOW,16),middle=row(LOW,HIGH,8),upper=row(2430,TOP-R-.4,16); // at the very top the shift resonates with the season
+ const circle=h=>{const a=R+h,si=(a/TOP)**3.5;return {h,a,si,co:sqrt(1-si*si)}};
+ // Steady forces that change the orbit as much as the real ones, for one turn at orbit radius a, per unit
+ // of light pressure. The first is the light pressure, the others are beams in 16 directions around the
+ // Sun. S is the part of the direction to the Sun in the orbital plane, along x. In the shadow of Earth there is no force.
+ // Opposite the shadow a beam then gives no force along y, so that the orbit neither rises nor falls.
+ function forces(a,S){
+  const Z=sqrt(max(0,1-S*S)),edge=sqrt(1-R*R/(a*a))/S,dark=edge<1?acos(edge):0,out=Array.from({length:BEAMS+1},()=>[0,0]),turns=96;
+  for(let i=0;i<turns;i++){
+   const u=(PI-dark)*(2*(i+.5)/turns-1),x=cos(u),y=sin(u),w=(1-dark/PI)/turns;
+   // The eccentricity vector changes by twice the force along the orbit times the radius, less the radial force times the tangent.
+   const add=(o,p,q)=>{const radial=p*x+q*y,along=q*x-p*y;o[0]+=w*(radial*x-2*along*y)/1.5;o[1]+=w*(2*along*x+radial*y)/1.5};
+   add(out[0],S,0);
+   const X=a*x*Z,Y=a*y,near=CLEAR*CLEAR-(a*x*S)**2,most=near>0?PI-asin(min(1,sqrt(near)/sqrt(X*X+Y*Y))):PI,outwards=atan2(Y,X);
+   const beam=(o,angle,part)=>{let q=angle-outwards;q-=T*Math.round(q/T);q=outwards+max(-most,min(most,q));add(o,-part*cos(q)*Z,-part*sin(q))};
+   for(let k=0;k<BEAMS;k++)if(abs(u)<dark)beam(out[k+1],cos(T*k/BEAMS)>0?PI:0,abs(cos(T*k/BEAMS)));else beam(out[k+1],T*k/BEAMS+PI,1)
+  }
+  return out
+ }
+ const prepare=h=>{
+  const o=circle(h);
+  return {...o,force:days.map(({s,f})=>{const x=s[1],y=s[0]*o.si+s[2]*o.co,S=sqrt(x*x+y*y);return forces(o.a,S).map(([p,q])=>[f*(p*x-q*y)/S,f*(p*y+q*x)/S])})}
+ };
+ let prepared;
+ function fourier(re,im,sign){
+  for(let i=1,j=0;i<N;i++){let k=N>>1;for(;j&k;k>>=1)j^=k;j^=k;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let l=2;l<=N;l*=2)for(let k=0;k<l/2;k++){const c=cos(T*k/l),s=sign*sin(T*k/l);for(let i=k;i<N;i+=l){const j=i+l/2,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}
+ }
+ // Yearly path of the shift of an orbit with the least mean square, for the mass per area in kg/m2, the push
+ // away from the Sun, relative to the full light pressure, and the deflected share.
+ function shift(o,mass,push,deflected){
+  const {a,si}=o,n=sqrt(398600.4418/a**3),turn=.75*n*1.08262668e-3*(R/a)**2*(5*si*si-1),rate=1.5*P/(mass*n*a*1000);
+  const gain=days.map((_,j)=>-rate/((j<N/2?j:j-N)*OM-turn)),top=max(...gain.map(v=>v*v));
+  const re=new Float64Array(N),im=new Float64Array(N),apply=(x,y,twice)=>{
+   for(let j=0;j<N;j++){const p=o.force[j][0];re[j]=x[j]-push*p[0];im[j]=y[j]-push*p[1]}
+   fourier(re,im,-1);for(let j=0;j<N;j++){const q=(twice?gain[j]*gain[j]:gain[j])/N;re[j]*=q;im[j]*=q}fourier(re,im,1)
+  };
+  // The nearest force that the beams can give: they reach every point of a polygon.
+  const reach=o.force.map(f=>Float64Array.from(f.slice(1).flat(),v=>v*deflected)),best=[0,0];
+  const nearest=(v,x,y)=>{
+   let out=false,least=1e99;best[0]=x;best[1]=y;
+   for(let k=0;k<2*BEAMS;k+=2){const l=(k+2)%(2*BEAMS);if((v[l]-v[k])*(y-v[k+1])<(v[l+1]-v[k+1])*(x-v[k])){out=true;break}}
+   if(out)for(let k=0;k<2*BEAMS;k+=2){
+    const l=(k+2)%(2*BEAMS),p=v[l]-v[k],q=v[l+1]-v[k+1],t=max(0,min(1,((x-v[k])*p+(y-v[k+1])*q)/(p*p+q*q+1e-30))),X=v[k]+t*p,Y=v[k+1]+t*q,m=(X-x)**2+(Y-y)**2;
+    if(m<least){least=m;best[0]=X;best[1]=Y}
+   }
+  };
+  let x=new Float64Array(N),y=new Float64Array(N),u=x.slice(),v=y.slice(),t=1;
+  if(deflected)for(let i=0;i<300;i++){ // accelerated projected gradient
+   apply(u,v,true);const nx=new Float64Array(N),ny=new Float64Array(N),next=(1+sqrt(1+4*t*t))/2,w=(t-1)/next;let moved=0;
+   for(let j=0;j<N;j++){nearest(reach[j],u[j]-re[j]/top,v[j]-im[j]/top);nx[j]=best[0];ny[j]=best[1];moved=max(moved,abs(nx[j]-x[j]),abs(ny[j]-y[j]));u[j]=nx[j]+w*(nx[j]-x[j]);v[j]=ny[j]+w*(ny[j]-y[j])}
+   x=nx;y=ny;t=next;if(moved<1e-7)break
+  }
+  apply(x,y,false);
+  return bent({h:o.h,a,si,co:o.co,x:re,y:im,forceX:x,forceY:y})
+ }
+ const bent=o=>{let e=0;for(let j=0;j<N;j++)e=max(e,o.x[j]*o.x[j]+o.y[j]*o.y[j]);return {...o,e:sqrt(e)}};
+ // Distance from the centre of Earth to the edge of the ring in every direction of the sky.
+ function outline(o){
+  const out=new Float64Array(N*W),plain=new Float64Array(N*W);let flat=1e9,clear=1e9;
+  for(let j=0;j<N;j++){
+   const s=days[j].s,x=o.x[j],y=o.y[j],toSun=o.co*s[0]-o.si*s[2];
+   for(let i=0;i<W;i++){const w=sky[j][i],q=o.co*w[0]-o.si*w[2],r=plain[j*W+i]=o.a*sqrt(1-q*q),v=out[j*W+i]=r-o.a*(x*w[1]+y*(w[0]*o.si+w[2]*o.co));flat=min(flat,r);if(q*toSun>=0)clear=min(clear,v)}
+  }
+  return {...o,out,plain,clear:clear+b(o.h)-flat}
+ }
+ // Smallest gap between two rings in the sky. Without a shift it is b(high)-b(low).
+ function gap(low,high){
+  let m=1e9,m0=1e9;const A=low.out,B=high.out,a=low.plain,q=high.plain;
+  for(let i=0;i<A.length;i++){const d=B[i]-A[i],d0=q[i]-a[i];if(d<m)m=d;if(d0<m0)m0=d0}
+  return m-m0+b(high.h)-b(low.h)
+ }
+ // Smallest distance between two rings along the radius.
+ function rise(low,high){let m=0;for(let j=0;j<N;j++)m=max(m,(high.x[j]*high.a-low.x[j]*low.a)**2+(high.y[j]*high.a-low.y[j]*low.a)**2);return high.h-low.h-sqrt(m)}
+ // Panels that fit on a ring with the smallest visible half-width b, and the room they need. As in core_A.py.
+ const corners=[[-.5,-.5],[-.5,.5],[.5,-.5],[.5,.5]],tx=ALPHA/C,ty=tx+ALPHA;
+ const inside=d=>d*max(...corners.map(([x,y])=>-y+abs(x)*tx+abs(y)*ty*ty/2)),outside=(d,rho=RHO)=>max(...corners.map(([x,y])=>sqrt((rho+d*(y+abs(x)*tx+abs(y)*ty*ty/2))**2+(d*(abs(x)+abs(y)*ty))**2)-rho));
+ const largest=(fits,from,to)=>{let lo=from,hi=to;while(hi-lo>1){const m=(lo+hi)>>1;if(fits(m))lo=m;else hi=m}return lo};
+ function capacity(d,minor){
+  return largest(n=>{const t=PI/n,x=(t+ALPHA)/C,y=x+ALPHA;return 2*minor*sin(2*t)>d*(2*sqrt(.5)+GAP)&&2*minor*sin(t)>d*(1+y+x*x/2+GAP)},4,floor(10*minor/d)+20)
+ }
+ // The same for the other bands, as in bands.cpp: 24% of the side between neighbours.
+ function filled(d,a){const n=largest(n=>{const t=PI/n;return 2*a*sin(t)>=d*(cos(t)+sin(t)+.24)},3,floor(T*a/d)+1);return n<4?0:n}
+ const lowest=d=>FLOOR+.54175*d-9.8e-6*d*d; // altitude whose squares stay 400 km above the surface, fitted to bands.cpp
+ // Ranges of altitude whose rings can share a band, with the most panels in all. "own" is the number of
+ // panels on a ring, "room" the free distance between two rings and "need" the one that they must have.
+ function ranges(n,own,room,need){
+  const best=Array(n).fill(-1),from=Array(n).fill(-1);
+  for(let j=0;j<n;j++){
+   const c=own(j);if(!(c>0))continue;best[j]=c;
+   for(let i=0;i<j;i++)if(best[i]>0){const r=room(i,j)/need,k=r>0?j===i+1?r:r>=1?1:0:0;if(k&&best[i]+k*c>best[j]){best[j]=best[i]+k*c;from[j]=i}}
+  }
+  let j=best.indexOf(max(...best));if(!(best[j]>0))return [];
+  const parts=[[j,j]];while(from[j]>=0){const i=from[j];if(i===j-1)parts[parts.length-1][0]=i;else parts.push([i,i]);j=i}
+  return parts // from the top down
+ }
+ return (mass,deflected,absorptance)=>{
+  prepared??=[lower,middle,upper].map(v=>v.map(prepare));
+  const push=(1-deflected)*(2-absorptance)+deflected;
+  const [under,belt,over]=prepared.map(v=>v.map(o=>shift(o,mass,push,deflected))),inner=[under.map(outline),belt.map(outline)];
+  const mix=(p,q,w)=>p.map((v,j)=>v+w*(q[j]-v));
+  const between=(list,h)=>{
+   let lo=0,hi=list.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(list[m].h<=h)lo=m;else hi=m}
+   const A=list[lo],B=list[hi],w=(h-A.h)/(B.h-A.h);
+   return w===0?A:w===1?B:bent({...circle(h),x:mix(A.x,B.x,w),y:mix(A.y,B.y,w)})
+  };
+  // Ring of A or B at any altitude.
+  const ring=(list,h)=>{const o=between(list,h);return o.out?o:outline(o)};
+  const gaps=belt.map((_,i)=>belt.map((_,j)=>j>i?gap(inner[1][i],inner[1][j]):0)),rises=over.map((_,i)=>over.map((_,j)=>j>i?rise(over[i],over[j]):0));
+  // Rings between the altitudes "top" and "bottom" from the top down, each as high as the ring above allows.
+  function below(list,free,apart,last,top,bottom){
+   for(let i=list.findLastIndex(o=>o.h<top)+1;i>=0;i--){
+    if(i>=list.length||list[i].h<bottom)continue;
+    let o=list[i],spare=o.h>top?-1:apart(o,last);if(spare<0)continue;
+    let hi=min(top,list[i+1]?.h??top),end=hi>o.h?ring(list,hi):o;
+    if(free(o)<0){ // the lowest free altitude of this step
+     if(free(end)<0)continue;
+     let lo=o.h,up=end;while(up.h-lo>1e-5){const m=ring(list,up.h-min((up.h-lo)*.999,max(1e-6,(up.h-lo)*free(up)/(free(up)-free(o)))));if(free(m)>=0){up=m;if(free(m)<1e-6)break}else{lo=m.h;o=m}}
+     o=up;spare=apart(o,last);if(spare<0)continue
+    }
+    let lack=apart(end,last);if(lack>=0&&free(end)>=0)return end;
+    // The gap changes almost linearly within a step.
+    while(hi-o.h>1e-5&&spare>1e-6){
+     const q=ring(list,o.h+(hi-o.h)*(lack<0?min(.999,max(.001,spare/(spare-lack)-1e-7)):.5)),x=free(q)>=0?apart(q,last):-1;
+     if(x>=0){o=q;spare=x}else{hi=q.h;lack=x}
+    }
+    return o
+   }
+   return null
+  }
+  const floorOf=v=>floor(v+.001); // panels are closest where the orbit is slowest, so their number shrinks by e
+  function middleBand(d){
+   const pad=inside(d),need=pad+outside(d)+d*GAP,list=inner[1],n=list.length,free=o=>o.clear-pad-R-d*GAP,apart=(o,last)=>last?gap(o,last)-need:1;
+   const fit=o=>floorOf(capacity(d,b(o.h))*(1-o.e)),room=rings=>rings.reduce((s,o)=>s+fit(o),0);
+   const fill=(rings,top,bottom)=>{for(let o;o=below(list,free,apart,rings[rings.length-1],top,bottom);top=o.h){if(o.h<bottom||o===rings[rings.length-1])break;rings.push(o)}return rings};
+   const parts=ranges(n,j=>free(list[j])<0?0:capacity(d,b(list[j].h))*(1-list[j].e),(i,j)=>gaps[i][j],need);if(!parts.length)return [];
+   // The ranges fix the altitudes to skip on a coarse grid. Below any of them it may be better to go on without them.
+   let rings=fill([],HIGH,LOW),most=room(rings);const kept=[];
+   for(const [low,high] of parts){
+    fill(kept,min(list[high].h,kept[kept.length-1]?.h??HIGH),max(LOW,list[low].h-8));if(!kept.length)continue;
+    const tried=fill([...kept],kept[kept.length-1].h,LOW),m=room(tried);if(m>most){most=m;rings=tried}
+   }
+   return rings.map(o=>({...o,n:fit(o)}))
+  }
+  // Rings of B below the lowest one of A.
+  function lowerBand(d,last){
+   const list=inner[0],rings=[],ends=lowest(d);if(ends>=LOW)return rings;
+   const pad=inside(d),rho=(R+FLOOR)*C*C,need=d*(.5+.5*tx+.25*ty*ty)+sqrt((rho+d*(.5+.5*tx+.25*ty*ty))**2+(d*(.5+.5*ty))**2)-rho+d*GAP,step=ORBITSTEP*d;
+   const free=o=>o.h-o.e*o.a-ends,apart=(o,last)=>last?min(gap(o,last)-need,rise(o,last)-step):1;
+   for(let top=LOW-1e-6;;){const o=below(list,free,apart,last,top,FLOOR);if(!o||o===last)break;const n=filled(d,o.a*(1-o.e));if(!n)break;rings.push({...o,n});last=o;top=o.h}
+   return rings
+  }
+  // Rings of C and D above the highest one of A, from the bottom up.
+  function upperBands(d,last){
+   const step=ORBITSTEP*d,n=over.length,rings=[],start=last,climb=(from,to)=>{ // the lowest possible rings between two altitudes
+    for(let h=from;;){
+     if(h>=to)return;
+     let o=between(over,h);
+     if(last&&rise(last,o)<step-1e-9){
+      // Up to the first altitude of the calculation that is far enough, then back. The distance changes almost linearly within a step.
+      let i=over.findIndex(q=>q.h>h),lo=o,good;if(i<0)i=n;
+      for(;;i++){good=i<n&&over[i].h<to?over[i]:between(over,to-1e-6);if(rise(last,good)>=step)break;if(i>=n||over[i].h>=to)return;lo=good}
+      let lack=rise(last,lo)-step,spare=rise(last,good)-step;
+      while(good.h-lo.h>1e-6&&spare>1e-7){const m=between(over,lo.h+(good.h-lo.h)*min(.999,max(.001,lack/(lack-spare)+1e-8))),x=rise(last,m)-step;if(x>=0){good=m;spare=x}else{lo=m;lack=x}}
+      o=good
+     }
+     const count=filled(d,o.a*(1-o.e));if(!count)return;
+     rings.push({...o,n:count});last=o;h=o.h+step
+    }
+   };
+   // As in A: the ranges fix the altitudes to skip, and above any of them it may be better to go on without them.
+   // More orbits win, so with a negligible light pressure the layout is that of bands.bin.
+   const parts=ranges(n,j=>filled(d,over[j].a*(1-over[j].e)),(i,j)=>rises[i][j],step);
+   const begin=max(2430,(last?.h??0)+step),next=()=>max(begin,(last?.h??0)+step);climb(begin,TOP-R);
+   let best=rings.splice(0);last=start;const kept=[];
+   for(const [low,high] of parts.reverse()){
+    rings.length=0;rings.push(...kept);last=kept[kept.length-1]??start;climb(max(next(),over[max(0,low-1)].h),over[min(n-1,high+1)].h);kept.splice(0,kept.length,...rings);
+    climb(next(),TOP-R);if(rings.length>best.length)best=[...rings]
+   }
+   return best
+  }
+  const top=inner[1][belt.length-1];
+  // Orbits of all bands for the side d. From 142 km A has one orbit with "single" panels.
+  return (d,single)=>{
+   const a=d>beltMax?[{...top,n:single}]:middleBand(d);
+   return [...upperBands(d,a[0]).reverse(),...a,...lowerBand(d,a[a.length-1])].reverse()
+  }
+ }
+})();
+// Lays all bands out for the chosen panels. Every size is calculated when it is first needed. The tables of
+// light and heat were calculated for the orbits of bands.bin. "ratio" tells for each band how many of these
+// panels are left, and its effects shrink with it. "swing" is the largest shift of its orbits in km.
+const totalsOf={}; // see sizeTotals
+let layoutKey='',lay=null;
+const setOrbits=plan=>{lay=plan;for(const o of layouts)if(o)o.now=plan?null:{orbits:o.first.orbits,panels:o.first.panels,ratio:[1,1,1,1],swing:[0,0,0,0],gain:[]};for(const m in totalsOf)delete totalsOf[m]};
+layouts.forEach((o,d)=>{if(!o)return;
+ const settle=()=>{
+  const rings=lay(d,o.first.panels[0]),panels=[0,0,0,0],swing=[0,0,0,0];for(const q of rings){const c=bandAt(q.h);panels[c]+=q.n;swing[c]=max(swing[c],q.e*q.a)}
+  return {orbits:rings.map(q=>[q.h,q.n]),panels,swing,ratio:panels.map((n,c)=>o.first.panels[c]?n/o.first.panels[c]:1),gain:[]}
+ };
+ o.now=null;for(const key of ['orbits','panels','ratio','swing','gain'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
+});
+function layOut(){
+ const {density,deflected,absorptance}=panelNow,key=[density,deflected,absorptance].join();if(key===layoutKey)return;
+ layoutKey=key;setOrbits(packing(density/1000,deflected/100,absorptance/100))
+}
 function bandAt(h){return h<1442?1:h<2430?0:h<3272?2:3}
 // The page opens with the design of the paper: BELT alone (mask 1) with 1 km squares.
 let coreSide=1,panelSide=coreSide,SQ,tracks=[];
@@ -299,7 +523,7 @@ const bits=m=>[0,1,2,3].filter(c=>m>>c&1);
 const heatShares=(()=>{
  const table=new Uint16Array(heatBytes.buffer),signed16=new Int16Array(heatBytes.buffer),start=[null];let at=0;
  for(const o of layouts.slice(1)){
-  const has=o.panels.reduce((a,n,c)=>a|(n?1<<c:0),0),row=[];
+  const has=o.first.panels.reduce((a,n,c)=>a|(n?1<<c:0),0),row=[];
   for(let m=1;m<16;m++)if(!(m&~has)){row[m]=at;at+=13*bits(m).length}
   start.push(row)
  }
@@ -314,7 +538,21 @@ const surfaceShares=(()=>{
 })();
 const areaOf=(d,c)=>mode?layouts[d].panels[c]*d*d:surfaceTable[c]; // one side, km2
 const liveBands=(d,m)=>mode?bits(m).reduce((s,c)=>s|(layouts[d].panels[c]?1<<c:0),0):m;
-const sharesOf=(d,live,c)=>mode?heatShares(d,live,c):surfaceShares(live,c);
+// Factors for a band with the part r of its panels: a sparser band hides Earth and itself less.
+const sparser=(c,r)=>[0,1,2,3].map(i=>through([0,1,2].map(q=>atSparse[12*c+4*q+i]),min(1,r))/atSparse[12*c+8+i]);
+// Mean of get(m) over the bands of m except c, when only the part "ratio" of each band is there.
+function thinned(o,c,m,get,k=0){
+ for(;k<4;k++)if(k!==c&&m>>k&1&&o.ratio[k]<1&&!(c>=0&&c<2&&k<2))return (1-o.ratio[k])*thinned(o,c,m&~(1<<k),get,k+1)+o.ratio[k]*thinned(o,c,m,get,k+1);
+ return get(m)
+}
+function sharesOf(d,live,c){
+ if(!mode)return surfaceShares(live,c);
+ const o=layouts[d],q=Array(13).fill(0);if(o.ratio.every(r=>r>=1))return heatShares(d,live,c);
+ // Every band hides Earth from every other one, so all of them count here.
+ const add=(m,k,w)=>{for(;k<4;k++)if(k!==c&&m>>k&1&&o.ratio[k]<1){add(m&~(1<<k),k+1,w*(1-o.ratio[k]));w*=o.ratio[k]}const s=heatShares(d,m,c);[...s.to,s.lit,...s.front].forEach((v,i)=>q[i]+=w*v)};add(live,0,1);
+ if(o.ratio[c]<1){const [self,earth,lit,front]=sparser(c,o.ratio[c]);q[c]*=self;q[4]*=earth;for(let i=5;i<13;i++)q[i]*=i===5?lit:front}
+ return {to:q.slice(0,5),earth:q[4],lit:q[5],front:q.slice(6)}
+}
 // Sunlight that Earth reflects onto the working side of band c on date k, in PW.
 const earthAlbedo=.29,waves=k=>{const M=T*k/180;return [1,cos(M),sin(M),cos(2*M),sin(2*M),cos(3*M),sin(3*M)]};
 const waveSteps=Array.from({length:180},(_,k)=>waves(k)),waveMean=waveSteps[0].map((_,i)=>flux.reduce((s,f,k)=>s+f*waveSteps[k][i],0)/180);
@@ -331,12 +569,13 @@ const earthArea=4*PI*R*R*1e6,sigma=5.670374e-8;
 const celsius=(q,e)=>(max(0,q)/(e*sigma))**.25-273.15;
 const climateSensitivity=[3,2.5,4],doubling=3.93;
 function heatBalance(d,m,light){
- const {absorptance,emissivity,onboard}=panelNow,a=absorptance/100,e=emissivity/100,kept=a-efficiency*(1-onboard/100);
+ const {absorptance,deflected,emissivity,onboard}=panelNow,a=absorptance/100,e=emissivity/100,sent=efficiency*(1-onboard/100),aside=a*deflected/100,kept=a-aside-sent;
  const live=liveBands(d,m),on=bits(live);
  const share=on.map(c=>sharesOf(d,live,c)),faces=on.map(c=>2*areaOf(d,c)*1e-9); // PW per W/m2
  const infrared=on.map((c,i)=>faces[i]*share[i].earth*1361*meanFlux*(1-earthAlbedo)/4); // from Earth
- // Reflected sunlight absorbed on both sides, less the electricity from it that leaves.
- const daylight=on.map((c,i)=>faces[i]*share[i].lit*1361*meanFlux*earthAlbedo*a-light[25+c]*efficiency*(1-onboard/100));
+ // Reflected sunlight absorbed on both sides, less the light that the working side deflects
+ // and the electricity that leaves.
+ const daylight=on.map((c,i)=>faces[i]*share[i].lit*1361*meanFlux*earthAlbedo*a-light[25+c]*(aside+sent));
  // Radiation leaving the panels: their own heat plus everything that arrives and is not
  // kept. In balance nothing is kept, so emissivity drops out.
  const own=on.map((c,i)=>light[c]*kept+daylight[i]),arriving=leaving=>on.map((c,j)=>infrared[j]+leaving.reduce((s,q,i)=>s+q*share[i].to[c],0));
@@ -359,33 +598,44 @@ function sample(table,slot,k){
  const j=floor(k/4),w=k/4-j,a=table[39*j+slot];
  return (a+w*(table[39*((j+1)%DATES)+slot]-a))/65535
 }
-// Received share of band c. A and B never shade each other.
-function shareOf(o,c,m,k){return sample(o.table,slots[c][keep[c].indexOf(c<2?m&~(c?1:2):m)],k)}
+// Number of the band selection m in the tables of band c. A and B never shade each other.
+const slotOf=(c,m)=>slots[c][keep[c].indexOf(c<2?m&~(c?1:2):m)];
+// Received share of band c. A band with fewer panels shades the others and itself less.
+const shareOf=(o,c,m,k)=>thinned(o,c,m,m=>{const v=sample(o.table,slotOf(c,m),k);return v+(1-v)*brighter(o,c,m)});
+// Neighbouring orbits shade each other most, and light pressure leaves them together. So the shade of C and D
+// on themselves, and of D on Earth, shrinks more slowly than their number of panels. The powers are fitted to bands.cpp
+// with the real orbits for 100 to 500 g/m2 and sides of 1 to 200 km.
+const selfPart=(o,c)=>min(1,o.ratio[c])**[1,1,.7,.35][c],earthPart=o=>({ratio:o.ratio.map((r,c)=>c===3?sqrt(r):r)});
+// Part of the lost light that band c regains because its own panels are fewer, taken as the same all year.
+function brighter(o,c,m){
+ if(c<2||o.ratio[c]>=1)return 0;
+ const slot=slotOf(c,m);return o.gain[slot]??=(1-selfPart(o,c))*o.own[slot]/max(1e-9,dateWeight.reduce((s,w,j)=>s+w*(1-o.table[39*j+slot]/65535),0))
+}
 // Solar power of band c in PW.
 function bandPower(d,c,m,k){
  const o=layouts[d],light=1.361e-6*fluxAt(k),full=o.panels[c]*d*d*light;
  if(!full)return 0;
  if(c)return full*shareOf(o,c,m,k);
  // The finer BELT tables set its own eclipses, the shared tables add other bands.
- const alone=d>litMax?full-between(k,i=>coreShadows[shadowIndex(d,i)])*light:full;
+ const alone=d>litMax?full-between(k,i=>coreShadows[shadowIndex(d,i)])*o.ratio[0]*light:full;
  return m&12?alone*shareOf(o,0,m,k)/shareOf(o,0,1,k):alone
 }
 // Sunlight that the bands m keep from Earth in PW, from the shared tables.
-const takenFromEarth=(d,m,k)=>m?sample(layouts[d].table,23+m,k)/4*ref*fluxAt(k):0;
+const takenFromEarth=(d,m,k)=>m?thinned(earthPart(layouts[d]),-1,m,m=>m?sample(layouts[d].table,23+m,k):0)/4*ref*fluxAt(k):0;
 // Annual mean power that band c would gain if Earth cast no shadow.
 function earthShadow(c){
  if(!(mask>>c&1))return 0;
  if(!mode)return flux.reduce((s,f,k)=>s+f*value(k)[21+c],0)/180;
- const o=layouts[coreSide],at=m=>o.night[slots[c][keep[c].indexOf(c<2?m&~(c?1:2):m)]];
+ const o=layouts[coreSide],at=m=>thinned(o,c,m,m=>o.night[slotOf(c,m)]);
  // The finer BELT table gives its own eclipses, the shared one the effect of C and D.
- if(!c)return coreSide>litMax?flux.reduce((s,f,k)=>s+f*coreShadows[shadowIndex(coreSide,k)],0)*1.361e-6/180*(at(1)?at(mask)/at(1):1):0;
+ if(!c)return coreSide>litMax?flux.reduce((s,f,k)=>s+f*coreShadows[shadowIndex(coreSide,k)],0)*o.ratio[0]*1.361e-6/180*(at(1)?at(mask)/at(1):1):0;
  return o.panels[c]*coreSide**2*1.361e-6*at(mask)
 }
 // The same if the band did not shade itself.
 function selfShadow(c){
  if(!(mask>>c&1))return 0;
  if(!mode)return flux.reduce((s,f,k)=>s+f*value(k)[25+c],0)/180;
- const o=layouts[coreSide];return o.panels[c]*coreSide**2*1.361e-6*o.own[slots[c][keep[c].indexOf(c<2?mask&~(c?1:2):mask)]]
+ const o=layouts[coreSide];return o.panels[c]*coreSide**2*1.361e-6*thinned(o,c,mask,m=>o.own[slotOf(c,m)])*selfPart(o,c)
 }
 // Values of one date: direct sunlight on 4 bands, light kept from Earth, 4 x 4 mutual shading,
 // light that Earth would regain without each band, light that Earth reflects onto 4 bands.
@@ -395,7 +645,7 @@ function swarmRow(d,m,k){
    q[c]=bandPower(d,c,m,k);
    for(let i=0;i<4;i++)if(i!==c&&m&(1<<i))q[5+4*i+c]=max(0,bandPower(d,c,m&~(1<<i),k)-q[c])
   }
-  if(m===1)q[4]=d>litMax?between(k,i=>coreShadows[shadowIndex(d,i)+1])*1.361e-6*fluxAt(k):0;
+  if(m===1)q[4]=d>litMax?between(k,i=>coreShadows[shadowIndex(d,i)+1])*layouts[d].ratio[0]*1.361e-6*fluxAt(k):0;
   else if(m)q[4]=takenFromEarth(d,m,k);
   for(let i=0;i<4;i++)if(m>>i&1)q[21+i]=m===1<<i?q[4]:max(0,takenFromEarth(d,m,k)-takenFromEarth(d,m&~(1<<i),k));
   return [...q,...reflected(d,m,k)]
@@ -522,17 +772,19 @@ let panelOpen=false,lift=0; // height of the stretched graph under the other too
 // The gear, the panel properties and Sun view follow the preview. The properties open to
 // its right, or above it where Magnifier needs the room.
 function placePanelTools(W,H,ratio){
- const w=210*ratio,h=232*ratio,shown=ratio>0&&!!(mode&&panelCount()),open=shown&&panelOpen,beside=W>=820,box=$('panelBox'),gear=$('panelToggle');
+ const w=210*ratio,h=232*ratio,shown=ratio>0&&!!(mode&&panelCount()),open=shown&&panelOpen,beside=W>=930,box=$('panelBox'),gear=$('panelToggle'),graph=$('timeline');
+ // Above the preview the properties also clear the annual graph, which can reach under them.
+ const above=max(22+h,!wide&&graph.offsetTop<H&&W<700?graph.offsetHeight+22:0);
  const put=(e,o)=>{for(const key in o)e.style[key]=Math.round(o[key])+'px'};
  gear.hidden=!shown;box.hidden=!open;
  gear.classList.toggle('active',open);gear.setAttribute('aria-expanded',String(open));
  put(gear,{left:14+w-29,bottom:lift+14+h-28});
- put(box,beside?{left:22+w,bottom:lift+14,minHeight:h}:{left:14,bottom:lift+22+h,minHeight:0});
- const left=ratio?22+w+(open&&beside?228:0):14,tools=$('reset').parentNode,graph=$('timeline');
+ put(box,beside?{left:22+w,bottom:lift+14,minHeight:h}:{left:14,bottom:lift+above,minHeight:0});
+ const left=ratio?22+w+(open&&beside?348:0):14,tools=$('reset').parentNode;
  if(tools)put(tools,{left,bottom:lift+14});
  // The imagery credits fill the free space between the buttons and the graph, or lie above the tools.
  const from=left+(tools?.offsetWidth||72)+12,to=W-(!wide&&graph.offsetTop<H?graph.offsetWidth+14:0)-14,room=to-from>=230;
- put($('credits'),room?{left:from,width:to-from,bottom:lift+10}:{left:14,width:W-28,bottom:lift+h+22+(open&&!beside?box.offsetHeight+8:0)})
+ put($('credits'),room?{left:from,width:to-from,bottom:lift+10}:{left:14,width:W-28,bottom:lift+(open&&!beside?above+box.offsetHeight+8:h+22)})
 }
 function inset(W,H,F){
  if(H<300){placePanelTools(W,H,0);return}
@@ -891,7 +1143,7 @@ function useImagery(lonAt,latAt,ds,day,night){
 const mapTurn=.62;
 // False colour of thermal radiation by temperature in °C. With the default properties sunlit
 // panels are at 65 to 80 °C, so most of the scale, dark red to amber, lies there.
-const glow=[[-150,18,5,7],[-60,34,8,10],[20,62,10,11],[64,100,14,11],[70,165,42,16],[76,222,98,28],[81,253,162,54],[120,255,205,112],[260,255,236,190],[500,255,250,235]];
+const glow=[[-150,18,5,7],[-60,34,8,10],[5,62,10,11],[36,100,14,11],[42,165,42,16],[48,222,98,28],[53,253,162,54],[120,255,205,112],[260,255,236,190],[500,255,250,235]];
 function infraredColor(t){
  const i=min(glow.length-2,max(0,glow.findLastIndex(q=>q[0]<=t))),[a,b]=[glow[i],glow[i+1]],w=min(1,max(0,(t-a[0])/(b[0]-a[0])));
  return [1,2,3].map(c=>a[c]+w*(b[c]-a[c]))
@@ -1253,19 +1505,22 @@ function curve(){
 const dateWeight=Array(DATES).fill(0);
 flux.forEach((f,k)=>{const j=k>>2,w=(k&3)/4;dateWeight[j]+=(1-w)*f/180;dateWeight[(j+1)%DATES]+=w*f/180});
 // Annual mean light in PW received by the active bands for every side length.
-const totalsOf={};
-let totals;
-function sizeTotals(m){
- return totalsOf[m]??=layouts.slice(1).map((o,i)=>{
-  let p=0;
-  for(let c=0;c<4;c++)if(m&(1<<c)&&o.panels[c]){
-   // The 45 dates suffice unless BELT has its own table.
-   if(!c&&i+1>litMax)for(let k=0;k<180;k++)p+=bandPower(i+1,c,m,k)/180;
-   else for(let k=0;k<180;k+=4)p+=bandPower(i+1,c,m,k)/flux[k]*dateWeight[k/4]
-  }
-  const live=liveBands(i+1,m);for(const c of bits(live))p+=reflect(i+1,live,c,waveMean);
-  return p
- })
+let totals=[],sweepTimer=0,sweepTime=12; // ms of work at a time, so that the page stays responsive
+function sizeTotal(d,m){
+ const o=layouts[d];let p=0;
+ for(let c=0;c<4;c++)if(m&(1<<c)&&o.panels[c]){
+  // The 45 dates suffice unless BELT has its own table.
+  if(!c&&d>litMax)for(let k=0;k<180;k++)p+=bandPower(d,c,m,k)/180;
+  else for(let k=0;k<180;k+=4)p+=bandPower(d,c,m,k)/flux[k]*dateWeight[k/4]
+ }
+ const live=liveBands(d,m);for(const c of bits(live))p+=reflect(d,live,c,waveMean);
+ return p
+}
+// The list for all sizes, or null if it is not ready after "time" ms.
+function sizeTotals(m,time=Infinity){
+ const list=totalsOf[m]??=[],end=performance.now()+time;
+ while(list.length<sizeMax){list.push(sizeTotal(list.length+1,m));if(performance.now()>end)return null}
+ return list
 }
 const sizes=layouts.slice(1).map((_,i)=>i+1);
 const sizeTicks=[1,3,10,30,100,1000,3875];
@@ -1290,8 +1545,9 @@ function powerTicks(lo,hi){
 }
 function drawSweep(){
  const cv=$('sweep'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!mode)return;
- totals=sizeTotals(mask);
- const some=totals.filter(p=>p>0),low=some.length?min(...some):1,high=some.length?max(...some):8;
+ // Until the new curve is ready, the last one stays, dimmed.
+ const ready=sizeTotals(mask,sweepTime);clearTimeout(sweepTimer);if(ready)totals=ready;else sweepTimer=setTimeout(drawSweep);
+ const power=ready?totals[coreSide-sizeMin]:sizeTotal(coreSide,mask),some=[power,...totals].filter(p=>p>0),low=some.length?min(...some):1,high=some.length?max(...some):8;
  // A little room above and below the curve, and at least a 1.25 ratio for flat curves.
  const middle=Math.sqrt(low*high),ratio=max(1.25,(high/low)**1.12);
  powerMin=middle/Math.sqrt(ratio);powerMax=middle*Math.sqrt(ratio);
@@ -1299,7 +1555,7 @@ function drawSweep(){
  const x=d=>sweepX(d,w),y=p=>sweepY(p,h),top=y(powerMax),bottom=y(powerMin);
  // Teal marks designs without any shading.
  const teal='#75e5e4',amber='#ffcc7e',sunlit=mask===1?litMax:0;
- const power=totals[coreSide-sizeMin],accent=coreSide<=sunlit?teal:amber;
+ const accent=coreSide<=sunlit?teal:amber;
  const line=(a,b,c,d,color)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke()};
  ctx.textAlign='left';ctx.font='500 11px system-ui';ctx.fillStyle='#a8bfd1';ctx.fillText('Solar PW  ·  log scales',1,14);
  ctx.textAlign='right';ctx.font='600 11px system-ui';ctx.fillStyle=accent;ctx.fillText(coreSide+' km  ·  '+pw(power)+' PW',w-2,14);
@@ -1321,7 +1577,7 @@ function drawSweep(){
   ctx.strokeStyle=color;ctx.beginPath();let pen=false;
   // The line breaks where no orbit fits.
   for(let d=lo;d<=hi;d++){const p=totals[d-sizeMin];if(!p){pen=false;continue}if(pen)ctx.lineTo(x(d),y(p));else ctx.moveTo(x(d),y(p));pen=true}
-  ctx.lineWidth=1.5;ctx.stroke()
+  ctx.lineWidth=1.5;ctx.globalAlpha=ready?1:.35;ctx.stroke();ctx.globalAlpha=1
  }
  const a=x(coreSide),b=y(power||powerMin);
  line(a,top-3,a,bottom+2,'#e3edfa99');
@@ -1425,16 +1681,25 @@ function totalDetails(j){
 }
 const signed=(x,n)=>(x>=.5*10**-n?'+':x<=-.5*10**-n?'−':'')+abs(x).toFixed(n);
 function updateHeat(){
- for(const key in panelNow)$(key).value=panelNow[key];
+ for(const key in panelNow){
+  const field=$(key),range=$(key+'Range'),ends=panelRange(key);
+  ['min','max'].forEach((end,i)=>{field[end]=ends[i];range[end]=key==='density'?100*i:ends[i];$(key+(i?'Max':'Min')).textContent=fmt(ends[i])});
+  field.value=panelNow[key];range.value=toSlider(key,panelNow[key])
+ }
  $('panelReset').hidden=Object.keys(panelNow).every(key=>panelNow[key]===panelDefaults[key]);
  balance=heatBalance(coreSide,mask,means);
 }
+// Range of a panel property, in whole percent. Electricity comes only from light that is absorbed, and
+// deflected light is not absorbed, so these three limit each other.
+function panelRange(key){
+ const {efficiency:e,absorptance:a,deflected:d}=panelNow,down=x=>floor(x+1e-6),up=x=>Math.ceil(x-1e-6);
+ return {efficiency:[1,max(e,down(a*(1-d/100)))],absorptance:[min(a,up(e/(1-d/100))),100],deflected:[0,max(d,down(100-100*e/a))],emissivity:[5,100],onboard:[0,100],density:[50,5000]}[key]
+}
+function possible(key,v){const [lo,hi]=panelRange(key);return min(hi,max(lo,Math.round(v*10)/10))}
+// The density slider is logarithmic and gives values with two digits.
+const toSlider=(key,v)=>key==='density'?50*Math.log10(v/50):v,fromSlider=(key,x)=>key==='density'?+(50*100**(x/100)).toPrecision(2):x;
 function setPanel(key,v){
- if(Number.isFinite(v)){
-  // Electricity cannot exceed the absorbed light.
-  const [lo,hi]={efficiency:[1,panelNow.absorptance],absorptance:[panelNow.efficiency,100],emissivity:[5,100],onboard:[0,100]}[key];
-  panelNow[key]=min(hi,max(lo,Math.round(v*10)/10));efficiency=panelNow.efficiency/100
- }
+ if(Number.isFinite(v)){panelNow[key]=possible(key,v);efficiency=panelNow.efficiency/100}
  update()
 }
 // Orbits and panels of band c with the chosen side: number, altitudes, total, average.
@@ -1446,14 +1711,20 @@ function bandOrbits(c,number=compact){
  const h=list.map(t=>Math.round(t[0])),low=fmt(min(...h)),high=fmt(max(...h));
  return [fmt(list.length)+(many?' orbits':' orbit'),(low===high?low:low+'–'+high)+' km',number(n)+' panels',...many?[number(Math.round(n/list.length))+'/orbit']:[]]
 }
+function describeSize(b){
+ const d=+b.textContent,o=layouts[d],n=o.orbits.filter(([h])=>bandAt(h)===0).length;
+ const about={1:'Baseline design, the recommended size. ',246:'With the default panels, the largest size with an orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
+ const tip=(about[d]||'')+'Band A holds '+fmt(o.panels[0])+' panels of '+(d+' × '+d+' km').replaceAll(' ','\u00a0')+' on '+n+(n===1?' orbit':' orbits')+'.';
+ b.setAttribute('data-tip',tip);b.setAttribute('aria-label',d+' km. '+tip);
+}
 function update(){
- setGeometry();
+ layOut();setGeometry();
  $('packedBox').hidden=!mode;
  if(mode){
   const list=activeTracks(),n=panelCount(),several=mask&(mask-1);
   series=swarmSeries(panelSide,mask);
   $('size').value=panelSide;
-  buttons('sizeLabels').forEach(b=>{const on=Number(b.textContent)===panelSide;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
+  buttons('sizeLabels').forEach(b=>{describeSize(b);const on=Number(b.textContent)===panelSide;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
   $('counts').textContent=fmt(n)+' panels · '+fmt(list.length)+(list.length===1?' orbit':' orbits');
   drawSweep()
  }else series=steps.map(surfaceRow);
@@ -1482,15 +1753,16 @@ function chooseSide(d){
 $('size').onchange=()=>chooseSide($('size').valueAsNumber);
 $('size').onkeydown=e=>{if(e.key==='Enter')$('size').blur()};
 buttons('sizeLabels').forEach(b=>{
- const d=+b.textContent,o=layouts[d],n=o.orbits.filter(([h])=>bandAt(h)===0).length;
- const about={1:'Baseline design, the recommended size. ',331:'Largest size with at least one orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
- const tip=(about[d]||'')+'Band A holds '+fmt(o.panels[0])+' panels of '+(d+' × '+d+' km').replaceAll(' ','\u00a0')+' on '+n+(n===1?' orbit':' orbits')+'.';
- b.setAttribute('data-tip',tip);b.setAttribute('aria-label',d+' km. '+tip);
+ const d=+b.textContent;
  b.onclick=()=>chooseSide(d)
 });
 for(const key in panelNow){
  $(key).onchange=()=>setPanel(key,$(key).valueAsNumber);
- $(key).onkeydown=e=>{if(e.key==='Enter')$(key).blur()}
+ $(key).onkeydown=e=>{if(e.key==='Enter')$(key).blur()};
+ // New orbits take about a second, so they follow when the slider is released. The rest changes at once.
+ const range=$(key+'Range'),value=()=>possible(key,fromSlider(key,+range.value)),orbits=['density','deflected','absorptance'].includes(key);let timer;
+ range.oninput=()=>{clearTimeout(timer);if(orbits)$(key).value=value();else setPanel(key,value())};
+ range.onchange=()=>{clearTimeout(timer);timer=setTimeout(()=>setPanel(key,value()),orbits?150:0)}
 }
 $('panelToggle').onclick=()=>{panelOpen=!panelOpen;draw()};
 $('panelReset').onclick=()=>{Object.assign(panelNow,panelDefaults);efficiency=panelNow.efficiency/100;update()};

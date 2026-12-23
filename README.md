@@ -15,15 +15,16 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 - Panels from 1 to 3,875 km on a side, in four altitude bands from 400 to 5,974 km.
 - Power through the year, day by day, and its annual mean, with the sunlight reflected by Earth.
 - Mutual influence of the bands and Earth: shading, heating and the net effect, in PW or °C.
-- Panel temperature and the heating of Earth, with adjustable efficiency, absorptance, emissivity and on-board use of electricity.
+- Panel temperature and the heating of Earth, with adjustable efficiency, absorptance, deflected light, emissivity and on-board use of electricity.
+- Light pressure: how many orbits fit into each band for a given panel density and share of deflected light.
 
 ## Main results
 
-Annual means at 30% efficiency, with all electricity used on board:
+Annual means at 30% efficiency, with panels of 300 g/m² that deflect 30% of the light sideways and all electricity used on board:
 
 - Band A alone, the BELT, stays in full sunlight all year with square panels up to 430 km.
-- With 1 × 1 km panels the BELT gives 3.51 PW of electric power, and all four bands give 29.74 PW.
-- The heat of the BELT with 1 × 1 km panels adds about 2.9 W/m² to Earth's energy balance. This corresponds to roughly 2 °C of warming.
+- With 1 × 1 km panels the BELT gives 3.31 PW of electric power, and all four bands give 23.58 PW. Light pressure is included in both.
+- The heat of the BELT with 1 × 1 km panels adds about 2.0 W/m² to Earth's energy balance. This corresponds to roughly 1.5 °C of warming.
 
 These are optical and thermal estimates for ideal orbits and panels. [docs/model.md](docs/model.md) describes the accuracy and the simplifications.
 
@@ -42,6 +43,8 @@ These are optical and thermal estimates for ideal orbits and panels. [docs/model
   - `large.cpp`: band A with one orbit, panels from 142 km.
   - `bands.cpp`: layout and shading of all bands.
   - `heat.cpp`: where the heat of the panels goes, and sunlight reflected by Earth.
+  - `sparse.cpp`: heat of bands with fewer orbits.
+  - `pressure_check.cpp`: independent check of the orbits under light pressure.
   - `annual.cpp`: sunlight in Surface mode.
   - `surface_heat.cpp`: heat and light from Earth in Surface mode.
   - `belt_orbits.py` and `belt_eclipse_check.py`: earlier analytical checks with older altitude limits and efficiency. The simulator does not use them.

@@ -5,6 +5,7 @@
 //        print 200        (one size as text)
 //        check 200 40     (test one date with real squares)
 //        range 2001 3875  (only these sizes, same format)
+//        layout 1 layout.txt  (annual light with the orbits of ../tests/pressure_layout.js)
 //
 // Layout. BELT keeps the unshaded packing of core_A.py up to 141 km and the single
 // exact orbit of large.cpp from 142 km. The other bands use the same panels with the
@@ -236,6 +237,17 @@ int main(int argc,char**argv){
  auto core=readCore(argv[1],argv[2]);argc--;argv++;if(core.size()!=TOPSIDE)return 1;
  int lo=1,hi=TOPSIDE;
  if(argc>4&&!strcmp(argv[2],"range")){lo=max(1,atoi(argv[3]));hi=min(TOPSIDE,atoi(argv[4]));}
+ else if(argc>4&&!strcmp(argv[2],"layout")){
+  // Light of bands with fewer orbits under light pressure, as circles, to compare with the estimate of the page.
+  const int d=atoi(argv[3]);ifstream in(argv[4]);size_t n=0;double skip;in>>n;for(int i=0;i<4;i++)in>>skip;vector<Ring> v;
+  for(size_t i=0;i<n;i++){double h;int m;in>>h>>m;for(int j=0;j<128;j++)in>>skip;v.push_back(ring(h,m));}
+  if(!in||v.empty())return 1;vector<Result> all(DATES);atomic<int> next{0};vector<thread> pool;
+  for(int i=max(1,int(thread::hardware_concurrency())-2);i--;)pool.emplace_back([&]{for(int k;(k=next++)<DATES;)all[k]=expected(v,d,k*180./DATES,SAMPLES);});for(auto&t:pool)t.join();
+  for(int m:{1,2,4,8,7,15}){printf("mask %2d",m);double earth=0;for(int k=0;k<DATES;k++)earth+=all[k].earth[m]*flux(k*180./DATES)/DATES;
+   for(int c=0;c<4;c++)if(m>>c&1){double got=0,own=0;for(int k=0;k<DATES;k++){const double w=flux(k*180./DATES)/DATES;got+=w*all[k].share[c][m];own+=w*all[k].self[c][m];}printf("  %c %.4f, itself +%.4f",'A'+c,got,own);}
+   printf("  Earth -%.3f%%\n",100*earth);}
+  return 0;
+ }
  else if(argc>3){
   int d=atoi(argv[3]);auto v=layout(d,core[d]);double n[4]={},o[4]={};for(auto &g:v){n[g.band]+=g.n;o[g.band]++;}
   if(!strcmp(argv[2],"check")){
