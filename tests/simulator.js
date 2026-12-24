@@ -160,6 +160,10 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  {const at=(lat,lon)=>{const i=4*(floor((90-lat)/180*1024)*2048+floor((lon+180)/360*2048));return (tex[0][i]+tex[0][i+1]+tex[0][i+2])/3};
   assert(at(-10,-130)<at(50,10)&&at(50,10)<beltTone()&&beltTone()<at(23,12)&&at(23,12)<at(72,-40),'brightness of BELT '+[at(50,10),beltTone(),at(23,12)]);
   for(const q of bandTones())assert(abs(sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2)-beltTone())<.01,'all bands equally bright');
+  // Lighter panels are brighter in every band, and each keeps its hue.
+  {const own=bandTones();let last=own;for(let a=89;a>10;a--){panelNow.absorptance=a;const now=bandTones();
+    now.forEach((q,c)=>{const k=q[1]/own[c][1];assert(q[1]>last[c][1]&&(!c||max(...q)<=220)&&q.every((v,i)=>abs(v-k*own[c][i])<.01),'hue of band '+[c,a,q])});last=now}
+   panelNow.absorptance=90}
   for(let q=0;q<.885;q+=.01)assert(groundTone(q+.01)>groundTone(q),'brighter with a higher share')}
  // Every size: whole panels, the bands in order, no edge below 400 km.
  for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=400+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}

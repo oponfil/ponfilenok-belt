@@ -1283,7 +1283,9 @@ function groundTone(share){
 const beltTone=()=>groundTone(1-panelNow.absorptance/100);
 // BELT is grey. The other bands keep the hue of their labels, at the same brightness for the eye.
 const bandHues=['#ffffff',...colors.slice(1)].map(c=>{const q=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),k=sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2);return q.map(v=>v/k)});
-const bandTones=()=>{const tone=beltTone();return bandHues.map(q=>q.map(v=>min(255,tone*v)))};
+// A screen cannot show a strong colour as bright as white. So above the knee a tint gets brighter ever more slowly and keeps
+// its hue, up to the most that leaves room for the lighting in paint.
+const bandTones=()=>{const tone=beltTone(),knee=150,room=70;return bandHues.map((q,c)=>{const p=tone*max(...q),k=c&&p>knee?(knee+room*(1-Math.exp((knee-p)/room)))/p:1;return q.map(v=>tone*k*v)})};
 // The light that the panels deflect, seen from the side. It leaves in a fan of 0 to 7 degrees above the panels, towards
 // the Sun. For a camera inside this range the function below tells how bright a panel at a point of the scene is, from 0 to 1.
 // The directions around the Sun are those of the calculation of the orbits: one beam steers, the rest of the light
@@ -1437,6 +1439,7 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
      let stroke=min(.58*quality,.105*min(panelW,panelH));
      val*=.22+.78*max(0,min(1,border-stroke+.5));
     }
+    val=min(val,255/max(base[0],base[1],base[2]));
     rr=base[0]*val;gg=base[1]*val;bb=base[2]*val;
     if(flash&&!dark&&!behind){
      const v=(1-loss)*flash(x,y,a,ds);
