@@ -1,5 +1,5 @@
 // Language checks: every text has a Russian version, and both versions show the same figures. Run: node tests/language.js
-const fs=require('fs'),path=require('path'),{createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=2,requestAnimationFrame=f=>queueMicrotask(f);
+const fs=require('fs'),path=require('path'),{createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=1,requestAnimationFrame=f=>queueMicrotask(f);
 const box=()=>({contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},attributes:{},setAttribute(k,v){this.attributes[k]=v},parts:{},querySelector(k){return this.parts[k]??=box()},appendChild(a){this.children.push(a)}});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{attributes:{},setAttribute(k,v){this.attributes[k]=v},classList:{toggle(){}},style:{},clientWidth:w,clientHeight:h}),row=n=>({children:Array.from({length:n},box)});
 const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),models:row(2),measure:row(2),effect:row(3),unit:row(2)},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
@@ -27,7 +27,7 @@ const collect=()=>{
 };
 const cases=[[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,228,1],[1,15,2000,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;
 for(const [m,bands,side,what] of cases)for(const close of [false,true]){
- mode=m;mask=bands;coreSide=side;metric=what;effect=unit=0;if(close)$('sideView').onclick();lensOn=close;lensAt=null;
+ mode=m;mask=bands;coreSide=side;metric=what;effect=unit=0;setSunView(false);if(close)$('sideView').onclick();lensOn=close;lensAt=null;
  setLanguage('en');const en=collect();setLanguage('ru');const ru=collect();
  assert(en.length===ru.length,'same number of texts');
  en.forEach((s,i)=>{
@@ -45,5 +45,5 @@ setLanguage('ru');
 assert([1,2,5,11,12,21,22,25,101,111,196].map(orbitWord).join()==='орбита,орбиты,орбит,орбит,орбит,орбита,орбиты,орбит,орбита,орбит,орбит','plural forms');
 $('language').onclick();assert(lang==='en'&&$('site').href==='https://entropianism.org/'&&$('language').textContent==='RU','to English');
 $('language').onclick();assert(lang==='ru'&&$('site').href==='https://entropianism.org/ru/'&&$('language').textContent==='EN','to Russian');
-console.log('Language checks passed: '+fixed.length+' fixed and '+count+' written texts')
+clearTimeout(sweepTimer);console.log('Language checks passed: '+fixed.length+' fixed and '+count+' written texts')
 }`);

@@ -1,7 +1,7 @@
 // Magnifier checks. Run: node tests/magnifier.js   Snapshots go to an OS temporary directory.
-// Independent parts can run in parallel: node tests/magnifier.js controls | panels | limits | imagery | night | zoom
+// Independent parts can run in parallel: node tests/magnifier.js controls | panels | limits | bands | imagery | night | zoom
 const only=process.argv[2],part=name=>!only||only===name;
-if(only&&!['controls','panels','limits','imagery','night','zoom'].includes(only))throw Error('unknown part '+only);
+if(only&&!['controls','panels','limits','bands','imagery','night','zoom'].includes(only))throw Error('unknown part '+only);
 const fs=require('fs'),path=require('path'),snapDir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ponfilenok-lens-'));
 const requestAnimationFrame=f=>queueMicrotask(f);
 const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=2;
@@ -105,22 +105,26 @@ assert(Buffer.from(full.z.buffer).equals(Buffer.from(lensView.z.buffer)),'exact 
 }
 
 if(part('limits')){
+draw();
 // Limits for every size, scale bar and worst-case cost for the smallest panels.
 for(const d of [1,3,19,20,100,430,1000,2000,3875]){
- chooseSide(d);draw();
+ chooseSide(d);
  setMagnification(1e-9);drawLens();near(lensZoom(shot.r),4,1e-9,'minimum');
  setMagnification(1e9);drawLens();near(lensZoom(shot.r),1200,1e-9,'maximum');
 }
 lensAuto=true;let worst=0;
 for(const [d,q] of [[1,4],[1,66],[1,68],[1,300],[1,1200],[3,4],[3,23],[3,1200],[10,7],[20,4],[430,300],[430,1200]]){
- chooseSide(d);draw();setMagnification(q);drawLens();near(lensZoom(shot.r),q,1e-6,'set '+q);
+ chooseSide(d);setMagnification(q);drawLens();near(lensZoom(shot.r),q,1e-6,'set '+q);
  assert(lensView.ribbons===(d<20&&panelSide*shot.r*q/R<3),'ribbon threshold');
  for(const e of [0,.32,1.2]){el=e;draw();for(const [x,y] of spots()){lensAt=[x,y];const a=Date.now();drawLens();worst=max(worst,Date.now()-a)}}
 }
 el=.32;lensAuto=true;console.log('slowest lens',worst,'ms');chooseSide(1);draw();lensAt=beltPoint();setMagnification(20);drawLens();assert(lensView.ribbons,'ribbons');save('lens1-20x');lensAuto=true;
 for(const v of [.0007,.013,.2,1,3.7,44]){const q=lensBar(v);near(q.px*v,q.km,1e-9,'bar');assert(q.px<=78.001&&q.px>31,'bar length')}
 
+}
+if(part('bands')){
 // Surface, other bands, no bands and small windows.
+chooseSide(1);draw();
 assert(!$('legend').innerHTML,'no legend under Panel View');buttons('models')[0].click();draw();drawLens();save('film');for(const q of [4,1200]){setMagnification(q);drawLens()}lensAuto=true;
 buttons('models')[1].click();
 for(const [m,d] of [[15,200],[15,20],[12,3],[2,1]]){
@@ -147,7 +151,7 @@ const synthetic=(url,done,size)=>{
  for(let j=0;j<size;j++)for(let i=0;i<size;i++)a.set(wave((x+(i+.5)/size)/n,(y+(j+.5)/size)*2/n),4*(j*size+i));
  done(a);return ()=>{}
 };
-const image=()=>$('lens').toBuffer('image/png'),clean=()=>{tiles.clear();for(const o of sources)o.fails=o.pause=0;asked=[]},used=()=>sources.map(o=>+o.used).join('');
+const pixels=c=>Buffer.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data),image=()=>pixels($('lens')),clean=()=>{tiles.clear();for(const o of sources)o.fails=o.pause=0;asked=[]},used=()=>sources.map(o=>+o.used).join('');
 // Check the addresses against the published grids: 180 and 288 degrees per level 0 tile.
 assert(dayTiles.url(13,9613,2731).endsWith('/WGS84/13/2731/9613.jpg')&&nightTiles.url(7,93,26).endsWith('/500m/7/26/93.png'),'addresses');
 const most=[0,0];
@@ -179,15 +183,15 @@ assert([...tiles.values()].filter(t=>!t.data).length===1,'one refused');older(11
 clean();loadTile=()=>{throw Error('requested while hidden')};outside=true;requestTiles();outside=false;lensOn=false;requestTiles();lensOn=true;
 loadTile=synthetic;
 const levels=[],seen=new Set();
-for(const [sunView,turn,tilt] of [[1,0,0],[0,1.19,.32],[0,1.5,1.45],[0,4,-1.5]])for(const q of [4,30,300,1200])for(const p of [[512,430],[512,250],[700,430],[512,168]]){
- setSunView(!!sunView);az=turn;el=tilt;draw();clean();lensAt=p.slice();setMagnification(q);drawLens();requestTiles();
+for(const [sunView,turn,tilt] of [[1,0,0],[0,1.19,.32],[0,1.5,1.45],[0,4,-1.5]]){setSunView(!!sunView);az=turn;el=tilt;draw();for(const q of [4,30,300,1200])for(const p of [[512,430],[512,250],[700,430],[512,168]]){
+ clean();lensAt=p.slice();setMagnification(q);drawLens();requestTiles();
  sources.forEach((o,i)=>most[i]=max(most[i],o.wanted.length));
  assert(new Set(asked).size===asked.length,'no duplicates');
  if(!asked.length)continue;
  drawLens();assert(used()!=='00','imagery shown');seen.add(used());
  if(p[1]===430&&p[0]===512&&sunView)levels.push(dayTiles.level);
  checkPositions()
-}
+}}
 assert(levels.every((v,i)=>!i||v>levels[i-1])&&levels.at(-1)===dayTiles.depth,'level follows magnification '+levels);
 assert(most[0]<=dayTiles.limit*2&&most[1]<=nightTiles.limit*2,'tile budget '+most);
 // A coarser tile stands in until the exact one arrives.
@@ -205,7 +209,7 @@ lensAt=[512,430];drawLens();loadTile=synthetic;
 // Old tiles are dropped, those in view stay.
 clean();for(let i=0;i<400;i++)tiles.set('old'+i,{data:[],used:-1,abort:null});requestTiles();assert(tiles.size<=320&&tileWanted.every(t=>tiles.get(t.key)?.data),'cache limit');
 // The scene never uses the imagery.
-const scene1=cv.toBuffer('image/png');clean();draw();assert(scene1.equals(cv.toBuffer('image/png')),'scene without imagery');
+const scene1=pixels(cv);clean();draw();assert(scene1.equals(pixels(cv)),'scene without imagery');
 console.log('levels',levels.join(),'· most tiles at once',most.join(),'· sources seen',[...seen].join())
 }
 if(part('night')){
@@ -234,11 +238,12 @@ console.log('night levels',nightLevels.join(),'· most tiles at once',most.join(
 }
 if(part('zoom')){
 // The enlarged scene: smooth map offline, imagery online, the same geometry.
-setLens(false);loadTile=synthetic;redraw=draw;const show=z=>{zoom=z;fast=false;draw()},picture=()=>cv.toBuffer('image/png');
+setLens(false);loadTile=synthetic;redraw=draw;const show=z=>{zoom=z;fast=false;draw()},picture=()=>pixels(cv);
 const wheelBy=y=>cv.onwheel({preventDefault(){},deltaMode:0,deltaY:y});
 mode=1;mask=7;coreSide=331;setSunView(false);az=1.19;el=.32;phase=83;update();
 clean();show(1);requestTiles();assert(!asked.length&&!sceneWanted.length&&used()==='00','no requests at the start');
-for(let i=0;i<60;i++)wheelBy(-300);assert(zoom===20&&fast,'maximum');clearTimeout(zoomTimer);for(let i=0;i<60;i++)wheelBy(300);assert(zoom===.45,'minimum');clearTimeout(zoomTimer);
+// Only the last step of each turn of the wheel is drawn.
+redraw=()=>{};for(let i=0;i<60;i++)wheelBy(-300);draw();assert(zoom===20&&fast,'maximum');clearTimeout(zoomTimer);for(let i=0;i<60;i++)wheelBy(300);redraw=draw;draw();assert(zoom===.45,'minimum');clearTimeout(zoomTimer);
 wheelBy(-100);$('reset').click();assert(zoom===1&&!fast,'reset is sharp');setSunView(false);
 const sceneMost=[0,0],sharpest=[];
 for(const [sunView,turn,tilt] of [[1,0,0],[0,1.19,.32],[0,1.5,1.45],[0,4,-1.5]])for(const z of [2,5,20]){
@@ -270,6 +275,6 @@ buttons('models')[0].click();mask=7;show(8);save('zoom-surface');
 console.log('levels',sharpest.join(),'· most tiles at once',sceneMost.join())
 }
 }
-console.log('snapshots',snapDir);console.log('passed')
+clearTimeout(sweepTimer);console.log('snapshots',snapDir);console.log('passed')
 }
 `);

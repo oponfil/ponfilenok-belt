@@ -1,7 +1,7 @@
 // Model and interface checks. Run: node tests/simulator.js   Snapshots go to an OS temporary directory.
-// Independent parts can run in parallel: node tests/simulator.js core | bands
+// Independent parts can run in parallel: node tests/simulator.js core | pressure | panels | extremes | interface | bands
 const only=process.argv[2],part=name=>!only||only===name;
-if(only&&!['core','bands'].includes(only))throw Error('unknown part '+only);
+if(only&&!['core','pressure','panels','extremes','interface','bands'].includes(only))throw Error('unknown part '+only);
 const snapDir=require('fs').mkdtempSync(require('path').join(require('os').tmpdir(),'ponfilenok-'));
 const requestAnimationFrame=f=>queueMicrotask(f);
 const {createCanvas,Image}=require('@napi-rs/canvas'),fs=require('fs'),window={},devicePixelRatio=2;
@@ -14,7 +14,8 @@ elements.sizeLabels={children:presets.map(textContent=>({...box(),textContent}))
 const code=html.split('<script>')[1].split('</script>')[0];
 eval(code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
 function test(){
-sweepTime=Infinity;update();
+// The curve of all sizes takes about a second for each design, so it is calculated only where a check reads it.
+const curves=on=>{sweepTime=on?Infinity:0;if(on)update()};sweepTime=0;update();
 let tc=createCanvas(1024,861);
 function snap(label){draw();let ctx=tc.getContext("2d");ctx.drawImage(exportFrame(),0,0,1024,861);fs.writeFileSync(label+'.png',tc.toBuffer('image/png'))}
 
@@ -109,6 +110,8 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  mode=0;update();assert($('matrix').innerHTML.includes('°C')&&balance.toEarth>0&&sunlitNow().every(t=>t===null)&&backColors().every((q,c)=>!q===!(mask>>c&1)),'Surface has a heat balance without a single temperature');draw();assert($('panelToggle').hidden&&$('panelBox').hidden,'no panel properties in Surface');panelOpen=false;
  mode=1;mask=0;update();assert(sunlitNow().every(t=>t===null)&&!$('matrix').innerHTML,'no bands');mask=2;coreSide=1000;update();assert(sunlitNow().every(t=>t===null)&&!$('matrix').innerHTML,'empty band');
  [mask,mode,coreSide]=save;update()}
+}
+if(part('pressure')){
 // Light pressure and deflected light.
 {const save=[mask,mode,coreSide],put=q=>{Object.assign(panelNow,panelDefaults,q);efficiency=panelNow.efficiency/100;update()},near=(a,b,what,e=.01)=>assert(abs(a-b)<e,what+' '+a);
  // Without light pressure every size has the orbits of bands.bin in all bands.
@@ -132,7 +135,7 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  // The deflected light seen from the side on 21 June: nothing outside the fan of 0 to 7 degrees above the panels, the two
  // ends of the ring from most directions, and the whole ring from the side to which the steering beams point.
  {const was=[az,el,phase,mask,mode,coreSide];mode=1;mask=1;coreSide=1;phase=84;sun=season(phase);update();
-  const lit=(g,to)=>{const lf=panelFrame(sun),F=sun.map((v,c)=>v*sin(g*D)+cos(g*D)*(cos(to*D)*lf[0][c]+sin(to*D)*lf[1][c]));az=atan2(F[1],F[0]);el=asin(F[2]);draw();
+  const lit=(g,to)=>{setSunView(false);const lf=panelFrame(sun),F=sun.map((v,c)=>v*sin(g*D)+cos(g*D)*(cos(to*D)*lf[0][c]+sin(to*D)*lf[1][c]));az=atan2(F[1],F[0]);el=asin(F[2]);draw();
    if(!view.flash)return null;let on=0,all=0;const X=[];for(let k=0;k<view.z.length;k++)if(view.z[k]>-9)all++;view.flash.glare.forEach((v,i)=>{on+=v*glareStep**2;if(v>.2)X.push(i%view.flash.gw*glareStep-view.ox)});return {share:on/all,X}};
   assert(lit(-1,90)===null&&lit(8,90)===null&&lit(60,90)===null,'no deflected light outside the fan');
   const side=lit(3,90);assert(side.share>.02&&side.share<.3&&side.X.every(x=>abs(x)>shot.r*cv.width/shot.W*1.1)&&side.X.some(x=>x>0)&&side.X.some(x=>x<0),'flashes at both ends '+side.share);snapshot('flashEnds');
@@ -162,15 +165,31 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
    assert(mean>.75*all&&mean<all&&around.some(v=>!v),'light of the Surface '+[mean,all])}
   panelNow.deflected=0;assert(!flashes(frame(az,el)[2],panelFrame(sun)),'no flash of the Surface without deflected light');panelNow.deflected=30;mode=1;update();
   panelNow.deflected=0;layOut();assert(lit(3,270)===null,'nothing deflected');panelNow.deflected=30;layOut();[az,el,phase,mask,mode,coreSide]=was;update()}
- // The sunlit side of BELT reflects a tenth of visible light: brighter than Europe on the map, darker than the Sahara.
- {const at=(lat,lon)=>{const i=4*(floor((90-lat)/180*1024)*2048+floor((lon+180)/360*2048));return (tex[0][i]+tex[0][i+1]+tex[0][i+2])/3};
-  assert(at(-10,-130)<at(50,10)&&at(50,10)<beltTone()&&beltTone()<at(23,12)&&at(23,12)<at(72,-40),'brightness of BELT '+[at(50,10),beltTone(),at(23,12)]);
-  for(const q of bandTones())assert(abs(sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2)-beltTone())<.01,'all bands equally bright');
-  // Lighter panels are brighter in every band, and each keeps its hue.
-  {const own=bandTones();let last=own;for(let a=89;a>10;a--){panelNow.absorptance=a;const now=bandTones();
-    now.forEach((q,c)=>{const k=q[1]/own[c][1];assert(q[1]>last[c][1]&&(!c||max(...q)<=220)&&q.every((v,i)=>abs(v-k*own[c][i])<.01),'hue of band '+[c,a,q])});last=now}
-   panelNow.absorptance=90}
-  for(let q=0;q<.885;q+=.01)assert(groundTone(q+.01)>groundTone(q),'brighter with a higher share')}
+ // The sunlit side is dark in every band and equally bright for the eye. BELT is blue, the others keep the hue of their labels.
+ {for(const q of bandTones)assert(abs(sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2)-beltTone)<.01&&max(...q)<110,'all bands equally dark '+q);
+  assert(bandTones[0][2]>1.4*bandTones[0][1]&&bandTones[0][1]>1.4*bandTones[0][0],'BELT is blue '+bandTones[0]);
+  bandTones.slice(1).forEach((q,c)=>[1,3,5].forEach((i,k)=>assert(abs(q[k]/max(...q)-parseInt(colors[c+1].slice(i,i+2),16)/max(...[1,3,5].map(i=>parseInt(colors[c+1].slice(i,i+2),16))))<1e-9,'hue of band '+(c+1))));
+  // The reflection of the Sun: a disk opposite to the Sun in the sky, as large as the Sun and only where there are panels.
+  const was=[az,el,phase,mask,mode,coreSide,fromSun];mask=1;mode=1;coreSide=1;phase=83;sun=season(phase);update();fromSun=false;
+  const from=angle=>{const lf=panelFrame(sun),F=sun.map((v,c)=>v*cos(angle*D)+lf[0][c]*sin(angle*D));az=atan2(F[1],F[0]);el=asin(F[2]);draw();
+   let n=0,x=0,y=0;view.glint?.glare.forEach((v,i)=>{n+=v;x+=v*(i%view.glint.gw+.5);y+=v*(floor(i/view.glint.gw)+.5)});return {share:view.glint?.share??0,x:x/n*glareStep-view.ox,y:view.oy-y/n*glareStep}};
+  const colour=()=>{const p=scene.getImageData(0,0,cv.width,cv.height).data,sum=[0,0,0];let n=0;
+   for(let k=0;k<view.z.length;k++)if(view.z[k]>-9&&Math.hypot(k%view.w-view.ox,floor(k/view.w)-view.oy)>shot.r*cv.width/shot.W*1.06){n++;for(let i=0;i<3;i++)sum[i]+=p[4*k+i]}
+   assert(n>200,'BELT beside Earth '+n);return sum.map(v=>v/n)};
+  assert(!from(0).share&&!from(60).share,'no image of the Sun on BELT in Sun view and from the side');
+  const off=colour();assert(off[2]>1.3*off[1]&&off[1]>1.3*off[0]&&max(...off)<130,'BELT is dark blue '+off);
+  const image=from(19),f=shot.f,place=-sunFocus*min(view.w,view.h)/dot(sun,f[2]);snapshot('reflection');
+  assert(image.share>.6&&Math.hypot(image.x-place*dot(sun,f[0]),image.y-place*dot(sun,f[1]))<8,'the image is opposite to the Sun '+JSON.stringify([image,place*dot(sun,f[0]),place*dot(sun,f[1])]));
+  panelNow.absorptance=99;assert(mirrorStrength()>.3&&mirrorStrength()<.33,'weaker image');panelNow.absorptance=100;assert(!from(19).share,'no image without reflection');panelNow.absorptance=90;
+  // On the Surface: a small spot, at the point whose mirror direction leads from the camera to the Sun.
+  mode=0;mask=15;update();const spot=from(30),all=view.z.reduce((n,z)=>n+(z>-9),0),lit=view.glint.glare.reduce((n,v)=>n+v,0)*glareStep**2/all;assert(spot.share>.7&&lit>0&&lit<.01,'image of the Sun on the Surface '+[spot.share,lit]);snapshot('reflectionSurface');
+  [az,el,phase,mask,mode,coreSide,fromSun]=was;update()}
+ usePressure(false);[mask,mode,coreSide]=save;update()}
+}
+if(part('panels')){
+// Panel properties under light pressure.
+{const save=[mask,mode,coreSide],put=q=>{Object.assign(panelNow,panelDefaults,q);efficiency=panelNow.efficiency/100;update()},near=(a,b,what,e=.01)=>assert(abs(a-b)<e,what+' '+a);
+ usePressure(true);mask=1;mode=1;coreSide=1;update();const o=layouts[1];
  // Every size: whole panels, the bands in order, no edge below 400 km.
  for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=400+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}
  // Heavier panels and more deflected light leave more orbits.
@@ -193,6 +212,12 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
   for(const c in want){let v=0;for(let k=0;k<180;k++)v+=flux[k]/180*shareOf(o,+c,m,k);near(v,want[c],'light of '+codes[c]+' in '+m)}}
  // Bands gain light when the others are sparser, but not more than without them.
  {mask=15;put({density:100,deflected:0});const thin=means.slice(0,4).map((v,c)=>v/max(1,o.panels[c])),there=o.panels.slice();usePressure(false);mask=15;update();const full=means.slice(0,4).map((v,c)=>v/layouts[1].panels[c]);for(let c=0;c<4;c++)if(there[c])assert(thin[c]>=full[c]-1e-12&&thin[c]<=1.361e-6*meanFlux+1e-12,'light of a panel '+[c,full[c],thin[c]]);usePressure(true);mask=1;update()}
+ usePressure(false);[mask,mode,coreSide]=save;update()}
+}
+if(part('extremes')){
+// Extreme and changed properties of the panels.
+{const save=[mask,mode,coreSide],put=q=>{Object.assign(panelNow,panelDefaults,q);efficiency=panelNow.efficiency/100;update()},near=(a,b,what,e=.01)=>assert(abs(a-b)<e,what+' '+a);
+ usePressure(true);mask=1;mode=1;coreSide=1;update();const o=layouts[1];
  // Extreme panels: nothing breaks when a band is empty.
  for(const q of [{density:10,deflected:0},{density:10},{density:100000}])for(const m of [1,15]){mask=m;put(q);assert([...means,...sizeTotals(m)].every(v=>Number.isFinite(v)&&v>=0)&&!/NaN|undefined/.test($('matrix').innerHTML),'extreme panels '+JSON.stringify(q))}
  mask=1;put({});
@@ -215,6 +240,8 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  // The largest size with an orbit in every band.
  assert(sizes.filter(d=>!layouts[d].panels.includes(0)).at(-1)===228,'228 km is the largest');
  usePressure(false);[mask,mode,coreSide]=save;update()}
+}
+if(part('core')){
 // Sunlight reflected by Earth.
 {const save=[mask,mode,coreSide];
  // Rays traced here through every single square of BELT at 331 km. Those that reach daylight on Earth
@@ -319,7 +346,10 @@ assert(compact(9999)==='9,999'&&compact(40259)==='40.3k'&&compact(15164219)==='1
  for(const m of [1,2,4,8,15]){const q=set(0,m,1);assert(q[0]<-50&&q[0]>-130&&q[1]>40&&q[1]<60,'scale of the Surface '+[m,q])}
  for(const [md,m,d] of [[1,1,1],[1,15,1],[1,1,3709],[0,1,1],[0,15,1]]){const q=set(md,m,d),{place,ticks}=heatTicks(q);assert(ticks.length===4&&ticks.every((t,i)=>!i||t>ticks[i-1]&&place(t)-place(ticks[i-1])>.15)&&place(q[0])===0&&place(q[1])===1,'marks of the scale '+ticks)}
  assert(set(1,0,1)===null,'no scale without bands');[mask,mode,coreSide,phase]=was;usePressure(false);update()}
+}
+if(part('interface')){
 // Three bands with the largest squares that leave no band empty.
+curves(true);
 assert(coreSide===331&&mode===1&&mask===7&&new Set(activeTracks().map(t=>t.band)).size===3,'three bands');
 for(let d=332;d<=3875;d++)assert(layouts[d].panels.includes(0),'331 km is the largest');
 snapshot('threeBands');mask=1;chooseSide(200);
@@ -362,6 +392,7 @@ sharp();
 assert($('current').textContent==='20 June'&&cycleText==='Max 3.44 PW on 3 Jan  ·  Min 3.20 PW on 4 Jul'&&cycleMarks.length===2,'date, power follows the distance to the Sun '+cycleText);
 verifyPower();
 
+curves(false);
 cv.setPointerCapture=chart.setPointerCapture=()=>{};
 chart.getBoundingClientRect=()=>({left:0});
 let lastCamera;
@@ -387,6 +418,18 @@ console.log('Solar camera passed');
 cv.onpointerdown({pointerId:1,clientX:100,clientY:100});
 cv.onpointermove({clientX:180,clientY:75});cv.onlostpointercapture();
 assert(!fromSun,'drag unlock');
+// Side view holds too: it turns with the date to the bright side and lets go when the camera is dragged.
+{const was=[phase,mask,mode,coreSide];let lamp=null;$('sideView').classList.toggle=(name,on)=>{if(name==='active')lamp=on};
+ const settle=()=>{let n=0;do{draw();n++}while((abs(sin((sideGoal-sideTo)/2))>1e-9||fast)&&n<200);assert(n<200&&!fast,'Side view settles '+n);return n};
+ usePressure(true);mode=1;mask=1;coreSide=1;phase=60;update();$('sideView').onclick();assert(onSide&&lamp===true&&!fromSun,'Side view is on');
+ for(const k of [84,120,150,156,10,30]){phase=k;settle();const up=asin(dot(frame(az,el)[2],season(k)))/D;assert(up>4&&up<5.2&&view.flash.level>10,'Side view follows the date '+[k,up,view.flash?.level])}
+ // A long way takes several frames. A small step is followed at once.
+ phase=84;settle();const before=sideTo;phase=84.5;draw();assert(abs(sideTo-before)<12*D,'small step');phase=150;draw();assert(sideTo!==sideGoal&&fast,'no jump');settle();
+ mode=0;update();settle();assert(view.flash.level>20,'Side view of the Surface');mode=1;update();settle();
+ const seen=[az,el];cv.onpointerdown({pointerId:1,clientX:100,clientY:100});cv.onpointermove({clientX:104,clientY:100});cv.onlostpointercapture();
+ assert(!onSide&&lamp===false&&abs(az-seen[0])<.05,'a drag releases Side view');const free=az;phase=60;draw();assert(az===free,'free camera stays');
+ $('sideView').onclick();$('reset').click();assert(fromSun&&!onSide&&lamp===false,'Sun view replaces Side view');setSunView(false);
+ [phase,mask,mode,coreSide]=was;usePressure(false)}
 chart.onpointerdown({pointerId:2,clientX:166.5});chart.onlostpointercapture();
 assert(dayAt(yearShare(phase))===floor((166.5-43)/(300-10-43)*yearLength),'scrub');
 assert(!html.includes('Play year'),'no playback');
@@ -396,7 +439,7 @@ for(let width of [256,300,350,400]){
 }
 chart.clientWidth=300;
 
-fs.writeFileSync(snapDir+'/sweep.png',sweep.toBuffer('image/png'));
+curves(true);fs.writeFileSync(snapDir+'/sweep.png',sweep.toBuffer('image/png'));
 for(let d of [1,5,19,20,80,84,85,100,141,142,150,200,205,300,424,430]){
  chooseSide(d);
  console.log(d,$('counts').textContent,$('current').textContent);
@@ -410,6 +453,7 @@ for(let d=1;d<=3875;d++){
  assert(abs(avg-totals[d-1])<1e-8&&avg>0,'annual '+d);
  assert(rows.every((q,k)=>q[4]>=0&&q[0]>=0&&q[0]<=n*d*d*1.361e-6*flux[k]+.0000001),'range '+d)
 }
+curves(false);
 for(let d of [431,500,999,1000,1500,2000,2835,3709,3875]){
  phase=83;chooseSide(d);verifyPower();console.log('Large',d,$('counts').textContent,$('powerText').textContent,means[4]);
  assert(influence(1,0)[4][0]<-1e-4===(d>=500),'packed eclipses');
@@ -562,6 +606,6 @@ for(let d of sizes){coreSide=d;setGeometry();for(let t of tracks){
  }
 }}
 }
-console.log('snapshots',snapDir);console.log('passed');
+clearTimeout(sweepTimer);console.log('snapshots',snapDir);console.log('passed');
 }
 `)

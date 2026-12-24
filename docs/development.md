@@ -112,7 +112,7 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
 | Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
 | Dark side of the panels | `infraredColor`, `backColors` |
-| Sunlit side of the panels, flashes of deflected light | `groundTone`, `beltTone`, `bandTones`, `aims` (in `packing`), `steeringBeams`, `beamsOf`, `beamRose` (rays in Panel view), `flashes`, `drawFlashes`, `$('sideView')` |
+| Sunlit side of the panels, reflection of the Sun in it, flashes of deflected light | `bandTones`, `mirrorStrength`, `sunRadius`, `imageColors`, `sheenColors`, `aims` (in `packing`), `steeringBeams`, `beamsOf`, `beamRose` (rays in Panel view), `flashes`, `drawFlashes`, `brightestSide` and `aimSide` (Side view) |
 | Warming of Earth | `warmingPerWatt`, `roughFrom`, `degrees` |
 | The Sun in the background | `sunPoint`, `drawSun` |
 | Panel shading | `openLight`, `surfacePower`, `cycleMetric` |
@@ -162,14 +162,14 @@ npm install
 npm test
 ```
 
-The parts are independent and can run in parallel, for example `node tests/simulator.js bands`.
+`npm test` starts `tests/run.js`, which runs the parts in parallel and names those that fail. One part alone: `node tests/simulator.js bands`.
 
 | File | Parts | Covers |
 |---|---|---|
-| `tests/simulator.js` | `core`, `bands` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
+| `tests/simulator.js` | `core`, `pressure`, `panels`, `extremes`, `interface`, `bands` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
 | `tests/language.js` | | both languages: translations and equal figures |
-| `tests/magnifier.js` | `controls`, `panels`, `limits`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
-| `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute |
+| `tests/magnifier.js` | `controls`, `panels`, `limits`, `bands`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
+| `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute. If the orbits, the program and the compiler are the same as when the test last passed on this computer, that result counts. `npm test fresh` flies again in any case |
 
 Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure. It draws the planned orbits of all neighbours at 100 and 300 g/m². `motion.js` then flies them.
 
