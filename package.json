@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "python3 src/build.py",
-    "test": "node tests/simulator.js && node tests/magnifier.js"
+    "test": "node tests/simulator.js && node tests/magnifier.js && node tests/motion.js"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.80"

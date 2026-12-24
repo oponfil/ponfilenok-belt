@@ -59,14 +59,14 @@ for d in 1 2 3 5 10 20 30 50 70 100 141 142 200 239 331 430 547 800 1327 2000 30
 done > ../data/fan.csv
 ```
 
-Its sums for 1 km are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`.
+Its sums for 1 km are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`. The orbits depend on them slightly, so the values follow from repeated runs. They now agree within 0.4 percentage points.
 
-The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` takes two to three minutes, `light` about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
+The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits A 3`, which takes about a minute. All bands for three years take several minutes. `light` takes about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
-./pressure_check layout.txt orbits
+./pressure_check layout.txt orbits A 3
 ./pressure_check layout.txt light
 ./bands ../data/core_A.csv ../data/large.bin layout 1 layout.txt
 ```
@@ -132,6 +132,7 @@ Some values are repeated, because each model file can be used on its own. Change
 | Packing rules of BELT: 23.72°, 0.272°, 0.1% | `core_A.py`, `simulator.src` (`packing`) |
 | Gaps of B, C and D: 24% and 113% of the side | `bands.cpp`, `simulator.src` (`packing`) |
 | Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`) |
+| Gap at which shading begins, 1.0065 sides | `pressure_check.cpp` (`NEED`), `tests/simulator.js`, `tests/motion.js` |
 | First size with one orbit, 142 km | `large.cpp`, `bands.cpp`, `build.py`, `simulator.src` (`beltMax`) |
 | Largest side, 3,875 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
 | Largest sunlit side, 430 km | `build.py`, `simulator.src` (`litMax`, preset, texts). `large.cpp` calculates it |
@@ -153,8 +154,9 @@ The parts are independent and can run in parallel, for example `node tests/simul
 |---|---|---|
 | `tests/simulator.js` | `core`, `bands` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
 | `tests/magnifier.js` | `controls`, `panels`, `limits`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
+| `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute |
 
-Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure.
+Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure. It draws the planned orbits of all neighbours at 100 and 300 g/m². `motion.js` then flies them.
 
 `tests/frame.js` puts the scene, its overlay and the lens into one picture for the snapshots.
 

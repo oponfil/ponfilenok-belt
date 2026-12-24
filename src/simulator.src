@@ -154,7 +154,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="models" class="tab"><button>Surface</button><button class="active">Satellites</button></div>
 <div id="packedBox">
 <div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3875"><small>km</small></div></div>
-<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">239</button><button type="button">430</button></div>
+<div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">228</button><button type="button">430</button></div>
 <canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km."></canvas>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
@@ -301,9 +301,12 @@ const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabo
 const fan=(()=>{const rho=.26656*D,most=asin(sin(rho)*sqrt(PI/rho)),s=sin(most);return {most,lean:2*s/3,flat:2*(1-cos(most)**3)/(3*s*s)}})();
 // Share of the deflected light of A, B, C and D that meets any panel, with all bands on and 1 km squares, from
 // pressure_check.cpp. It pushes these panels against their own steering, so it is not counted as useful.
-const fanLost=[.078,.085,.041,.018];
+const fanLost=[.093,.094,.056,.026];
+// Part of the deflected light that the plan of the orbits leaves free. The same beam must also keep the altitude and the
+// plane of the orbit and correct errors. pressure_check.cpp flies all orbits with this one supply of light.
+const steering=.2;
 const packing=(()=>{
- const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=400,GAP=.001,DEL=23.72*D,ALPHA=.272*D,P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
+ const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=400,GAP=.001,DEL=23.72*D,ALPHA=.272*D,COSA=cos(ALPHA),SINA=sin(ALPHA),P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
  const b=h=>(R+h)*cos(asin(((R+h)/TOP)**3.5)+DEL),C=b(2430)/(R+2430),RHO=(R+LOW)*C*C; // as in core_A.py
  const days=Array.from({length:N},(_,j)=>({s:season(180*j/N),f:sunlightAt(180*j/N)}));
  // Directions in the plane of the sky, perpendicular to the Sun.
@@ -348,7 +351,7 @@ const packing=(()=>{
    fourier(re,im,-1);for(let j=0;j<N;j++){const q=(twice?gain[j]*gain[j]:gain[j])/N;re[j]*=q;im[j]*=q}fourier(re,im,1)
   };
   // The nearest force that the beams can give: they reach every point of a polygon.
-  const reach=o.force.map(f=>Float64Array.from(f.slice(1).flat(),v=>v*deflected*fan.flat*(1-fanLost[bandAt(o.h)]))),best=[0,0];
+  const reach=o.force.map(f=>Float64Array.from(f.slice(1).flat(),v=>v*deflected*fan.flat*(1-fanLost[bandAt(o.h)])*(1-steering))),best=[0,0];
   const nearest=(v,x,y)=>{
    let out=false,least=1e99;best[0]=x;best[1]=y;
    for(let k=0;k<2*BEAMS;k+=2){const l=(k+2)%(2*BEAMS);if((v[l]-v[k])*(y-v[k+1])<(v[l+1]-v[k+1])*(x-v[k])){out=true;break}}
@@ -364,26 +367,41 @@ const packing=(()=>{
    x=nx;y=ny;t=next;if(moved<1e-7)break
   }
   apply(x,y,false);
-  return bent({h:o.h,a,si,co:o.co,x:re,y:im,forceX:x,forceY:y})
+  return bent({h:o.h,a,si,co:o.co,x:re,y:im,forceX:x,forceY:y,sway:rate*push/OM/2})
  }
  const bent=o=>{let e=0;for(let j=0;j<N;j++)e=max(e,o.x[j]*o.x[j]+o.y[j]*o.y[j]);return {...o,e:sqrt(e)}};
- // Distance from the centre of Earth to the edge of the ring in every direction of the sky.
+ // Distance from the centre of Earth to the edge of the ring in every direction of the sky, for the rays from the middle
+ // of the Sun and from both edges of its disk. The ring is an exact ellipse with Earth in its focus.
  function outline(o){
-  const out=new Float64Array(N*W),plain=new Float64Array(N*W);let flat=1e9,clear=1e9;
+  const M=N*W,out=new Float64Array(3*M),plain=new Float64Array(3*M);let flat=1e9,clear=1e9;
   for(let j=0;j<N;j++){
-   const s=days[j].s,x=o.x[j],y=o.y[j],toSun=o.co*s[0]-o.si*s[2];
-   for(let i=0;i<W;i++){const w=sky[j][i],q=o.co*w[0]-o.si*w[2],r=plain[j*W+i]=o.a*sqrt(1-q*q),v=out[j*W+i]=r-o.a*(x*w[1]+y*(w[0]*o.si+w[2]*o.co));flat=min(flat,r);if(q*toSun>=0)clear=min(clear,v)}
+   const s=days[j].s,x=o.x[j],y=o.y[j],toSun=o.co*s[0]-o.si*s[2],along=o.si*s[0]+o.co*s[2],own=1-(x*x+y*y);
+   for(let i=0;i<W;i++){
+    const w=sky[j][i],q=o.co*w[0]-o.si*w[2],p=o.si*w[0]+o.co*w[2];
+    for(let k=0;k<3;k++){
+     const c=k?COSA:1,g=k?k===1?SINA:-SINA:0,off=q*c+toSun*g,shift=x*(w[1]*c+s[1]*g)+y*(p*c+along*g),l=1-off*off,at=k*M+j*W+i;
+     const r=plain[at]=o.a*sqrt(l),v=out[at]=o.a*(sqrt(l*own+shift*shift)-shift);flat=min(flat,r);if(q*toSun>=0)clear=min(clear,v)
+    }
+   }
   }
   return {...o,out,plain,clear:clear+b(o.h)-flat}
  }
- // Smallest gap between two rings in the sky. Without a shift it is b(high)-b(low).
- function gap(low,high){
-  let m=1e9,m0=1e9;const A=low.out,B=high.out,a=low.plain,q=high.plain;
-  for(let i=0;i<A.length;i++){const d=B[i]-A[i],d0=q[i]-a[i];if(d<m)m=d;if(d0<m0)m0=d0}
-  return m-m0+b(high.h)-b(low.h)
+ // Smallest difference of two outlines, with a parabola between the directions and between the dates.
+ function closest(A,B){
+  let m=1e9,at=0;for(let i=0;i<A.length;i++){const d=B[i]-A[i];if(d<m){m=d;at=i}}
+  const day=floor(at/W)*W,layer=floor(at/(N*W))*N*W,i=at-day,j=(day-layer)/W;let less=0;
+  for(const [p,q] of [[day+(i+1)%W,day+(i+W-1)%W],[layer+(j+1)%N*W+i,layer+(j+N-1)%N*W+i]]){const l=B[p]-A[p],r=B[q]-A[q],bend=l-2*m+r;if(bend>0)less+=(l-r)**2/(8*bend)}
+  return m-less
  }
+ // Smallest gap between two rings in the sky. Without a shift it is b(high)-b(low).
+ // The planes are not held exactly: the light pushes the far half of an eccentric orbit longer than the near half and
+ // turns its plane. In a season the edge of an orbit moves by up to 1.5 "sway" times its shift. Neighbours move almost
+ // equally, so the difference of their shifts counts. This and 0.015% of the shift for the errors of the
+ // control cover what pressure_check.cpp finds for all pairs of neighbours.
+ const apartBy=(low,high)=>{let m=0;for(let j=0;j<N;j++)m=max(m,(high.x[j]*high.a-low.x[j]*low.a)**2+(high.y[j]*high.a-low.y[j]*low.a)**2);return sqrt(m)};
+ const gap=(low,high)=>closest(low.out,high.out)-closest(low.plain,high.plain)+b(high.h)-b(low.h)-1.5*high.sway*apartBy(low,high)-1.5e-4*high.e*high.a;
  // Smallest distance between two rings along the radius.
- function rise(low,high){let m=0;for(let j=0;j<N;j++)m=max(m,(high.x[j]*high.a-low.x[j]*low.a)**2+(high.y[j]*high.a-low.y[j]*low.a)**2);return high.h-low.h-sqrt(m)}
+ const rise=(low,high)=>high.h-low.h-apartBy(low,high);
  // Panels that fit on a ring with the smallest visible half-width b, and the room they need. As in core_A.py.
  const corners=[[-.5,-.5],[-.5,.5],[.5,-.5],[.5,.5]],tx=ALPHA/C,ty=tx+ALPHA;
  const inside=d=>d*max(...corners.map(([x,y])=>-y+abs(x)*tx+abs(y)*ty*ty/2)),outside=(d,rho=RHO)=>max(...corners.map(([x,y])=>sqrt((rho+d*(y+abs(x)*tx+abs(y)*ty*ty/2))**2+(d*(abs(x)+abs(y)*ty))**2)-rho));
@@ -414,7 +432,7 @@ const packing=(()=>{
   const between=(list,h)=>{
    let lo=0,hi=list.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(list[m].h<=h)lo=m;else hi=m}
    const A=list[lo],B=list[hi],w=(h-A.h)/(B.h-A.h);
-   return w===0?A:w===1?B:bent({...circle(h),x:mix(A.x,B.x,w),y:mix(A.y,B.y,w)})
+   return w===0?A:w===1?B:bent({...circle(h),x:mix(A.x,B.x,w),y:mix(A.y,B.y,w),sway:B.sway})
   };
   // Ring of A or B at any altitude.
   const ring=(list,h)=>{const o=between(list,h);return o.out?o:outline(o)};
@@ -1784,7 +1802,7 @@ function bandOrbits(c,number=compact){
 }
 function describeSize(b){
  const d=+b.textContent,o=layouts[d],n=o.orbits.filter(([h])=>bandAt(h)===0).length;
- const about={1:'Baseline design, the recommended size. ',239:'With the default panels, the largest size with an orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
+ const about={1:'Baseline design, the recommended size. ',228:'With the default panels, the largest size with an orbit in every band. ',[litMax]:'Largest size that keeps band A free of shade all year. Larger panels enter Earth’s shadow around June. '};
  const tip=(about[d]||'')+'Band A holds '+fmt(o.panels[0])+' panels of '+(d+' × '+d+' km').replaceAll(' ','\u00a0')+' on '+n+(n===1?' orbit':' orbits')+'.';
  b.setAttribute('data-tip',tip);b.setAttribute('aria-label',d+' km. '+tip);
 }

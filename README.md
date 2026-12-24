@@ -23,7 +23,7 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 Annual means at 30% efficiency, with panels of 300 g/m² that deflect 30% of the light sideways and all electricity used on board:
 
 - Band A alone, the BELT, stays in full sunlight all year with square panels up to 430 km.
-- With 1 × 1 km panels the BELT gives 3.29 PW of electric power, and all four bands give 23.38 PW. Light pressure is included in both.
+- With 1 × 1 km panels the BELT gives 3.22 PW of electric power, and all four bands give 23.03 PW. Light pressure is included in both.
 - The heat of the BELT with 1 × 1 km panels adds about 2.0 W/m² to Earth's energy balance. This corresponds to roughly 1.5 °C of warming.
 
 These are optical and thermal estimates for ideal orbits and panels. [docs/model.md](docs/model.md) describes the accuracy and the simplifications.
@@ -60,7 +60,7 @@ npm install
 npm test
 ```
 
-The build needs only Python 3, the tests need Node.js. The tables in `data/` are ready to use. [docs/development.md](docs/development.md) explains how to recalculate them.
+The build needs only Python 3. The tests need Node.js and a C++17 compiler. The tables in `data/` are ready to use. [docs/development.md](docs/development.md) explains how to recalculate them.
 
 ## License
 
