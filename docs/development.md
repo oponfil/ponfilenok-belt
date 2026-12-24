@@ -2,6 +2,8 @@
 
 How the project is built and what to watch when changing it. The physics is described in [model.md](model.md).
 
+The interface speaks of belts. The code, the tables and these technical notes call them bands.
+
 ## From model to page
 
 ```
@@ -110,7 +112,7 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
 | Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
 | Dark side of the panels | `infraredColor`, `backColors` |
-| Sunlit side of the panels, flashes of deflected light | `groundTone`, `beltTone`, `bandTones`, `aims` (in `packing`), `steeringBeams`, `flashes`, `drawFlashes`, `$('sideView')` |
+| Sunlit side of the panels, flashes of deflected light | `groundTone`, `beltTone`, `bandTones`, `aims` (in `packing`), `steeringBeams`, `beamsOf`, `beamRose` (rays in Panel view), `flashes`, `drawFlashes`, `$('sideView')` |
 | Warming of Earth | `climateSensitivity`, `doubling`, `degrees` |
 | The Sun in the background | `sunPoint`, `drawSun` |
 | Panel shading | `openLight`, `surfacePower`, `cycleMetric` |
@@ -119,8 +121,17 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 | Magnifier | `drawLens` |
 | Satellite imagery | `planTiles`, `loadTile`, `useImagery` |
 | Graphs | `curve` (year), `drawSweep` (size) |
+| Languages, link to the website | `tr`, `dec`, `plural`, `russian`, `setLanguage` |
 
 The scene draws shadows for one moment and one central ray. The power figures come from the tables, not from the picture. The tests compare the two.
+
+## Languages
+
+The English text in the code is the original. Texts that the code writes give both versions at the same place: `tr('Now','Сейчас')`. `dec` sets the decimal sign and `plural` picks the Russian form after a number. The fixed texts of the markup are translated by the list `russian`, whose keys are the English texts. `setLanguage` switches the page without a reload and keeps all settings.
+
+At the start, `?lang=ru` or `?lang=en` in the address decides, then the last choice on this computer, then the language of the browser. `tests/language.js` fails if a text has no translation or if the two versions show different figures.
+
+`data/logo.png` is the icon of Entropianism, cut out of the logo on its website.
 
 ## Values kept in several places
 
@@ -154,6 +165,7 @@ The parts are independent and can run in parallel, for example `node tests/simul
 | File | Parts | Covers |
 |---|---|---|
 | `tests/simulator.js` | `core`, `bands` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
+| `tests/language.js` | | both languages: translations and equal figures |
 | `tests/magnifier.js` | `controls`, `panels`, `limits`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
 | `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute |
 
@@ -165,7 +177,7 @@ The tests run the built HTML in Node.js with a canvas library, so build first. S
 
 ## Rules for changes
 
-- The interface is in English only.
+- The interface is in English and Russian. Every new text needs both, see [Languages](#languages). The documentation and the code are in English.
 - The page must open with a double click and work offline.
 - Do not simplify the physical model without the author's agreement.
 - After any change, rebuild and run all tests.

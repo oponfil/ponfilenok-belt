@@ -28,7 +28,7 @@ Electric power is 30% of the light that the panels receive on the side towards t
 
 ## Bands
 
-Bands are defined by the altitude of the panel centre.
+Bands are the belts of the simulator. Bands are defined by the altitude of the panel centre.
 
 | Band | Altitude, km | Properties |
 |---|---|---|
@@ -270,6 +270,8 @@ A table of A, B, C, D and Earth shows how each row acts on each column. All valu
 
 - One beam steers. It has nearly the same direction in neighbouring orbits, except where it has to turn away from Earth. From there the whole belt flashes.
 - The rest of the light leaves in two opposite beams along the edge of Earth. From any other direction only the two ends of the belt flash.
+
+So each panel sends at most three narrow beams, but all panels together shine in every direction around the Sun. For BELT with the default panels 69–80% of the light steers on the dates checked. **Panel view** shows the shares of the directions for all panels of the selected belts. Its rays follow the share to the power of 0.4, otherwise the weak directions would be invisible.
 
 No beam is brighter than its source. With 30% of the light deflected, a panel inside a beam is up to 0.3 times as bright as the disk of the Sun. The scene cannot show this, so a panel in a beam has one full brightness, and the glare around it grows with the square root of the total brightness. A beam is 0.53° wide around the Sun and is drawn 5° wide with soft edges.
 

@@ -147,8 +147,14 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
    assert(bright/on>low&&bright/on<high&&abs(on/all*365-days)<2,'brightness of the flash '+[lat,bright/on,on/all*365])}
   // Side view looks into the brightest beam on any date.
   for(const k of [0,84,130]){phase=k;zoom=3;$('sideView').onclick();const up=asin(dot(frame(az,el)[2],sun))/D;assert(!fromSun&&zoom===1&&up>4&&up<5.2&&view.flash.level>10,'side view '+[k,up,view.flash?.level])}
+  // The rays of the panel view: shares of all the deflected light. Most of it goes where Side view looks from, some goes everywhere.
+  for(const m of [1,15])for(const k of [0,45,83,135]){
+   mask=m;phase=k;update();sun=season(k);const lf=panelFrame(sun),rose=beamRose(lf),top=rose.indexOf(max(...rose)),near=rose.reduce((q,v,i)=>q+(min((i-top+ROSE)%ROSE,(top-i+ROSE)%ROSE)<=3?v:0),0);
+   assert(rose.length===ROSE&&abs(rose.reduce((a,b)=>a+b)-1)<1e-9&&min(...rose)>1e-4&&near>(m===1?.4:.15),'directions of the deflected light '+[m,k,near,min(...rose)]);
+   if(m===1){$('sideView').onclick();const F=frame(az,el)[2],from=atan2(dot(F,lf[1]),dot(F,lf[0])),off=from-T*top/ROSE;assert(abs(off-T*Math.round(off/T))<9*D,'main ray towards Side view '+[k,off/D])}
+  }
   // The Surface deflects too: both ends flash, and only on the side that the Sun meets.
-  mode=0;update();phase=84;
+  mode=0;mask=1;update();phase=84;
   $('sideView').onclick();assert(view.flash.level>30&&view.flash.level<90&&view.flash.glare.some(v=>v>0),'flash of the Surface '+view.flash.level);snapshot('flashSurface');
   {const lf=panelFrame(sun),around=[];for(let i=0;i<72;i++){const v=T*i/72,F=sun.map((q,c)=>q*sin(fan.lean)+cos(fan.lean)*(cos(v)*lf[0][c]+sin(v)*lf[1][c]));around.push(flashes(F,lf).level)}
    // All light that is not caught again leaves into the ring of directions: power over that of Earth lit by half.
@@ -276,7 +282,7 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  [mask,mode,coreSide]=save;update()}
 // Degrees: 3 °C (2.5 to 4) for each 3.93 W/m2.
 {const read=()=>totalDetails(4),has=(...a)=>a.forEach(x=>assert(read().includes(x),x+' in '+read()));has('Net: +6.45 PW, +12.63 W/m²','Heating: +6.55 PW, +12.82 W/m²','0.08% of its sunlight','≈ +9.6 °C, likely +8.0 to +12.9','Rough estimate','counts as 71%');
- assert(totalDetails(0).startsWith('All effects on band A\\nHeating: +')&&totalDetails(0).includes('counts as 90%')&&$('matrix').innerHTML.includes('data-tip="'+totalDetails(0)),'band details '+totalDetails(0));
+ assert(totalDetails(0).startsWith('All effects on belt A\\nHeating: +')&&totalDetails(0).includes('counts as 90%')&&$('matrix').innerHTML.includes('data-tip="'+totalDetails(0)),'band details '+totalDetails(0));
  assert(abs(influenceTotal(0,1)[4]-influenceTotal(0,0)[4]*1e15/earthArea*3/3.93)<1e-9,'degrees of Earth');
  const save=[mask,coreSide];mask=1;coreSide=1;update();has('+2.92 W/m²','≈ +2.2 °C, likely +1.9 to +3.0');assert(!read().includes('Rough'),'BELT');[mask,coreSide]=save;update()}
 // The Sun behind Earth and next to it.
@@ -340,7 +346,7 @@ assert(buttons('sizeLabels').map(b=>b.textContent).join(',')==='1,3,10,30,100,22
 for(const m of [1,3,7,15]){mask=m;update();const some=totals.filter(p=>p>0),hi=sweepY(max(...some),184),lo=sweepY(min(...some),184);assert(hi>32&&lo<161&&(lo-hi)/129>.85,'fit '+m+' '+[lo,hi]);assert(powerTicks(powerMin,powerMax).length>=3,'ticks '+m)}
 mask=1;update();
 for(let b of buttons('sizeLabels')){
- {const d=+b.textContent,own=layouts[d].orbits.filter(([h])=>bandAt(h)===0);assert(b.tip.includes('Band A holds '+fmt(own.reduce((a,o)=>a+o[1],0))+' panels')&&b.tip.includes(' on '+own.length+' orbit'),'preset tip '+d)}
+ {const d=+b.textContent,own=layouts[d].orbits.filter(([h])=>bandAt(h)===0);assert(b.tip.includes('Belt A holds '+fmt(own.reduce((a,o)=>a+o[1],0))+' panels')&&b.tip.includes(' on '+own.length+' orbit'),'preset tip '+d)}
  b.click();assert(coreSide===+b.textContent,'preset');
  console.log('Preset',coreSide,$('counts').textContent)
 }
@@ -539,11 +545,11 @@ assert(!withShadow.equals(withoutShadow),'shadow rendering');
 
 const prev=mask;mode=0;mask=0;update();verifyPower();assert(powerReadings(83).share==='—','no bands');
 assert($('influence').hidden&&!$('matrix').innerHTML,'empty shading');
-mask=2;update();assert(!$('influenceTabs').hidden&&/Earth acts on band B\\nHeating: \+[^"]*\\nShading: −/.test($('matrix').innerHTML),'single band');
+mask=2;update();assert(!$('influenceTabs').hidden&&/Earth acts on belt B\\nHeating: \+[^"]*\\nShading: −/.test($('matrix').innerHTML),'single band');
 
 mask=prev;update();
 buttons('models')[0].click();verifyPower();sharp();assert(mode===0&&sum(means)>0,'film');
-assert(!$('influence').hidden&&/Band B acts on band A\\nHeating: [^"]*\\nShading: /.test($('matrix').innerHTML),'film matrix');
+assert(!$('influence').hidden&&/Belt B acts on belt A\\nHeating: [^"]*\\nShading: /.test($('matrix').innerHTML),'film matrix');
 assert(totalDetails(4).includes('\\nShading: '+signed(-means[4],2)+' PW, '+pw(means[4]*100/(ref*meanFlux))+'% of its sunlight\\nNet: '),'film loss '+totalDetails(4));
 mask=1;buttons('models')[1].click();chooseSide(200);
 assert(mode===1&&mask===1&&panelSide===200,'restored');
