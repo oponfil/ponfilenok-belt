@@ -5,13 +5,13 @@
 // satellite pitch in km, or ./annual 400 48 0 180 200 for a 200 km square grid.
 // Valid pitch is 1, 2, 4 or 8 times side. Default side is 300 km.
 // Binary output: 180 equally spaced mean anomalies from 0, each containing
-// 16 configurations (mask A=1, B=2, C=4, D=8). Each has 29 native float32:
-// solar PW for A,B,C,D; PW diverted from Earth; 4x4 marginal shading PW
-// (row removed, column restored); PW that A,B,C,D would gain without Earth's shadow; PW that they would gain
+// 16 configurations (mask B=1, A=2, C=4, D=8, where A is the lower belt and B is BELT). Each has 29 native float32:
+// solar PW for B,A,C,D; PW diverted from Earth; 4x4 marginal shading PW
+// (row removed, column restored); PW that B,A,C,D would gain without Earth's shadow; PW that they would gain
 // without shading themselves. Multiply solar PW by .30 for electric.
 // Sunlight is 1361 W/m2, its value at the mean distance from the Sun. The page
 // multiplies each date by the inverse square of the distance.
-// Geometric order B-A-C-D used internally. Earth's opaque disk blocks
+// Geometric order A-B-C-D used internally. Earth's opaque disk blocks
 // the far side. Increasing radius is closer on the near side, and farther
 // behind on the far side. Count the first band, then the next distinct one.
 // Surface: integrate projected radial intervals for each azimuth, splitting
@@ -61,7 +61,7 @@ void save(double unit){
 }
 void calc(int nd,int na,int nk){
 double sum=0,sh=0,ls=1e10,hs=0,alone[4]={},full[4]={},blocked[4]={},ter[4]={},tot=0,mat[4][4]={};
-double lim[]={beta(400),beta(1442),beta(2430),beta(3272),M_PI/2};
+double lim[]={beta(800),beta(1442),beta(2434),beta(3272),M_PI/2};
 vector<Ring> bands[4];
 for(int c=0;c<4;c++){
 int N=c==3?nk:nk/6;
@@ -146,11 +146,11 @@ void swarm(int nd,int rays,int pitch,int begin,int end,int side){
   double M=2*M_PI*j/nd,l=M+282.9*D,Ls=l+.0334*sin(M),e=23.4393*D;
   double dec=asin(sin(e)*sin(Ls)),az=atan2(cos(e)*sin(Ls),cos(Ls))-l;
   double ca=cos(az),sa=sin(az),cd=cos(dec),sd=sin(dec);
-  for(int h=400;h<top-R;h+=2*side){
+  for(int h=800;h<top-R;h+=2*side){
    double q=beta(h),a=R+h;
    double du=2*asin(pitch/(2*a)); // centre-to-centre chord, one residual interval per ring
-   int N=floor(2*M_PI/du),b=h<1442?0:h<2430?1:h<3272?2:3;
-   double phi=sqrt(398600.4418/(a*a*a))*(365.2422*86400*j/nd)+((h-400)/(2*side))*2.399963229728653;
+   int N=floor(2*M_PI/du),b=h<1442?0:h<2434?1:h<3272?2:3;
+   double phi=sqrt(398600.4418/(a*a*a))*(365.2422*86400*j/nd)+((h-800)/(2*side))*2.399963229728653;
    for(int i=0;i<N;i++){
     double u=phi+du*i,x=a*sin(q)*sin(u),y=a*cos(u),z=a*cos(q)*sin(u);
     base.push_back({-sa*x+ca*y,-sd*(ca*x+sa*y)+cd*z,cd*(ca*x+sa*y)+sd*z,b});

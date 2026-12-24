@@ -1,4 +1,4 @@
-"""Sun-facing collectors in Ponfilenok Belt A. Python 3, standard library.
+"""Sun-facing collectors in BELT (belt B, called A in earlier versions). Python 3, standard library.
 Run python3 core_A.py > ../data/core_A.csv to export the CSV. Pass side-equivalent lengths in km
 as arguments for a custom sweep, e.g. python3 core_A.py 5 80 300.
 Each CSV row describes a complete, separate constellation of equal-area
@@ -24,6 +24,8 @@ mid-phase. All other pairs are checked using the circumscribed diameter.
 """
 import sys, math, csv
 from math import pi, sqrt, sin, cos, asin, acos, tan, radians, hypot
+# The orbits are packed below HI. BELT itself ends at 2434 km, where the projected orbits stop growing for rays from the
+# edge of the Sun, but no further orbit fits there.
 R, LO, HI = 6378.137, 1442., 2430.
 TOP = (1.5*sqrt(398600.4418)*1.08262668e-3*R**2*365.2422*86400/(2*pi))**(2/7)
 DELTA, ALPHA = radians(23.72), radians(.272)

@@ -16,7 +16,7 @@ Promise.all(densities.map(layoutOf)).then(layouts=>densities.forEach((density,i)
  const hash=createHash('sha256');for(const part of [fs.readFileSync(layout),...same])hash.update(part).update('\0');const key=hash.digest('hex');
  if(!fresh&&passed[density]?.key===key){console.log(passed[density].result+' (unchanged since '+passed[density].date+')');return}
  if(!fs.existsSync(check))execFileSync(compiler,[...options,source,'-o',check]);
- const text=String(execFileSync(check,[layout,'orbits','A',years])),gaps=Array.from(text.matchAll(/^  [0-9.]+ and [0-9.]+   (-?[0-9.]+)/gm),m=>+m[1]),shaded=/pairs that shade each other: (\d+)/.exec(text);
+ const text=String(execFileSync(check,[layout,'orbits','B',years])),gaps=Array.from(text.matchAll(/^  [0-9.]+ and [0-9.]+   (-?[0-9.]+)/gm),m=>+m[1]),shaded=/pairs that shade each other: (\d+)/.exec(text);
  if(gaps.length!==3||!shaded||+shaded[1]||!(Math.min(...gaps)>1.0065)||!/not enough on 0\.0% of the days/.test(text))throw Error('motion at '+density+' g/m2\n'+text);
  const result=density+' g/m2: smallest gap '+Math.min(...gaps).toFixed(4)+' km, no shading';console.log(result);
  passed[density]={key,result,date:new Date().toISOString().slice(0,10)};fs.mkdirSync(path.dirname(store),{recursive:true});fs.writeFileSync(store,JSON.stringify(passed,null,1))

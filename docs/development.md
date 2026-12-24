@@ -4,11 +4,24 @@ How the project is built and what to watch when changing it. The physics is desc
 
 The interface speaks of belts. The code, the tables and these technical notes call them bands.
 
+## Letters and numbers of the belts
+
+The letters go by altitude, from the bottom up: A is the lower belt, B is BELT, C the upper and D the outer one. The code and the tables count the belts in another order, because BELT was once called A:
+
+| Belt | Letter | Number | Bit in a selection |
+|---|---|---|---|
+| BELT | B | 0 | 1 |
+| Lower | A | 1 | 2 |
+| Upper | C | 2 | 4 |
+| Outer | D | 3 | 8 |
+
+The numbers, the bits and the file names have not changed with the letters, because other scripts read these files. So `core_A.py` and `core_A.csv` are about BELT, by its old letter. In `simulator.src`, `codes` gives the letter of a number, and `order` lists the numbers in the order of the letters.
+
 ## From model to page
 
 ```
 model/core_A.py  ->  data/core_A.csv   (BELT, 1-141 km)
-model/large.cpp  ->  data/large.bin    (BELT, 142-3,875 km)
+model/large.cpp  ->  data/large.bin    (BELT, 142-3,035 km)
 both tables      ->  model/bands.cpp  ->  data/bands.bin   (all bands: layout and shading)
 data/bands.bin   ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
 data/bands.bin   ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
@@ -56,19 +69,19 @@ The `check` of `bands` compares the model with individual squares on date 83 of 
 
 ```bash
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
-for d in 1 2 3 5 10 20 30 50 70 100 141 142 200 239 331 430 547 800 1327 2000 3000 3875; do
+for d in 1 2 3 5 10 20 30 50 70 100 141 142 200 239 331 379 430 800 1327 2000 3000 3035; do
   node ../tests/pressure_layout.js 300 30 $d > layout.txt && ./pressure_check layout.txt row
 done > ../data/fan.csv
 ```
 
 Its sums for 1 km are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`. The orbits depend on them slightly, so the values follow from repeated runs. They now agree within 0.4 percentage points.
 
-The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits A 3`, which takes about a minute. All bands for three years take several minutes. `light` takes about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
+The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `light` takes about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
-./pressure_check layout.txt orbits A 3
+./pressure_check layout.txt orbits B 3
 ./pressure_check layout.txt light
 ./bands ../data/core_A.csv ../data/large.bin layout 1 layout.txt
 ```
@@ -80,15 +93,15 @@ All binary tables are little-endian, without headers.
 | File | Content |
 |---|---|
 | `core_A.csv` | One row per size and panel shape. The build uses the squares from 1 to 141 km |
-| `large.bin` | For each side from 142 to 3,875 km: int32 panel count, then 180 pairs of float32 in km²: panel area in Earth's shadow, sunlight area taken from Earth |
-| `bands.bin` | For each side from 1 to 3,875 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
-| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches A, B, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
+| `large.bin` | For each side from 142 to 3,035 km: int32 panel count, then 180 pairs of float32 in km²: panel area in Earth's shadow, sunlight area taken from Earth |
+| `bands.bin` | For each side from 1 to 3,035 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
+| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches B, A, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
 | `sparse.bin` | 4 bands × 3 shares of the orbits (0, 0.5, 1) × 4 float32 shares of heat, described in `sparse.cpp` |
-| `fan.csv` | For the default panels and some sides: side in km, area of the panels in A, B, C and D in km², then 16 shares of the deflected light of A that meets A, B, C and D, the same for B, C and D |
+| `fan.csv` | For the default panels and some sides: side in km, area of the panels in B, A, C and D in km², then 16 shares of the deflected light of B that meets B, A, C and D, the same for A, C and D |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
-| `surface_heat.bin` | 4 float32 areas of A, B, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
+| `surface_heat.bin` | 4 float32 areas of B, A, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
-The 39 shares per date are 24 received shares (A 4, B 4, C 8, D 8, for the band selections listed in `KEEP`) and 15 values of light diverted from Earth, multiplied by 4. In band selections A = 1, B = 2, C = 4, D = 8.
+The 39 shares per date are 24 received shares (B 4, A 4, C 8, D 8, for the band selections listed in `KEEP`) and 15 values of light diverted from Earth, multiplied by 4. In band selections B = 1, A = 2, C = 4, D = 8.
 
 The tables contain geometry only. The page multiplies them by the sunlight of each date (`flux`). The exceptions are the 52 annual shadow values in `bands.bin`, which already include it.
 
@@ -141,14 +154,15 @@ Some values are repeated, because each model file can be used on its own. Change
 
 | Value | Files |
 |---|---|
-| Band limits 400, 1,442, 2,430, 3,272 km | `simulator.src`, `annual.cpp`, `bands.cpp`, `heat.cpp`; those of A also in `core_A.py`, `build.py` and the tests |
+| Band limits 800, 1,442, 2,434, 3,272 km | `simulator.src`, `annual.cpp`, `bands.cpp`, `surface_heat.cpp`; without the lowest also `heat.cpp`, `sparse.cpp`, `pressure_check.cpp`; those of B also in `core_A.py`, `build.py` and the tests |
+| Lowest altitude of a panel edge, 800 km, the same as the lower limit of A | `large.cpp`, `bands.cpp`, `simulator.src` (`packing`: `FLOOR`, `lowest`), `build.py` and the tests |
 | BELT orbit at 2,429 km | `core_A.py`, `large.cpp`, `bands.cpp`, `simulator.src` (`packing`) |
-| Packing rules of BELT: 23.72°, 0.272°, 0.1% | `core_A.py`, `simulator.src` (`packing`) |
-| Gaps of B, C and D: 24% and 113% of the side | `bands.cpp`, `simulator.src` (`packing`) |
+| Packing rules of BELT: 23.72°, 0.272°, 0.1%, orbits below 2,430 km (`HI`) | `core_A.py`, `bands.cpp`, `simulator.src` (`packing`) |
+| Gaps of A, C and D: 24% and 113% of the side | `bands.cpp`, `simulator.src` (`packing`) |
 | Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`) |
 | Gap at which shading begins, 1.0065 sides | `pressure_check.cpp` (`NEED`), `tests/simulator.js`, `tests/motion.js` |
 | First size with one orbit, 142 km | `large.cpp`, `bands.cpp`, `build.py`, `simulator.src` (`beltMax`) |
-| Largest side, 3,875 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
+| Largest side, 3,035 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
 | Largest sunlit side, 430 km | `build.py`, `simulator.src` (`litMax`, preset, texts). `large.cpp` calculates it |
 | Solar constants, 1,361 W/m² | all model files and `simulator.src` |
 | Default efficiency, 30% | `core_A.py`, `simulator.src` (`panelDefaults`, `efficiency`, the field, texts) |

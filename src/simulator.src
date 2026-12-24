@@ -162,9 +162,9 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="pair"><h2>Orbital belts</h2><small id="ltan" tabindex="0" data-tip="Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.">Sun-synchronous, 18:00 LTAN</small></div>
 <div id="models" class="tab"><button>Surface</button><button class="active">Satellites</button></div>
 <div id="packedBox">
-<div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3875"><small>km</small></div></div>
+<div class="pair"><label for="size">Square side</label><div class="flex"><input type="number" id="size" value="1" step="1" min="1" max="3035"><small>km</small></div></div>
 <div id="sizeLabels" role="group" aria-label="Panel side presets in kilometres"><button type="button">1</button><button type="button">3</button><button type="button">10</button><button type="button">30</button><button type="button">100</button><button type="button">228</button><button type="button">430</button></div>
-<canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km."></canvas>
+<canvas id="sweep" aria-label="Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,035 km."></canvas>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
 </section>
@@ -186,7 +186,9 @@ let lang='en';
 const tr=(en,ru)=>lang==='ru'?ru:en,dec=s=>lang==='ru'?s.replace('.',','):s;
 const plural=(n,one,few,many)=>{const a=n%100,b=n%10;return a>10&&a<15?many:b===1?one:b>1&&b<5?few:many};
 const orbitWord=n=>tr(n===1?'orbit':'orbits',plural(n,'орбита','орбиты','орбит')),panelWord=n=>tr('panels',plural(n,'панель','панели','панелей'));
-const names=['Belt of Eternal Light','Lower belt','Upper belt','Outer belt'],codes='ABCD',colors=['#f2f6fa','#ffc173','#35e07f','#d69afb'],limits=[[1442,2430],[400,1442],[2430,3272],[3272,TOP-R]];
+// Belts by their internal number, which the masks and tables use: BELT, lower, upper, outer. The letters go by altitude,
+// from the bottom up: A is the lower belt and B is BELT. "order" lists the numbers in the order of the letters.
+const names=['Belt of Eternal Light','Lower belt','Upper belt','Outer belt'],codes='BACD',order=[1,0,2,3],colors=['#f2f6fa','#ffc173','#35e07f','#d69afb'],limits=[[1442,2434],[800,1442],[2434,3272],[3272,TOP-R]];
 const fmt=x=>x.toLocaleString(tr('en-US','ru-RU'),{maximumFractionDigits:2,useGrouping:tr(true,'min2')}),pw=x=>dec(x.toFixed(2)),buttons=id=>Array.from($(id).children);
 const data=new Float32Array(Uint8Array.from(atob('TABLEDATA'),c=>c.charCodeAt(0)).buffer);
 let mask=1,mode=1,phase=83,fromSun=false,az=1.19,el=.32,zoom=1,means,series,year,drag=null; // series: 180 steps, year: 365 days
@@ -234,7 +236,7 @@ function tri(buf,c,A,B,C){
  }
 }
 // Satellites. bands.cpp describes the layout, the shading model and this file.
-const DATES=45,sizeMin=1,sizeMax=3875,litMax=430,keep=[[1,5,9,13],[2,6,10,14],[4,5,6,7,12,13,14,15],[8,9,10,11,12,13,14,15]],slots=keep.map((m,c)=>m.map((_,i)=>i+[0,4,8,16][c]));
+const DATES=45,sizeMin=1,sizeMax=3035,litMax=430,keep=[[1,5,9,13],[2,6,10,14],[4,5,6,7,12,13,14,15],[8,9,10,11,12,13,14,15]],slots=keep.map((m,c)=>m.map((_,i)=>i+[0,4,8,16][c]));
 // The large tables are embedded deflate-compressed (RFC 1951) and unpacked here,
 // so the file stays small and still needs no network or browser feature.
 function inflate(src,size){
@@ -304,7 +306,7 @@ const layouts=(()=>{
 // orbital plane shifts them sideways, and the shift z (eccentricity vector times the orbit radius) turns with
 // the season. Panels hold it down with the recoil of the light they send sideways. It leaves as a fan, see "fan". Most of
 // it passes between the panels, which are almost edge-on to it. The whole fan avoids Earth by 100 km.
-// A and B stay nested as seen from the Sun on every date, with the same free gap as in core_A.py.
+// The orbits of A and B stay nested as seen from the Sun on every date, with the same free gap as in core_A.py.
 // Orbits of C and D cross in this view and keep the altitude step of bands.cpp at every point.
 const beltMax=141,atSparse=new Float32Array(Uint8Array.from(atob('SPARSEDATA'),c=>c.charCodeAt(0)).buffer);
 const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabola through q = 0, 0.5 and 1
@@ -313,21 +315,21 @@ const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabo
 // towards the Sun, which is 90 to 97 degrees to sunlight. The light at the angle g is proportional to sin g. "lean" and
 // "flat" are the means of sin g and cos g.
 const fan=(()=>{const rho=.26656*D,most=asin(sin(rho)*sqrt(PI/rho)),s=sin(most);return {most,lean:2*s/3,flat:2*(1-cos(most)**3)/(3*s*s)}})();
-// Share of the deflected light of A, B, C and D that meets any panel, with all bands on and 1 km squares, from
+// Share of the deflected light of B, A, C and D (by internal number) that meets any panel, with all bands on and 1 km squares, from
 // pressure_check.cpp. It pushes these panels against their own steering, so it is not counted as useful.
 const fanLost=[.093,.094,.056,.026];
 // Part of the deflected light that the plan of the orbits leaves free. The same beam must also keep the altitude and the
 // plane of the orbit and correct errors. pressure_check.cpp flies all orbits with this one supply of light.
 const steering=.2;
 const packing=(()=>{
- const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=400,GAP=.001,DEL=23.72*D,ALPHA=.272*D,COSA=cos(ALPHA),SINA=sin(ALPHA),P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
- const b=h=>(R+h)*cos(asin(((R+h)/TOP)**3.5)+DEL),C=b(2430)/(R+2430),RHO=(R+LOW)*C*C; // as in core_A.py
+ const N=64,W=48,BEAMS=16,LOW=1442,HIGH=2429,FLOOR=800,GAP=.001,DEL=23.72*D,ALPHA=.272*D,COSA=cos(ALPHA),SINA=sin(ALPHA),P=1361/299792458,OM=T/(365.2422*86400),CLEAR=R+100,ORBITSTEP=Math.SQRT2+1.13;
+ const b=h=>(R+h)*cos(asin(((R+h)/TOP)**3.5)+DEL),C=b(2430)/(R+2430),RHO=(R+LOW)*C*C; // as in core_A.py, which packs BELT below 2430 km
  const days=Array.from({length:N},(_,j)=>({s:season(180*j/N),f:sunlightAt(180*j/N)}));
  // Directions in the plane of the sky, perpendicular to the Sun.
  const sky=days.map(({s})=>{const l=sqrt(s[0]*s[0]+s[1]*s[1]),x=[-s[1]/l,s[0]/l,0],y=[s[1]*x[2]-s[2]*x[1],s[2]*x[0]-s[0]*x[2],s[0]*x[1]-s[1]*x[0]];return Array.from({length:W},(_,i)=>x.map((v,c)=>cos(T*i/W)*v+sin(T*i/W)*y[c]))});
- // Altitudes of the calculation: B, A, then C and D. Between them everything is interpolated.
+ // Altitudes of the calculation: A, B, then C and D. Between them everything is interpolated.
  const row=(from,to,step)=>{const v=[];for(let h=from;h<to-1e-6;h+=step)v.push(h);return [...v,to]};
- const lower=row(FLOOR,LOW,16),middle=row(LOW,HIGH,8),upper=row(2430,TOP-R-.4,16); // at the very top the shift resonates with the season
+ const lower=row(FLOOR,LOW,16),middle=row(LOW,HIGH,8),upper=row(2434,TOP-R-.4,16); // at the very top the shift resonates with the season
  const circle=h=>{const a=R+h,si=(a/TOP)**3.5;return {h,a,si,co:sqrt(1-si*si)}};
  // Steady forces that change the orbit as much as the real ones, for one turn at orbit radius a, per unit
  // of light pressure. The first is the light pressure, the others are beams in 16 directions around the
@@ -439,7 +441,7 @@ const packing=(()=>{
  }
  // The same for the other bands, as in bands.cpp: 24% of the side between neighbours.
  function filled(d,a){const n=largest(n=>{const t=PI/n;return 2*a*sin(t)>=d*(cos(t)+sin(t)+.24)},3,floor(T*a/d)+1);return n<4?0:n}
- const lowest=d=>FLOOR+.54175*d-9.8e-6*d*d; // altitude whose squares stay 400 km above the surface, fitted to bands.cpp
+ const lowest=d=>FLOOR+.5458*d-6.9e-6*d*d; // altitude whose squares stay 800 km above the surface, fitted to bands.cpp
  // Ranges of altitude whose rings can share a band, with the most panels in all. "own" is the number of
  // panels on a ring, "room" the free distance between two rings and "need" the one that they must have.
  function ranges(n,own,room,need){
@@ -500,7 +502,7 @@ const packing=(()=>{
    }
    return rings.map(o=>({...o,n:fit(o)}))
   }
-  // Rings of B below the lowest one of A.
+  // Rings of A below the lowest one of B.
   function lowerBand(d,last){
    const list=inner[0],rings=[],ends=lowest(d);if(ends>=LOW)return rings;
    const pad=inside(d),rho=(R+FLOOR)*C*C,need=d*(.5+.5*tx+.25*ty*ty)+sqrt((rho+d*(.5+.5*tx+.25*ty*ty))**2+(d*(.5+.5*ty))**2)-rho+d*GAP,step=ORBITSTEP*d;
@@ -508,7 +510,7 @@ const packing=(()=>{
    for(let top=LOW-1e-6;;){const o=below(list,free,apart,last,top,FLOOR);if(!o||o===last)break;const n=filled(d,o.a*(1-o.e));if(!n)break;rings.push({...o,n});last=o;top=o.h}
    return rings
   }
-  // Rings of C and D above the highest one of A, from the bottom up.
+  // Rings of C and D above the highest one of B, from the bottom up.
   function upperBands(d,last){
    const step=ORBITSTEP*d,n=over.length,rings=[],start=last,climb=(from,to)=>{ // the lowest possible rings between two altitudes
     for(let h=from;;){
@@ -526,10 +528,10 @@ const packing=(()=>{
      rings.push({...o,n:count});last=o;h=o.h+step
     }
    };
-   // As in A: the ranges fix the altitudes to skip, and above any of them it may be better to go on without them.
+   // As in B: the ranges fix the altitudes to skip, and above any of them it may be better to go on without them.
    // More orbits win, so with a negligible light pressure the layout is that of bands.bin.
    const parts=ranges(n,j=>filled(d,over[j].a*(1-over[j].e)),(i,j)=>rises[i][j],step);
-   const begin=max(2430,(last?.h??0)+step),next=()=>max(begin,(last?.h??0)+step);climb(begin,TOP-R);
+   const begin=max(2434,(last?.h??0)+step),next=()=>max(begin,(last?.h??0)+step);climb(begin,TOP-R);
    let best=rings.splice(0);last=start;const kept=[];
    for(const [low,high] of parts.reverse()){
     rings.length=0;rings.push(...kept);last=kept[kept.length-1]??start;climb(max(next(),over[max(0,low-1)].h),over[min(n-1,high+1)].h);kept.splice(0,kept.length,...rings);
@@ -538,7 +540,7 @@ const packing=(()=>{
    return best
   }
   const top=inner[1][belt.length-1];
-  // Orbits of all bands for the side d. From 142 km A has one orbit with "single" panels.
+  // Orbits of all bands for the side d. From 142 km B has one orbit with "single" panels.
   return Object.assign((d,single)=>{
    const a=d>beltMax?[{...top,n:single}]:middleBand(d);
    return [...upperBands(d,a[0]).reverse(),...a,...lowerBand(d,a[a.length-1])].reverse()
@@ -562,7 +564,7 @@ function layOut(){
  const {density,deflected,absorptance}=panelNow,key=[density,deflected,absorptance].join();if(key===layoutKey)return;
  layoutKey=key;setOrbits(packing(density/1000,deflected/100,absorptance/100))
 }
-function bandAt(h){return h<1442?1:h<2430?0:h<3272?2:3}
+function bandAt(h){return h<1442?1:h<2434?0:h<3272?2:3}
 // The page opens with the design of the paper: BELT alone (mask 1) with 1 km squares.
 let coreSide=1,panelSide=coreSide,SQ,tracks=[];
 const coreShadows=new Float32Array(unpack('CORESHADOWS',SHADOWSSIZE).buffer);
@@ -570,7 +572,7 @@ const coreShadows=new Float32Array(unpack('CORESHADOWS',SHADOWSSIZE).buffer);
 const clearCore=()=>mode&&mask===1&&panelSide<=litMax;
 function shadowIndex(d,k){return ((d-litMax-1)*180+k)*2}
 // Light and heat between the bands and Earth when the bands m are on. For band c: "to" are the
-// shares of its heat that reach A, B, C, D and Earth. "earth" is the part of the view that Earth
+// shares of its heat that reach B, A, C, D and Earth. "earth" is the part of the view that Earth
 // takes, averaged over both sides, "lit" the same weighted by the sunlight on Earth. "front" is
 // "lit" for the side towards the Sun: seven numbers that describe its change over the year.
 const bits=m=>[0,1,2,3].filter(c=>m>>c&1);
@@ -960,7 +962,7 @@ function inset(W,H,F){
  g.restore();
  if(panel){
   // Temperature in sunlight on the selected date, one value per band, across the full width.
-  const list=temperatures.flatMap((t,c)=>t===null?[]:[[codes[c]+' '+signed(t,0).replace('+',''),colors[c]]]);list.push(['°C','#bbccdb']);
+  const list=order.flatMap(c=>temperatures[c]===null?[]:[[codes[c]+' '+signed(temperatures[c],0).replace('+',''),colors[c]]]);list.push(['°C','#bbccdb']);
   const gap=.62,wide=size=>{g.font='600 '+size+'px system-ui';return list.reduce((s,q)=>s+g.measureText(q[0]).width,0)+gap*size*(list.length-1)};
   const size=min(labelSize*1.05,labelSize*188/wide(labelSize));let x=105-wide(size)/2;g.textAlign='left';
   for(const [text,color] of list){g.fillStyle=color;g.fillText(text,x,219);x+=g.measureText(text).width+gap*size}
@@ -1854,7 +1856,7 @@ function sizeTotals(m,time=Infinity){
  return list
 }
 const sizes=layouts.slice(1).map((_,i)=>i+1);
-const sizeTicks=[1,3,10,30,100,1000,3875];
+const sizeTicks=[1,3,10,30,100,1000,3035];
 // The size axis is logarithmic in side + 5 km: from about 30 km it is close to a plain
 // log scale, below that it is compressed, so 1-10 km takes less room.
 const sizeShift=5,sizeSpan=Math.log((sizeMax+sizeShift)/(sizeMin+sizeShift));
@@ -1915,7 +1917,7 @@ function drawSweep(){
  ctx.beginPath();ctx.arc(a,b,4,0,T);ctx.fillStyle=accent;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#09131f';ctx.stroke()
 }
 let effect=0,unit=0,balance=null;
-// How each row changes the column: A, B, C, D, Earth. Shading is the sunlight that the row
+// How each row changes the column, both by internal number, then Earth. Shading is the sunlight that the row
 // blocks, heating the radiation of the row that the column absorbs. Everything else stays in place.
 // Net power counts only the part of the sunlight that would have become heat in the column.
 function influence(effect,unit){
@@ -1965,22 +1967,22 @@ function influenceTotal(effect,unit){
 function updateInfluence(){
  $('influence').hidden=!sum(means);
  if(!sum(means)){$('matrix').innerHTML='';return}
- const grid=influence(effect,unit),total=influenceTotal(effect,unit),largest=list=>max(1e-9,...list.map(abs)),peak=largest(grid.flat()),label=[...codes,tr('Earth','Земля')],digits=unit?1:2;
+ const grid=influence(effect,unit),total=influenceTotal(effect,unit),largest=list=>max(1e-9,...list.map(abs)),peak=largest(grid.flat()),label=[...codes,tr('Earth','Земля')],digits=unit?1:2,places=[...order,4];
  const heading=(i,scope)=>'<th scope="'+scope+'" style="color:'+(colors[i]||'#79b8f3')+'">'+label[i]+'</th>';
  const text=v=>abs(v)<1e-6?'0':abs(v)<.5*10**-digits?(v<0?'&gt;−':'&lt;')+dec(unit?'0.1':'0.01'):signed(v,digits);
  // Red warms, blue cools. The stronger the effect, the stronger the colour.
  const acts=tr('Each row acts on each column','Каждая строка действует на каждый столбец'),tip=text=>text?'data-tip="'+text+'"':'',grids=[0,1,2].map(e=>[0,1].map(u=>influence(e,u)));
  const cell=(v,name,top=peak)=>v===null?'<td '+name+' style="color:#475669">–</td>':
   '<td '+name+' style="background:rgba('+(abs(v)<1e-6?'120,140,165,.08':(v>0?'214,48,44,':'38,112,224,')+(.1+.68*(abs(v)/top)**.7).toFixed(3))+')">'+text(v)+'</td>';
- $('matrix').innerHTML='<thead><tr><th class="muted" data-hint="'+acts+'" aria-label="'+acts+'">→</th>'+label.map((_,i)=>heading(i,'col')).join('')+'</tr></thead><tbody>'+
-  grid.map((row,i)=>'<tr>'+heading(i,'row')+row.map((v,j)=>cell(v,tip(cellDetails(i,j,grids)))).join('')+'</tr>').join('')+
-  '</tbody><tfoot><tr><th scope="row">'+tr('Total','Всего')+'</th>'+total.map((v,j)=>cell(v,v===null?'':'tabindex="0" data-tip="'+totalDetails(j)+'"',largest(total))).join('')+'</tr></tfoot>';
+ $('matrix').innerHTML='<thead><tr><th class="muted" data-hint="'+acts+'" aria-label="'+acts+'">→</th>'+places.map(i=>heading(i,'col')).join('')+'</tr></thead><tbody>'+
+  places.map(i=>'<tr>'+heading(i,'row')+places.map(j=>cell(grid[i][j],tip(cellDetails(i,j,grids)))).join('')+'</tr>').join('')+
+  '</tbody><tfoot><tr><th scope="row">'+tr('Total','Всего')+'</th>'+places.map(j=>cell(total[j],total[j]===null?'':'tabindex="0" data-tip="'+totalDetails(j)+'"',largest(total))).join('')+'</tr></tfoot>';
 }
 // What row i does to column j, as text for the tooltip of the cell.
 function cellDetails(i,j,grids){
  const earth=j===4,off=[...new Set([i,j])].filter(c=>c<4&&!(mask>>c&1)),read=(e,u)=>grids[e][u][i][j];
  if(i===4&&earth)return '';
- if(off.length>1)return tr('Belts ','Пояса ')+off.sort().map(c=>codes[c]).join(tr(' and ',' и '))+tr(' are off',' выключены');
+ if(off.length>1)return tr('Belts ','Пояса ')+off.map(c=>codes[c]).sort().join(tr(' and ',' и '))+tr(' are off',' выключены');
  if(off.length)return tr('Belt ','Пояс ')+codes[off[0]]+tr(' is off',' выключен');
  const shade=read(1,0);if(shade===null)return tr('No orbit fits this square side','При такой стороне квадрата нет места ни для одной орбиты');
  const part=-100*shade/(earth?ref*meanFlux:openMean(j)),also=(e,u=read(e,1))=>', '+(earth?signed(read(e,0)*1e15/earthArea,2)+tr(' W/m²',' Вт/м²'):signed(u,1)+' °C');
@@ -2049,9 +2051,9 @@ function bandOrbits(c,number=compact){
 }
 function describeSize(b){
  const d=+b.textContent,o=layouts[d],n=o.orbits.filter(([h])=>bandAt(h)===0).length;
- const about={1:tr('Baseline design, the recommended size. ','Основной вариант, рекомендуемый размер. '),228:tr('With the default panels, the largest size with an orbit in every belt. ','Наибольший размер, при котором обычные панели помещаются в каждый пояс. '),[litMax]:tr('Largest size that keeps belt A free of shade all year. Larger panels enter Earth’s shadow around June. ','Наибольший размер, при котором пояс A весь год без тени. Панели крупнее около июня заходят в тень Земли. ')};
+ const about={1:tr('Baseline design, the recommended size. ','Основной вариант, рекомендуемый размер. '),228:tr('With the default panels, the largest size with an orbit in every belt. ','Наибольший размер, при котором обычные панели помещаются в каждый пояс. '),[litMax]:tr('Largest size that keeps belt B free of shade all year. Larger panels enter Earth’s shadow around June. ','Наибольший размер, при котором пояс B весь год без тени. Панели крупнее около июня заходят в тень Земли. ')};
  const count=fmt(o.panels[0]),square=(d+' × '+d+tr(' km',' км')).replaceAll(' ','\u00a0');
- const tip=(about[d]||'')+tr('Belt A holds '+count+' panels of '+square+' on '+n+' '+orbitWord(n)+'.','В поясе A '+count+' '+panelWord(o.panels[0])+' '+square+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
+ const tip=(about[d]||'')+tr('Belt B holds '+count+' panels of '+square+' on '+n+' '+orbitWord(n)+'.','В поясе B '+count+' '+panelWord(o.panels[0])+' '+square+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
  b.setAttribute('data-tip',tip);b.setAttribute('aria-label',d+tr(' km. ',' км. ')+tip);
 }
 function update(){
@@ -2071,14 +2073,14 @@ function update(){
  solarPeak=max(...year.map(received));
  updateHeat();updateInfluence();
  const empty=i=>mode&&!layouts[coreSide].panels[i];
- buttons('bands').forEach((b,i)=>{let on=!!(mask&(1<<i));b.setAttribute('aria-pressed',on);b.querySelector('output').textContent=!on?tr('Off','Выкл.'):empty(i)?tr('No orbit fits','Нет места'):pw(means[i]+means[25+i])+tr(' PW',' ПВт');
+ buttons('bands').forEach((b,at)=>{const i=order[at];let on=!!(mask&(1<<i));b.setAttribute('aria-pressed',on);b.querySelector('output').textContent=!on?tr('Off','Выкл.'):empty(i)?tr('No orbit fits','Нет места'):pw(means[i]+means[25+i])+tr(' PW',' ПВт');
   const orbits=mode?bandOrbits(i):[],o=b.querySelector('.orbits');o.innerHTML=orbits.map(x=>'<span>'+x+'</span>').join(' · ');o.setAttribute('data-hint',mode?bandOrbits(i,fmt).join(' · ')+(orbits.length>3?tr(' on average',' в среднем'):''):'');o.hidden=!orbits.length;
   b.querySelector('small').hidden=!!mode});
- buttons('bands').forEach((b,i)=>{const o=b.querySelector('small');o.textContent=fmt(limits[i][0])+'–'+fmt(Math.round(limits[i][1]))+tr(' km',' км')});
+ buttons('bands').forEach((b,at)=>{const i=order[at],o=b.querySelector('small');o.textContent=fmt(limits[i][0])+'–'+fmt(Math.round(limits[i][1]))+tr(' km',' км')});
   buttons('models').forEach((b,i)=>b.classList.toggle('active',i===Number(mode!==0)));
  curve();draw()
 }
-for(let i=0;i<4;i++){
+for(const i of order){
  let b=document.createElement('button');b.className='toggle';b.style.setProperty('--band',colors[i]);
  b.innerHTML='<span class="badge" style="color:'+colors[i]+'">'+codes[i]+'</span><div class="name"><span style="color:'+colors[i]+'">'+names[i]+'</span><small></small></div><output></output><span class="switch"></span><span class="orbits"></span>';
  b.onclick=()=>{mask^=1<<i;update()};$('bands').appendChild(b)
@@ -2230,7 +2232,7 @@ const russian={
  'Magnifier':'Лупа','Magnifier (M). Move over the belt to see individual satellites.':'Лупа (M). Наведите на пояс, чтобы увидеть отдельные спутники.','Magnification':'Увеличение','Auto':'Авто','Match the magnification to the panel size':'Подобрать увеличение под размер панели',
  'Orbital belts':'Пояса','Sun-synchronous, 18:00 LTAN':'Солнечно-синхронные, 18:00 LTAN','Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.':'Каждая орбита пересекает экватор с юга на север в 18:00 по местному среднему солнечному времени (LTAN, местное время восходящего узла). Весь год она идёт вдоль границы дня и ночи.',
  'Surface':'Поверхность','Satellites':'Спутники','Square side':'Сторона квадрата','Panel side presets in kilometres':'Готовые размеры панели в километрах',
- 'Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,875 km.':'Средняя за год мощность света в ПВт в зависимости от стороны квадрата в км. Обе шкалы логарифмические. Тяните, чтобы выбрать от 1 до 3875 км.',
+ 'Annual mean solar power in PW by square side in km. Both axes use logarithmic scales. Drag to select 1 to 3,035 km.':'Средняя за год мощность света в ПВт в зависимости от стороны квадрата в км. Обе шкалы логарифмические. Тяните, чтобы выбрать от 1 до 3035 км.',
  'Belt of Eternal Light':'Пояс вечного света','Lower belt':'Нижний пояс','Upper belt':'Верхний пояс','Outer belt':'Внешний пояс',
  'Mutual influence':'Взаимное влияние','Annual mean':'В среднем за год','Kind of influence':'Вид влияния','Net':'Итог','Heating minus the blocked sunlight that would have been absorbed':'Нагрев минус закрытый солнечный свет, который был бы поглощён','Sunlight blocked by the row':'Солнечный свет, который закрывает строка','Heating':'Нагрев','Radiation of the row that the column absorbs':'Излучение строки, которое поглощает столбец','Unit':'Единица','Influence of the orbital belts and Earth on each other':'Влияние поясов и Земли друг на друга'
 };

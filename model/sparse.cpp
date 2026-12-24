@@ -7,7 +7,7 @@
 // each other less. The program follows heat rays as heat.cpp does, for each band alone with 1 x 1 km squares.
 // Every other orbit of the band is there with the probability q. The panel's own orbit always is.
 //
-// Output, little-endian float32: for each band A, B, C, D, for q = 0, 0.5 and 1, four numbers as in heat.cpp:
+// Output, little-endian float32: for each band B, A, C, D, for q = 0, 0.5 and 1, four numbers as in heat.cpp:
 // shares that reach the band itself and Earth, the last one weighted by the solar zenith angle, and that for
 // the face towards the Sun.
 #include <atomic>
@@ -61,7 +61,7 @@ int main(int argc,char**argv){
  if(argc<2)return 1;
  ifstream file(argv[1],ios::binary);vector<char> bytes((istreambuf_iterator<char>(file)),{});
  vector<Ring> bands[4];double panels[4]={};int32_t n;memcpy(&n,&bytes.at(0),4);
- for(int i=0;i<n;i++){double h;int32_t m;memcpy(&h,&bytes.at(4+12*i),8);memcpy(&m,&bytes.at(12+12*i),4);const double s=pow((R+h)/TOP,3.5);const int b=h<1442?1:h<2430?0:h<3272?2:3;bands[b].push_back({R+h,s,sqrt(1-s*s),m,b});panels[b]+=m;}
+ for(int i=0;i<n;i++){double h;int32_t m;memcpy(&h,&bytes.at(4+12*i),8);memcpy(&m,&bytes.at(12+12*i),4);const double s=pow((R+h)/TOP,3.5);const int b=h<1442?1:h<2434?0:h<3272?2:3;bands[b].push_back({R+h,s,sqrt(1-s*s),m,b});panels[b]+=m;}
  static double heat[4][3][4]={};atomic<int> next{0};vector<thread> pool;const double keep[3]={0,.5,1};mutex lock;
  for(unsigned w=0;w<max(1u,thread::hardware_concurrency());w++)pool.emplace_back([&]{
   double sum[4][3][4]={};
@@ -82,6 +82,6 @@ int main(int argc,char**argv){
   lock_guard<mutex> guard(lock);for(int i=0;i<48;i++)heat[0][0][i]+=sum[0][0][i];
  });
  for(auto&t:pool)t.join();
- if(argc>2&&string(argv[2])=="print"){for(int b=0;b<4;b++)for(int i=0;i<3;i++){printf("%c, q %.1f:","ABCD"[b],keep[i]);for(double v:heat[b][i])printf(" %.4f",v);puts("");}return 0;}
+ if(argc>2&&string(argv[2])=="print"){for(int b=0;b<4;b++)for(int i=0;i<3;i++){printf("%c, q %.1f:","BACD"[b],keep[i]);for(double v:heat[b][i])printf(" %.4f",v);puts("");}return 0;}
  for(auto&b:heat)for(auto&q:b)for(double v:q){const float w=v;fwrite(&w,4,1,stdout);}
 }

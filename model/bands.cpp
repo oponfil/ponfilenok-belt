@@ -4,20 +4,21 @@
 // Add after the two files:
 //        print 200        (one size as text)
 //        check 200 40     (test one date with real squares)
-//        range 2001 3875  (only these sizes, same format)
+//        range 2001 3035  (only these sizes, same format)
 //        layout 1 layout.txt  (annual light with the orbits of ../tests/pressure_layout.js)
 //
 // Layout. BELT keeps the unshaded packing of core_A.py up to 141 km and the single
 // exact orbit of large.cpp from 142 km. The other bands use the same panels with the
-// tightest gaps that occur in BELT for any side from 1 to 3875 km: at least 24% of the side
+// tightest gaps that occur in BELT for any side from 1 to 3035 km: at least 24% of the side
 // between neighbours on one orbit and 113% between neighbouring orbits.
 //   Orbit step: sqrt(2)+1.13 sides, both ways from the outermost and innermost BELT
 //   orbits. Any two squares then stay apart for all rolls and relative phases.
 //   Count: the largest n with 2a sin(t) >= side*(cos(t)+sin(t)+.24), t = pi/n.
-//   B continues the nested stack of BELT, so its orbits also keep the projected
+//   Letters go by altitude: A is the lower belt, B is BELT. The files number them 0 = B, 1 = A, 2 = C, 3 = D.
+//   A continues the nested stack of BELT, so its orbits also keep the projected
 //   clearance of core_A.py. A and B never shade themselves or each other.
-//   No panel edge comes closer than 400 km to the surface. Orbits that would break
-//   this are left out, so B is empty for large squares.
+//   No panel edge comes closer than 800 km to the surface, because of the drag of the air. Orbits that would break
+//   this are left out, so A is empty for large squares.
 //   C and D cannot avoid shading, because their projected orbits cross.
 //
 // Light. Orbits have different periods, so relative phases are uniform over time.
@@ -44,12 +45,12 @@
 #include <vector>
 using namespace std;
 constexpr double R=6378.137,TOP=12352.49483676733,PI=M_PI,T=2*M_PI,D=M_PI/180;
-constexpr double DELTA=23.72*D,ALPHA=.272*D,GAP=.001,ALONG=.24,ACROSS=1.13;
+constexpr double DELTA=23.72*D,ALPHA=.272*D,GAP=.001,ALONG=.24,ACROSS=1.13,FLOOR=800;
 constexpr int DATES=45,SAMPLES=24000;
 double q(double h){return asin(pow((R+h)/TOP,3.5));}
 double b(double h){return (R+h)*cos(q(h)+DELTA);}  // smallest apparent radius in the year
 struct Ring{double h,a,s,c;int n,band;};
-Ring ring(double h,int n){double s=pow((R+h)/TOP,3.5);return {h,R+h,s,sqrt(1-s*s),n,h<1442?1:h<2430?0:h<3272?2:3};}
+Ring ring(double h,int n){double s=pow((R+h)/TOP,3.5);return {h,R+h,s,sqrt(1-s*s),n,h<1442?1:h<2434?0:h<3272?2:3};}
 int fill(double d,double a){
  int n=int(T*a/d);
  for(;n>=4;--n){double t=PI/n;if(2*a*sin(t)>=d*(cos(t)+sin(t)+ALONG))return n;}
@@ -79,16 +80,17 @@ double lowest(double h,double d){
 vector<Ring> layout(int d,const vector<pair<double,int>>&core){
  vector<Ring> v;for(auto [h,n]:core)v.push_back(ring(h,n));
  const double step=(sqrt(2.)+ACROSS)*d;
- const double C=b(2430)/(R+2430),rho=(R+400)*C*C,tx=ALPHA/C,ty=tx+ALPHA;
+ // As in core_A.py, which packs BELT below 2430 km. The limit of BELT, 2434 km, leaves no room for another orbit.
+ const double C=b(2430)/(R+2430),rho=(R+FLOOR)*C*C,tx=ALPHA/C,ty=tx+ALPHA;
  const double inner=d*(.5+.5*tx+.25*ty*ty),outer=hypot(rho+inner,d*(.5+.5*ty))-rho;
  for(double h=v[0].h;;){
   double goal=b(h)-inner-outer-d*GAP,next=h-step;
   if(b(next)>goal){double lo=0,hi=next;for(int i=0;i<60;i++){double m=(lo+hi)/2;(b(m)<goal?lo:hi)=m;}next=lo;}
-  // The first orbit of B also stays below the lower edge of BELT.
-  h=min(next,1442-1e-6);if(h<400||(h<400+.75*d&&lowest(h,d)<400))break;
+  // The first orbit of A also stays below the lower edge of BELT.
+  h=min(next,1442-1e-6);if(h<FLOOR||(h<FLOOR+.75*d&&lowest(h,d)<FLOOR))break;
   v.insert(v.begin(),ring(h,fill(d,R+h)));
  }
- for(double h=v.back().h+step;h<TOP-R;h+=step)v.push_back(ring(max(h,2430.),fill(d,R+h)));
+ for(double h=max(v.back().h+step,2434.);h<TOP-R;h+=step)v.push_back(ring(h,fill(d,R+h)));
  return v;
 }
 struct V3{double x,y,z;};
@@ -218,8 +220,8 @@ Result squares(const vector<Ring>&v,int d,double date,int trials,int rays){
  }
  return out;
 }
-// Largest side whose edges stay 400 km above the surface on the BELT orbit, see large.cpp.
-constexpr int TOPSIDE=3875,SINGLE=142;
+// Largest side whose edges stay 800 km above the surface on the BELT orbit, see large.cpp.
+constexpr int TOPSIDE=3035,SINGLE=142;
 map<int,vector<pair<double,int>>> readCore(const char*name,const char*single){
  map<int,vector<pair<double,int>>> core;ifstream in(name);string line;getline(in,line);
  while(getline(in,line)){
@@ -244,7 +246,7 @@ int main(int argc,char**argv){
   if(!in||v.empty())return 1;vector<Result> all(DATES);atomic<int> next{0};vector<thread> pool;
   for(int i=max(1,int(thread::hardware_concurrency())-2);i--;)pool.emplace_back([&]{for(int k;(k=next++)<DATES;)all[k]=expected(v,d,k*180./DATES,SAMPLES);});for(auto&t:pool)t.join();
   for(int m:{1,2,4,8,7,15}){printf("mask %2d",m);double earth=0;for(int k=0;k<DATES;k++)earth+=all[k].earth[m]*flux(k*180./DATES)/DATES;
-   for(int c=0;c<4;c++)if(m>>c&1){double got=0,own=0;for(int k=0;k<DATES;k++){const double w=flux(k*180./DATES)/DATES;got+=w*all[k].share[c][m];own+=w*all[k].self[c][m];}printf("  %c %.4f, itself +%.4f",'A'+c,got,own);}
+   for(int c=0;c<4;c++)if(m>>c&1){double got=0,own=0;for(int k=0;k<DATES;k++){const double w=flux(k*180./DATES)/DATES;got+=w*all[k].share[c][m];own+=w*all[k].self[c][m];}printf("  %c %.4f, itself +%.4f","BACD"[c],got,own);}
    printf("  Earth -%.3f%%\n",100*earth);}
   return 0;
  }
@@ -252,12 +254,12 @@ int main(int argc,char**argv){
   int d=atoi(argv[3]);auto v=layout(d,core[d]);double n[4]={},o[4]={};for(auto &g:v){n[g.band]+=g.n;o[g.band]++;}
   if(!strcmp(argv[2],"check")){
    double date=argc>4?atof(argv[4]):40;auto x=expected(v,d,date,200000),y=squares(v,d,date,argc>5?atoi(argv[5]):400,argc>6?atoi(argv[6]):250);
-   for(int c=0;c<4;c++)if(n[c])for(int m:{1<<c,15})printf("d=%d date=%g band %c mask %2d expected %.4f squares %.4f without Earth +%.4f +%.4f, itself +%.4f +%.4f\n",d,date,"ABCD"[c],m,x.share[c][m],y.share[c][m],x.night[c][m],y.night[c][m],x.self[c][m],y.self[c][m]);
-   printf("d=%d date=%g earth %.5f %.5f shadow B %.4f %.4f D %.4f %.4f\n",d,date,x.earth[15],y.earth[15],x.shadow[1],y.shadow[1],x.shadow[3],y.shadow[3]);return 0;
+   for(int c=0;c<4;c++)if(n[c])for(int m:{1<<c,15})printf("d=%d date=%g band %c mask %2d expected %.4f squares %.4f without Earth +%.4f +%.4f, itself +%.4f +%.4f\n",d,date,"BACD"[c],m,x.share[c][m],y.share[c][m],x.night[c][m],y.night[c][m],x.self[c][m],y.self[c][m]);
+   printf("d=%d date=%g earth %.5f %.5f shadow A %.4f %.4f D %.4f %.4f\n",d,date,x.earth[15],y.earth[15],x.shadow[1],y.shadow[1],x.shadow[3],y.shadow[3]);return 0;
   }
   Result mean={};for(int k=0;k<DATES;k++){auto r=expected(v,d,k*180./DATES,SAMPLES);for(size_t i=0;i<sizeof(Result)/8;i++)((double*)&mean)[i]+=((double*)&r)[i]/DATES;}
   printf("d=%d orbits %g %g %g %g panels %.0f %.0f %.0f %.0f\n",d,o[0],o[1],o[2],o[3],n[0],n[1],n[2],n[3]);
-  for(int m:{1,2,4,8,3,5,7,15}){double p=0,a=0;printf(" mask %2d",m);for(int c=0;c<4;c++)if(m>>c&1){double g=n[c]*d*d*1.361e-6*.3;a+=g;p+=g*mean.share[c][m];printf("  %c %.4f",'A'+c,mean.share[c][m]);}printf("  electric %.3f PW, use %.1f%%, Earth -%.2f%%\n",p,100*p/a,100*mean.earth[m]);}
+  for(int m:{1,2,4,8,3,5,7,15}){double p=0,a=0;printf(" mask %2d",m);for(int c=0;c<4;c++)if(m>>c&1){double g=n[c]*d*d*1.361e-6*.3;a+=g;p+=g*mean.share[c][m];printf("  %c %.4f","BACD"[c],mean.share[c][m]);}printf("  electric %.3f PW, use %.1f%%, Earth -%.2f%%\n",p,100*p/a,100*mean.earth[m]);}
   return 0;
  }
  // File: for each side 1..TOPSIDE: int32 orbit count; per orbit float64 altitude, int32 panels;

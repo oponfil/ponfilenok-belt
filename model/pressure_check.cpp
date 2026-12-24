@@ -40,7 +40,7 @@ constexpr double R=6378.137,TOP=12352.49483676733,T=2*M_PI,D=M_PI/180,MU=398600.
 constexpr double P=1361/299792458.,NODE=282.9*D+T/4;
 constexpr int DATES=64;
 constexpr double RHO=.26656*D;const double FAN=asin(sin(RHO)*sqrt(M_PI/RHO)),LEAN=2/3.*sin(FAN),FLAT=(1-pow(cos(FAN),3))/3/(sin(FAN)*sin(FAN)/2); // means of sin g and cos g
-constexpr double LOST[]={.093,.094,.056,.026}; // share of the light of A, B, C and D that meets panels and pushes them, as in the page
+constexpr double LOST[]={.093,.094,.056,.026}; // share of the light of B, A, C and D (0 to 3) that meets panels and pushes them, as in the page
 struct V{double x,y,z;};
 V operator+(V a,V b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 V operator-(V a,V b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
@@ -50,7 +50,7 @@ V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
 V unit(V a){return a*(1/sqrt(dot(a,a)));}
 struct Ring{double h;int panels;Z shift[DATES],speed[DATES];};
 vector<Ring> rings;double mass,deflected,absorptance,side;
-int bandOf(double h){return h<1442?1:h<2430?0:h<3272?2:3;}
+int bandOf(double h){return h<1442?1:h<2434?0:h<3272?2:3;}
 Z between(const Z*v,double M){double j=fmod(M/T,1.)*DATES;const int i=j;j-=i;return v[i]*(1-j)+v[(i+1)%DATES]*j;}
 // Direction of the Sun in the frame of the stars, M is the mean anomaly.
 V sunAt(double M){const double l=M+282.9*D+.0334*sin(M),e=23.4393*D;return {cos(l),cos(e)*sin(l),sin(e)*sin(l)};}
@@ -249,7 +249,7 @@ template<class F> void everywhere(int n,F job){atomic<int> next{0};vector<thread
 // Shading begins when two orbits are closer than NEED sides in the sky (as in core_A.py, without its 0.1% of play).
 constexpr double NEED=1.0065;
 void orbits(const string&bands,double years){
- vector<int> list;for(char b:string("BACD"))if(bands.find(b)!=string::npos)for(size_t i=0;i<rings.size();i++)if("ABCD"[bandOf(rings[i].h)]==b)list.push_back(i);
+ vector<int> list;for(char b:string("ABCD"))if(bands.find(b)!=string::npos)for(size_t i=0;i<rings.size();i++)if("BACD"[bandOf(rings[i].h)]==b)list.push_back(i);
  vector<Path> paths(list.size());vector<Z> start(list.size());everywhere(list.size(),[&](int q){start[q]=settle(rings[list[q]]);});
  // The plane reacts weakly, so many starts are almost equally good. Neighbours take similar ones: the median of nine orbits.
  everywhere(list.size(),[&](int q){
@@ -265,7 +265,7 @@ void orbits(const string&bands,double years){
    pairs.push_back(p);
   }
   sort(pairs.begin(),pairs.end(),[](const Pair&a,const Pair&b){return a.gap<b.gap;});
-  printf("band %c, %zu orbits, smallest %s between neighbours in km:\n","ABCD"[b],to-from,b<2?"gaps as seen from the whole Sun (from its centre)":"distances along the radius");
+  printf("band %c, %zu orbits, smallest %s between neighbours in km:\n","BACD"[b],to-from,b<2?"gaps as seen from the whole Sun (from its centre)":"distances along the radius");
   for(size_t i=0;i<min<size_t>(3,pairs.size());i++){const Pair&p=pairs[i];printf("  %.1f and %.1f   %.4f",rings[list[p.q]].h,rings[list[p.q+1]].h,p.gap);if(b<2)printf(" (%.4f)",p.middle);printf(" on day %d\n",p.day);}
   if(b<2)printf("  pairs that shade each other: %td\n",count_if(pairs.begin(),pairs.end(),[](const Pair&p){return p.gap<NEED*side;}));
   printf("  largest errors: altitude %.0f m, shift %.0f m, plane %.1f km. Light used for steering %.0f%% on average, not enough on %.1f%% of the days",1e3*all.height,1e3*all.off,all.plane,100*use/all.days,100.*all.lack/all.days);
@@ -309,7 +309,7 @@ void light(bool row){
   lock_guard<mutex> guard(lock);const double w=sunlight(M);for(int b=0;b<4;b++)met[band][b]+=w*got[b];all[band]+=w*sent;earth+=down;
  });
  if(row){printf("%g",side);for(double n:panels)printf(",%.0f",n*side*side);for(int b=0;b<4;b++)for(int c=0;c<4;c++)printf(",%.5f",all[b]?met[b][c]/all[b]:0);puts("");return;}
- for(int b=0;b<4;b++)if(all[b]){double sum=0;printf("light of band %c that meets",'A'+b);for(int c=0;c<4;c++){sum+=met[b][c];printf(" %c %.2f%%",'A'+c,100*met[b][c]/all[b]);}printf(", in all %.2f%%\n",100*sum/all[b]);}
+ for(int b=0;b<4;b++)if(all[b]){double sum=0;printf("light of band %c that meets","BACD"[b]);for(int c=0;c<4;c++){sum+=met[b][c];printf(" %c %.2f%%","BACD"[c],100*met[b][c]/all[b]);}printf(", in all %.2f%%\n",100*sum/all[b]);}
  printf("rays that meet Earth: %ld\n",earth);
 }
 int main(int argc,char**argv){

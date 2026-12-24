@@ -11,9 +11,9 @@
 // The sheet is thin and opaque. Every point of it receives sunlight on the side turned to
 // the Sun and radiates equally from both sides, evenly in all directions (Lambert's law).
 //
-// Output, little-endian float32: areas of A, B, C and D in km2 (one side), then for each band
-// selection 1..15 (A = 1, B = 2, C = 4, D = 8), for each band in it, 14 numbers:
-//   0-4   shares of the heat that reach A, B, C, D and Earth. Every point emits in
+// Output, little-endian float32: areas of B, A, C and D in km2 (one side), then for each band
+// selection 1..15 (B = 1, A = 2, C = 4, D = 8, where A is the lower belt and B is BELT), for each band in it, 14 numbers:
+//   0-4   shares of the heat that reach B, A, C, D and Earth. Every point emits in
 //         proportion to the sunlight that it receives over the year
 //   5     share of Earth in the view from both sides, averaged over the area
 //   6     the same, multiplied by the cosine of the solar zenith angle on Earth
@@ -37,7 +37,7 @@ V sunAt(double M){
  return {cos(dec)*cos(az),cos(dec)*sin(az),sin(dec)};
 }
 double fluxAt(double M){double E=M;for(int i=0;i<9;i++)E=M+.0167*sin(E);return pow(1-.0167*cos(E),-2);}
-const double edge[5]={400,1442,2430,3272,TOP-R};
+const double edge[5]={800,1442,2434,3272,TOP-R};
 double tilt(double h){return asin(min(1.,pow((R+h)/TOP,3.5)));}
 double side(V p){const double q=dot(p,p)/(TOP*TOP);return q*q*q*sqrt(q)*(p.x*p.x+p.z*p.z)-p.x*p.x;}
 // Distances along the ray x + v s to Earth and to the nearest sheet of each band.
@@ -52,7 +52,7 @@ Hit look(V x,V v){
   if((g<0)!=(q<0)){
    double a=s,b=n;for(int i=0;i<20;i++){const double c=(a+b)/2;((side(x+v*c)<0)==(g<0)?a:b)=c;}
    const V p=x+v*a;const double r=sqrt(dot(p,p))-R;
-   if(p.x*p.z>0&&r>=400){const int c=r<1442?1:r<2430?0:r<3272?2:3;if(a<h.near[c])h.near[c]=a;}
+   if(p.x*p.z>0&&r>=edge[0]){const int c=r<1442?1:r<2434?0:r<3272?2:3;if(a<h.near[c])h.near[c]=a;}
   }
   s=n;g=q;if(n==end)break;
  }
@@ -104,10 +104,10 @@ int main(int argc,char**argv){
  if(argc>2&&!strcmp(argv[1],"print")){
   static float film[180][16][29];FILE*f=fopen(argv[2],"rb");if(!f||fread(film,sizeof film,1,f)!=1)return 1;fclose(f);
   printf("area, million km2: %.1f %.1f %.1f %.1f\n",area[0]/1e6,area[1]/1e6,area[2]/1e6,area[3]/1e6);
-  puts("bands band  sunlight, PW: here, surface.bin | heat to A B C D Earth | Earth, daylight | front c0 to c6");
+  puts("bands band  sunlight, PW: here, surface.bin | heat to B A C D Earth | Earth, daylight | front c0 to c6");
   for(int m=1;m<16;m++)for(int b=0;b<4;b++)if(m>>b&1){
    double table=0;for(auto&day:film)table+=day[m][b]/180;
-   printf("%5d    %c  %.3f %.3f |",m,"ABCD"[b],light[m][b]*1.361e-6,table);for(int i=0;i<14;i++)printf(i==5||i==7?" | %.5f":" %.5f",out[m][b][i]);puts("");
+   printf("%5d    %c  %.3f %.3f |",m,"BACD"[b],light[m][b]*1.361e-6,table);for(int i=0;i<14;i++)printf(i==5||i==7?" | %.5f":" %.5f",out[m][b][i]);puts("");
   }
   return 0;
  }

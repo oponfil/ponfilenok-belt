@@ -107,7 +107,7 @@ assert(Buffer.from(full.z.buffer).equals(Buffer.from(lensView.z.buffer)),'exact 
 if(part('limits')){
 draw();
 // Limits for every size, scale bar and worst-case cost for the smallest panels.
-for(const d of [1,3,19,20,100,430,1000,2000,3875]){
+for(const d of [1,3,19,20,100,430,1000,2000,3035]){
  chooseSide(d);
  setMagnification(1e-9);drawLens();near(lensZoom(shot.r),4,1e-9,'minimum');
  setMagnification(1e9);drawLens();near(lensZoom(shot.r),1200,1e-9,'maximum');

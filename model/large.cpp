@@ -4,7 +4,7 @@
 //        ./large check     (count limits, reach towards Earth, convergence)
 //
 // Used for every size at which BELT has one orbit, from 142 km up to the largest
-// side whose edges stay 400 km above the surface, the lower limit of the belt.
+// side whose edges stay 800 km above the surface, the lower limit of the belts.
 // Count: the largest number of evenly spaced squares that never shade each other.
 // For 360 dates and 720 orbit phases the projected squares are separated along one
 // of their sides, also for rays from the edge of the solar disk, with a margin of
@@ -23,7 +23,7 @@
 #include <thread>
 #include <vector>
 using namespace std;
-constexpr double R=6378.137, A=R+2429, top=12352.49483676733,T=2*M_PI, D=M_PI/180,GAP=.001,FLOOR=400;
+constexpr double R=6378.137, A=R+2429, top=12352.49483676733,T=2*M_PI, D=M_PI/180,GAP=.001,FLOOR=800;
 constexpr int FIRST=142,DATES=180;
 const double s=pow(A/top,3.5),c=sqrt(1-s*s),eps=23.4393*D;
 template<class F> void parallel(int n,F f){

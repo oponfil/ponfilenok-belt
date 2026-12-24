@@ -16,15 +16,15 @@ for d,record in enumerate(struct.iter_unpack('<i360f',Path('../data/large.bin').
     # Up to 430 km the orbit is always sunlit. The page stores only larger sizes.
     if d>430: shadows.extend(struct.pack('<360f',*record[1:]))
     else: assert not any(record[1:])
-assert sorted(core)==list(range(1,3876))
+assert sorted(core)==list(range(1,3036))
 # Rebuild in model/ by running ./bands ../data/core_A.csv ../data/large.bin > ../data/bands.bin   The format is described in bands.cpp.
 bands=Path('../data/bands.bin').read_bytes()
 at=0
-for d in range(1,3876):
+for d in range(1,3036):
     n,=struct.unpack_from('<i',bands,at)
     orbits=list(struct.iter_unpack('<di',bands[at+4:at+4+12*n]))
-    assert [o for o in orbits if 1442<=o[0]<2430]==core[d], d
-    assert orbits[0][0]>=400 and orbits[-1][0]<5974.36
+    assert [o for o in orbits if 1442<=o[0]<2434]==core[d], d
+    assert orbits[0][0]>=800 and orbits[-1][0]<5974.36
     assert all(b[0]-a[0]>2.544*d for a,b in zip(orbits,orbits[1:])), d
     at+=4+12*n+16+192+45*78
 assert at==len(bands)
@@ -40,7 +40,7 @@ sparse=Path('../data/sparse.bin').read_bytes()
 assert len(sparse)==4*4*3*4
 # Deflected light that meets panels. The loop that writes it is in docs/development.md.
 fan=[[float(x) for x in l.split(',')] for l in Path('../data/fan.csv').read_text().split()]
-assert all(len(v)==21 for v in fan) and fan[0][0]==1 and fan[-1][0]==3875 and all(a[0]<b[0] for a,b in zip(fan,fan[1:])) and all(fan[0][1:5])
+assert all(len(v)==21 for v in fan) and fan[0][0]==1 and fan[-1][0]==3035 and all(a[0]<b[0] for a,b in zip(fan,fan[1:])) and all(fan[0][1:5])
 assert s.count('FANDATA')==1
 s=s.replace('FANDATA',str(fan).replace(' ','').replace('.0,',','))
 # The large tables are stored as raw deflate and unpacked by inflate() in the page.

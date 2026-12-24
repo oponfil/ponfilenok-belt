@@ -12,10 +12,10 @@
 // projected orbital tangent. Dates are uniform over the year. Orbits have different
 // periods, so every ray meets every other orbit at an independent random phase.
 //
-// Output, little-endian uint16, scaled by 65535. For each side from 1 to 3875 km, for each
-// band selection 1..15 without empty bands (A = 1, B = 2, C = 4, D = 8), for each band in
+// Output, little-endian uint16, scaled by 65535. For each side from 1 to 3035 km, for each
+// band selection 1..15 without empty bands (B = 1, A = 2, C = 4, D = 8, where A is the lower belt and B is BELT), for each band in
 // it, six numbers averaged over both faces:
-//   shares of the rays that reach A, B, C, D and Earth, and the share that reaches Earth
+//   shares of the rays that reach B, A, C, D and Earth, and the share that reaches Earth
 //   multiplied by the cosine of the solar zenith angle there (0 at night).
 // Then seven int16 with the same scale: the last share for the face towards the Sun only,
 // which turns light into electricity. It depends on the mean anomaly M of the date as
@@ -34,7 +34,7 @@
 #include <vector>
 using namespace std;
 constexpr double R=6378.137,TOP=12352.49483676733,T=2*M_PI,D=M_PI/180;
-constexpr int LAST=3875,SAMPLES=32768; // samples per band, two rays each and one towards Earth
+constexpr int LAST=3035,SAMPLES=32768; // samples per band, two rays each and one towards Earth
 struct V{double x,y,z;};
 V operator+(V a,V b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 V operator-(V a,V b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
@@ -120,15 +120,15 @@ int main(int argc,char**argv){
  vector<vector<Ring>> sizes(LAST+1);size_t at=0;
  for(int d=1;d<=LAST;d++){
   int32_t n;memcpy(&n,&bytes.at(at),4);at+=4;
-  for(int i=0;i<n;i++,at+=12){double h;int32_t m;memcpy(&h,&bytes.at(at),8);memcpy(&m,&bytes.at(at+8),4);const double s=pow((R+h)/TOP,3.5);sizes[d].push_back({R+h,s,sqrt(1-s*s),m,h<1442?1:h<2430?0:h<3272?2:3});}
+  for(int i=0;i<n;i++,at+=12){double h;int32_t m;memcpy(&h,&bytes.at(at),8);memcpy(&m,&bytes.at(at+8),4);const double s=pow((R+h)/TOP,3.5);sizes[d].push_back({R+h,s,sqrt(1-s*s),m,h<1442?1:h<2434?0:h<3272?2:3});}
   at+=16+192+45*78;
  }
  if(at!=bytes.size())return 1;
  if(argc>3&&string(argv[2])=="print"){
   const Result r=trace(atoi(argv[3]),sizes.at(atoi(argv[3])));
-  puts("bands band  to A      B      C      D      Earth  daylight  front: c0 to c6");
+  puts("bands band  to B      A      C      D      Earth  daylight  front: c0 to c6");
   for(int m=1;m<16;m++)for(int b=0;b<4;b++)if(m>>b&1&&r.v[m][b][4]>0){bool ok=true;for(int c=0;c<4;c++)ok&=!(m>>c&1)||r.has[c];if(!ok)continue;
-   printf("%5d    %c ",m,"ABCD"[b]);for(double v:r.v[m][b])printf(" %.4f",v);for(double v:r.front[m][b])printf(" %.5f",v);puts("");}
+   printf("%5d    %c ",m,"BACD"[b]);for(double v:r.v[m][b])printf(" %.4f",v);for(double v:r.front[m][b])printf(" %.5f",v);puts("");}
   return 0;
  }
  vector<Result> all(LAST+1);atomic<int> next{1};vector<thread> pool;

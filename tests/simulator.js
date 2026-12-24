@@ -92,14 +92,14 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
      if(to<5)seen[c][to]+=1/rays}}}
   for(let c=0;c<3;c++){const s=flat(d,7,c);for(let i=0;i<5;i++)assert(abs(s[i]-seen[c][i])<4.5*sqrt(max(s[i],.002)/rays),'heat rays '+[c,i,s[i],seen[c][i]])}}
  // Everything the panels take in leaves to Earth or to space.
- for(const [d,m] of [[1,1],[331,7],[100,15],[3709,1]]){const h=at(d,m),t0=h.temperature.filter(t=>t!=null);assert(t0.every(t=>t>40&&t<85),'temperatures '+t0);
+ for(const [d,m] of [[1,1],[331,7],[100,15],[3035,1]]){const h=at(d,m),t0=h.temperature.filter(t=>t!=null);assert(t0.every(t=>t>40&&t<85),'temperatures '+t0);
   assert(h.toEarth>.05*sum(means)&&h.toEarth<.2*sum(means),'heat to Earth');
   // Emissivity changes only the temperature.
   panelNow.emissivity=100;const cold=heatBalance(d,m,means);assert(abs(cold.toEarth-h.toEarth)<1e-12&&cold.temperature.every((t,c)=>t==null||t<h.temperature[c]-5),'emissivity');panelNow.emissivity=85;
   panelNow.onboard=0;const sent=heatBalance(d,m,means);assert(sent.toEarth<h.toEarth*.75&&sent.temperature.every((t,c)=>t==null||t<h.temperature[c]-20),'power sent away');panelNow.onboard=100}
  // A panel far from everything: 0.9 * 1361 = 2 * 0.85 * sigma * T^4 gives 62.7 C. Its neighbours and Earth add a little.
  const alone=(.9*1361*meanFlux/(2*.85*sigma))**.25-273.15;assert(abs(alone-62.6)<.2,'single panel');
- for(const d of [1,430,3709]){const t=at(d,1).temperature[0];assert(t>alone+2&&t<alone+14,'BELT temperature '+t)}
+ for(const d of [1,430,3035]){const t=at(d,1).temperature[0];assert(t>alone+2&&t<alone+14,'BELT temperature '+t)}
  // The fields: limits, electric power, defaults.
  at(331,7);const before=received(means)*efficiency,line=sizeTotals(7)[330];setPanel('efficiency',20);
  assert(efficiency===.2&&abs(received(means)*efficiency/before-2/3)<1e-9&&sizeTotals(7)[330]===line&&abs(line-received(means))<1e-8&&!$('panelReset').hidden,'efficiency');
@@ -118,10 +118,10 @@ if(part('pressure')){
  const far=packing(1e9,0,.9);for(const d of sizes){const a=far(d,layouts[d].first.panels[0]),b=layouts[d].first.orbits;assert(a.length===b.length&&a.every((o,i)=>abs(o.h-b[i][0])<.01&&abs(o.n-b[i][1])<=1),'no pressure '+d)}
  usePressure(true);mask=1;mode=1;coreSide=1;update();const o=layouts[1];
  assert(activeTracks().length===196&&panelCount()===7851909&&abs(o.ratio[0]-7851909/8534830)<1e-12&&o.swing[0]>60&&o.swing[0]<67,'orbits of the default design '+[activeTracks().length,panelCount(),o.swing]);
- [.920,.896,.606,.682].forEach((v,c)=>near(o.ratio[c],v,'panels of band '+codes[c],.002));
+ [.920,.877,.608,.691].forEach((v,c)=>near(o.ratio[c],v,'panels of band '+codes[c],.002));
  assert(abs(sizeTotals(1)[0]-received(means))<1e-3,'power by size');
  // All neighbouring orbits, drawn point by point as ellipses on dates between those of the calculation and seen from the
- // middle and both edges of the solar disk. A and B stay nested, and A stays out of the shadow of Earth. Orbits of C and D
+ // middle and both edges of the solar disk. A and B stay nested, and B stays out of the shadow of Earth. Orbits of C and D
  // keep their distance along the radius. Shading would begin at a gap of 1.0065 km. The motion is tested in motion.js.
  for(const density of [100,300]){const lay=packing(density/1000,.3,.9)(1),of=c=>lay.filter(o=>bandAt(o.h)===c),at=(v,q)=>{const i=floor(q),w=q-i;return v[i%64]*(1-w)+v[(i+1)%64]*w},STEPS=360;let least=1e9,where=0,shadow=1e9,apart=1e9,pairs=0;
   for(let day=0;day<10;day++){const q=(6.4*day+30.5)%64,s=season(180*q/64),l=sqrt(s[0]**2+s[1]**2),X=[-s[1]/l,s[0]/l,0],Y=[-s[2]*X[1],s[2]*X[0],l];
@@ -190,8 +190,8 @@ if(part('panels')){
 // Panel properties under light pressure.
 {const save=[mask,mode,coreSide],put=q=>{Object.assign(panelNow,panelDefaults,q);efficiency=panelNow.efficiency/100;update()},near=(a,b,what,e=.01)=>assert(abs(a-b)<e,what+' '+a);
  usePressure(true);mask=1;mode=1;coreSide=1;update();const o=layouts[1];
- // Every size: whole panels, the bands in order, no edge below 400 km.
- for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=400+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}
+ // Every size: whole panels, the bands in order, no edge below 800 km.
+ for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=800+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}
  // Heavier panels and more deflected light leave more orbits.
  const count=q=>{put(q);return o.ratio[0]};
  near(count({density:100}),.740,'100 g/m2');near(count({density:1000}),.980,'1000 g/m2');near(count({deflected:0}),.39,'nothing deflected',.03);near(count({density:100,deflected:0}),.04,'100 g/m2, nothing deflected',.02);
@@ -203,12 +203,12 @@ if(part('panels')){
  {let solid=0,power=0,lean=0,flat=0;const N=2000,rho=.26656*D;for(let i=0;i<N;i++){const g=fan.most*(i+.5)/N,w=sin(g)*cos(g);solid+=w*fan.most/N*2*rho;power+=w;lean+=w*sin(g);flat+=w*cos(g)}assert(abs(solid/(PI*sin(rho)**2)-1)<1e-4&&abs(fan.most/D-6.94)<.01&&abs(lean/power-fan.lean)<1e-5&&abs(flat/power-fan.flat)<1e-5,'fan '+[solid,fan.most,fan.lean,fan.flat])}
  // Part of it meets other panels and heats them, but not in Surface mode. Its share follows the area of the panels.
  {mask=1;put({});const met=balance.flow[0][0],share=fanShare(1,0,0);assert(share>.07&&share<.08,'fan on BELT '+share);const pure=balance.load[0];panelNow.deflected=0;const without=heatBalance(1,1,means).flow[0][0];panelNow.deflected=30;assert(abs(balance.load[0]-pure)<1e-12&&met>without*.6,'heat of the fan '+[met,without]);
-  const total=c=>[0,1,2,3].reduce((s,b)=>s+fanShare(1,c,b),0);[.093,.097,.056,.026].forEach((v,c)=>{near(total(c),v,'light of '+codes[c]+' on panels',.002);near(total(c),fanLost[c],'the same in the layout',.004)});
-  for(const d of [4,150,1000,3500])for(let c=0;c<4;c++)for(let b=0;b<4;b++){const v=fanShare(d,c,b);assert(v>=0&&v<.12,'fan '+[d,c,b,v])}}
+  const total=c=>[0,1,2,3].reduce((s,b)=>s+fanShare(1,c,b),0);[.090,.094,.055,.0265].forEach((v,c)=>{near(total(c),v,'light of '+codes[c]+' on panels',.002);near(total(c),fanLost[c],'the same in the layout',.004)});
+  for(const d of [4,150,1000,3000])for(let c=0;c<4;c++)for(let b=0;b<4;b++){const v=fanShare(d,c,b);assert(v>=0&&v<.12,'fan '+[d,c,b,v])}}
  // The table of sparse.cpp for the full bands agrees with heat.cpp.
  for(let c=0;c<4;c++){const a=heatShares(1,1<<c,c);[a.to[c],a.earth,a.lit].forEach((v,i)=>assert(abs(v-atSparse[12*c+8+i])<.004,'heat of a full band '+[c,i,v,atSparse[12*c+8+i]]));const s=sharesOf(1,1<<c,c);assert(s.earth>a.earth&&s.earth<atSparse[12*c+1]*1.02&&s.to[c]<a.to[c],'a sparser band sees more of Earth')}
  // Light against the real orbits of the default design at 1 km, from "bands layout".
- for(const [m,want,earth] of [[2,{1:.9765},.00250],[4,{2:.9174},0],[8,{3:.7154},.0178],[7,{0:.9958,1:.9765,2:.9138},.00250],[15,{0:.9539,1:.9419,2:.8551,3:.6831},.01993]]){let e=0;for(let k=0;k<180;k++)e+=takenFromEarth(1,m,k)/ref/180;near(e,earth,'light of Earth '+m,.0004);
+ for(const [m,want,earth] of [[2,{1:.9894},.00071],[4,{2:.9170},0],[8,{3:.7136},.01798],[7,{0:.9959,1:.9894,2:.9135},.00071],[15,{0:.9533,1:.9528,2:.8540,3:.6843},.01863]]){let e=0;for(let k=0;k<180;k++)e+=takenFromEarth(1,m,k)/ref/180;near(e,earth,'light of Earth '+m,.0004);
   for(const c in want){let v=0;for(let k=0;k<180;k++)v+=flux[k]/180*shareOf(o,+c,m,k);near(v,want[c],'light of '+codes[c]+' in '+m)}}
  // Bands gain light when the others are sparser, but not more than without them.
  {mask=15;put({density:100,deflected:0});const thin=means.slice(0,4).map((v,c)=>v/max(1,o.panels[c])),there=o.panels.slice();usePressure(false);mask=15;update();const full=means.slice(0,4).map((v,c)=>v/layouts[1].panels[c]);for(let c=0;c<4;c++)if(there[c])assert(thin[c]>=full[c]-1e-12&&thin[c]<=1.361e-6*meanFlux+1e-12,'light of a panel '+[c,full[c],thin[c]]);usePressure(true);mask=1;update()}
@@ -255,7 +255,7 @@ if(part('core')){
    if(free)[1,2*cos(T*k/180)].forEach((c,i)=>{got[i]+=day*c/rays;square[i]+=(day*c)**2/rays})}
   const f=heatShares(d,1,0).front;[0,1].forEach(i=>assert(abs(f[i]-got[i])<4.5*sqrt(square[i]/rays),'reflected light '+[i,f[i],got[i]]));console.log('reflected rays',f.slice(0,2),got)}
  // Size and season: BELT gains more in winter. The front side never sees more than both sides together.
- for(const [m,d] of [[1,1],[7,331],[15,1],[15,100],[1,3709]]){mask=m;mode=1;coreSide=d;update();for(let c=0;c<4;c++)if(m>>c&1){const part=means[25+c]/means[c],s=heatShares(d,m,c);assert(part>.001&&part<.012,'reflected part '+[m,d,c,part]);assert(s.front[0]<=2*s.lit*1.08+.0005,'both sides '+[m,d,c,s.front[0],s.lit]);assert(series.every(q=>q[25+c]>=0),'never negative')}}
+ for(const [m,d] of [[1,1],[7,331],[15,1],[15,100],[1,3035]]){mask=m;mode=1;coreSide=d;update();for(let c=0;c<4;c++)if(m>>c&1){const part=means[25+c]/means[c],s=heatShares(d,m,c);assert(part>.001&&part<.012,'reflected part '+[m,d,c,part]);assert(s.front[0]<=2*s.lit*1.08+.0005,'both sides '+[m,d,c,s.front[0],s.lit]);assert(series.every(q=>q[25+c]>=0),'never negative')}}
  mask=1;coreSide=1;update();const month=[0,41,83,131].map(k=>series[k][25]/series[k][0]);assert(month[0]>.006&&month[0]<.008&&month[2]>.003&&month[2]<.0045&&month[1]<month[0]&&month[3]>month[2],'season '+month);console.log('reflected by date',month,'mean',means[25]/means[0]);
  // It becomes electricity on the panels, and none of it counts as light lost to shade.
  assert(abs(cycleMetric(series,0,steps).raw[5]-efficiency*(series[5][0]+series[5][25]))<1e-12&&cycleMetric(series,1,steps).peak===0,'power and shading');
@@ -264,24 +264,24 @@ if(part('core')){
  mode=0;for(let m=1;m<16;m++){mask=m;update();for(let c=0;c<4;c++)if(m>>c&1){const s=surfaceShares(m,c);assert([...s.to,s.earth,s.lit].every(v=>v>=0)&&sum(s.to)+s.to[4]<.7&&s.earth>.1&&s.earth<.25,'surface shares '+[m,c]);for(let b=0;b<4;b++)assert(m>>b&1||s.to[b]===0,'band off');
    assert(influence(2,0)[c][4]>0&&influence(2,0)[4][c]>0&&means[25+c]>.002*means[c],'heat between Earth and '+codes[c])}
   assert(balance.temperature.every(t=>t===null)&&abs(influence(2,0).reduce((s,r)=>s+(r[4]??0),0)-balance.toEarth)<1e-9,'heat to Earth')}
- mask=1;update();assert(influence(1,0)[0][4]===0&&influence(0,0)[0][4]>5&&influence(0,0)[0][4]===influence(2,0)[0][4],'surface A heats Earth');
+ mask=1;update();assert(influence(1,0)[0][4]===0&&influence(0,0)[0][4]>5&&influence(0,0)[0][4]===influence(2,0)[0][4],'surface B heats Earth');
  // Its area faces the Sun with the known power: both come from the same surface.
  for(let c=0;c<4;c++)assert(surfacePower(c,83)<areaOf(1,c)*1.361e-6,'surface area');
  [mask,mode,coreSide]=save;update()}
 // Panel shading on the annual graph.
 {const save=[mask,mode,coreSide],shade=(m,d,s=1)=>{mask=m;mode=s;coreSide=d;update();return cycleMetric(series,1,steps)};
  for(const d of [1,100,331,430])assert(shade(1,d).peak===0,'BELT is free of shade '+d);
- for(const d of [500,1000,3875]){const q=shade(1,d);assert(q.low===0&&q.peak>0&&q.raw.indexOf(q.peak)>=80&&q.raw.indexOf(q.peak)<=87,'Earth shadow around June '+d);
+ for(const d of [500,1000,3035]){const q=shade(1,d);assert(q.low===0&&q.peak>0&&q.raw.indexOf(q.peak)>=80&&q.raw.indexOf(q.peak)<=87,'Earth shadow around June '+d);
   // For BELT alone the loss is Earth's shadow only.
   const k=83,part=100*coreShadows[shadowIndex(d,k)]/(layouts[d].panels[0]*d*d);assert(abs(q.raw[k]-part)<1e-4,'loss equals the shadow')}
  for(const m of [2,4,7,15]){const q=shade(m,331);q.raw.forEach((v,k)=>{let got=0,all=0;for(let c=0;c<4;c++)if(m>>c&1){const n=layouts[331].panels[c];got+=n*shareOf(layouts[331],c,m,k);all+=n}assert(abs(v-100*(1-got/all))<.0011,'shading '+m)})}
- // Surface: BELT alone never overlaps itself, B alone loses light only in the season of Earth's shadow.
- assert(shade(1,331,0).peak===0,'surface A');const b=shade(2,331,0);assert(b.low===0&&b.peak>11&&b.peak<13,'surface B');assert(shade(15,331,0).low>20,'surface all');
+ // Surface: BELT alone never overlaps itself, A alone loses light only in the season of Earth's shadow.
+ assert(shade(1,331,0).peak===0,'surface B');const b=shade(2,331,0);assert(b.low===0&&b.peak>6.5&&b.peak<8,'surface A');assert(shade(15,331,0).low>20,'surface all');
  [mask,mode,coreSide]=save;update()}
 // Mutual shading with Earth.
 {const near=(a,b,e,name)=>assert(abs(a-b)<=e,name+" "+a+" "+b);const save=[mask,mode,coreSide],set=(m,d,s=1)=>{mask=m;mode=s;coreSide=d;update()},full=c=>layouts[coreSide].panels[c]*coreSide**2*1.361e-6;
  for(const o of layouts.slice(1))for(let c=0;c<4;c++)slots[c].forEach((s,i)=>{assert(o.night[s]>=0&&o.night[s]<=o.eclipse[c]+1e-6,'never above the time in shadow');for(const [j,t] of slots[c].entries())if((keep[c][i]&keep[c][j])===keep[c][i])assert(o.night[t]<=o.night[s]+1e-6,'more bands leave less to regain')});
- for(const d of [1,100,331,500]){set(2,d);near(earthShadow(1)+means[1],full(1)*meanFlux,2e-4*full(1),'B loses light to Earth only')}
+ for(const d of [1,100,331,401]){set(2,d);near(earthShadow(1)+means[1],full(1)*meanFlux,2e-4*full(1),'A loses light to Earth only')}
  set(1,1000);near(earthShadow(0)+means[0],full(0)*meanFlux,1e-3*full(0),'BELT loses light to Earth only');near(means[21],means[4],1e-9,'one band takes all');
  set(1,430);assert(!earthShadow(0)&&!means[21],'BELT up to 430 km');
  for(const s of [0,1])for(const m of [3,7,15]){set(m,331,s);const lone=[0,1,2,3].map(i=>means[21+i]);assert(lone.every(v=>v>=0)&&sum(lone)<=means[4]+.01,'light kept from Earth '+m);assert((m!==15)===!(lone[3]>1),'Outer shades Earth most');const cells=$('matrix').innerHTML.match(/<td/g).length;assert(cells===30,'5 x 5 and the total')}
@@ -295,7 +295,7 @@ if(part('core')){
   // Degrees: without Earth's radiation the panels would be colder by this amount.
   const e=.85,c=0,T4=q=>(q/(e*sigma))**.25;near(influence(2,1)[4][0],T4(h.load[0]/h.faces[0])-T4((h.load[0]-heat[4][0])/h.faces[0]),1e-9,'degrees')}
  // Totals: heat adds up, shade is the whole difference from full sunlight, net is both.
- for(const [m,d] of [[1,1],[7,331],[8,60],[15,100],[1,3709]]){set(m,d);const h=balance,[net,shade,heat]=[0,1,2].map(i=>influenceTotal(i,0)),cells=influence(1,0);
+ for(const [m,d] of [[1,1],[7,331],[8,60],[15,100],[1,3035]]){set(m,d);const h=balance,[net,shade,heat]=[0,1,2].map(i=>influenceTotal(i,0)),cells=influence(1,0);
   near(shade[4],-means[4],1e-9,'light lost by Earth');near(net[4],h.toEarth-.71*means[4],1e-9,'net for Earth');
   for(let c=0;c<4;c++){if(!(m>>c&1)){assert(heat[c]===null,'band off');continue}
    const sum=cells.reduce((s,r)=>s+(r[c]??0),0);assert(shade[c]<=sum+1e-9,'the total includes every cell');near(-shade[c],full(c)*meanFlux-means[c],1.01e-4*full(c),'light lost by '+c);
@@ -304,14 +304,14 @@ if(part('core')){
  for(const m of [7,15]){set(m,331,0);const t=influenceTotal(1,0);for(let c=0;c<4;c++)if(m>>c&1){let open=0;for(let k=0;k<180;k++)open+=openLight(k,1<<c)/180;near(-t[c],open-means[c],1.01e-3*open,'surface total');console.log('surface',m,codes[c],t[c].toFixed(4),(means[c]-open).toFixed(4))}assert(t[4]===-means[4],'surface Earth')}
  for(const i of [0,1,2])for(const j of [0,1]){buttons('effect')[i].click();buttons('unit')[j].click();assert($('matrix').innerHTML.match(/<td/g).length===30&&!/NaN|undefined/.test($('matrix').innerHTML),'table')}
  buttons('effect')[0].click();buttons('unit')[0].click();
- // Surface B never overlaps itself.
- set(2,331,0);let open=0;for(let k=0;k<180;k++)open+=openLight(k)/180;near(earthShadow(1)+means[1],open,1e-3*open,'surface B');
+ // Surface A never overlaps itself.
+ set(2,331,0);let open=0;for(let k=0;k<180;k++)open+=openLight(k)/180;near(earthShadow(1)+means[1],open,1e-3*open,'surface A');
  [mask,mode,coreSide]=save;update()}
 // Degrees: 0.8 °C (0.6 to 1.0) for each W/m2, as in the paper.
 {const read=()=>totalDetails(4),has=(...a)=>a.forEach(x=>assert(read().includes(x),x+' in '+read()));has('Net: +6.45 PW, +12.63 W/m²','Heating: +6.55 PW, +12.82 W/m²','0.08% of its sunlight','≈ +10.1 °C, likely +7.6 to +12.6','Rough estimate: at such fluxes','counts as 71%');
- assert(totalDetails(0).startsWith('All effects on belt A\\nHeating: +')&&totalDetails(0).includes('counts as 90%')&&$('matrix').innerHTML.includes('data-tip="'+totalDetails(0)),'band details '+totalDetails(0));
+ assert(totalDetails(0).startsWith('All effects on belt B\\nHeating: +')&&totalDetails(0).includes('counts as 90%')&&$('matrix').innerHTML.includes('data-tip="'+totalDetails(0)),'band details '+totalDetails(0));
  assert(abs(influenceTotal(0,1)[4]-influenceTotal(0,0)[4]*1e15/earthArea*.8)<1e-9,'degrees of Earth');
- const save=[mask,coreSide];mask=1;coreSide=1;update();has('+2.92 W/m²','≈ +2.3 °C, likely +1.8 to +2.9');assert(!read().includes('Rough'),'BELT');[mask,coreSide]=save;update()}
+ const save=[mask,coreSide];mask=1;coreSide=1;update();has('+2.91 W/m²','≈ +2.3 °C, likely +1.7 to +2.9');assert(!read().includes('Rough'),'BELT');[mask,coreSide]=save;update()}
 // The Sun behind Earth and next to it.
 {const was=[az,el,phase,mask];mask=0;phase=83;sun=season(phase);const lon=atan2(sun[1],sun[0]),lat=asin(sun[2]);
  const look=(da,name)=>{az=lon+PI+da;el=-lat;update();draw();const W=cv.width,H=cv.height,p=sunPoint(W,H,frame(az,el));snapshot(name);return p&&scene.getImageData(Math.round(p[0]),Math.round(p[1]),1,1).data};
@@ -344,14 +344,14 @@ assert(compact(9999)==='9,999'&&compact(40259)==='40.3k'&&compact(15164219)==='1
  usePressure(true);for(const d of [1,430]){const q=set(1,1,d),y=year();assert(abs(q[0]-y[0])<.01&&abs(q[1]-y[1])<.01,'scale of the sunlit BELT '+[q,y])}
  for(const [m,d] of [[1,1000],[2,1],[4,1],[8,1],[15,1]]){const q=set(1,m,d),y=year();assert(abs(q[1]-y[1])<.01&&q[0]<-50&&q[0]>-130,'scale with shade '+[m,d,q])}
  for(const m of [1,2,4,8,15]){const q=set(0,m,1);assert(q[0]<-50&&q[0]>-130&&q[1]>40&&q[1]<60,'scale of the Surface '+[m,q])}
- for(const [md,m,d] of [[1,1,1],[1,15,1],[1,1,3709],[0,1,1],[0,15,1]]){const q=set(md,m,d),{place,ticks}=heatTicks(q);assert(ticks.length===4&&ticks.every((t,i)=>!i||t>ticks[i-1]&&place(t)-place(ticks[i-1])>.15)&&place(q[0])===0&&place(q[1])===1,'marks of the scale '+ticks)}
+ for(const [md,m,d] of [[1,1,1],[1,15,1],[1,1,3035],[0,1,1],[0,15,1]]){const q=set(md,m,d),{place,ticks}=heatTicks(q);assert(ticks.length===4&&ticks.every((t,i)=>!i||t>ticks[i-1]&&place(t)-place(ticks[i-1])>.15)&&place(q[0])===0&&place(q[1])===1,'marks of the scale '+ticks)}
  assert(set(1,0,1)===null,'no scale without bands');[mask,mode,coreSide,phase]=was;usePressure(false);update()}
 }
 if(part('interface')){
 // Three bands with the largest squares that leave no band empty.
 curves(true);
 assert(coreSide===331&&mode===1&&mask===7&&new Set(activeTracks().map(t=>t.band)).size===3,'three bands');
-for(let d=332;d<=3875;d++)assert(layouts[d].panels.includes(0),'331 km is the largest');
+for(let d=332;d<=3035;d++)assert(layouts[d].panels.includes(0),'331 km is the largest');
 snapshot('threeBands');mask=1;chooseSide(200);
 assert(coreSide===200&&activeTracks().length===1&&activeTracks()[0].n===202&&activeTracks()[0].h===2429,'BELT');
 assert(!html.includes('Layout')&&!html.includes('Grid ·'),'no layout selector');
@@ -362,13 +362,13 @@ snapshot('start');
 for(const w of [236,296,340,400]){
  sweep.clientWidth=w;
  sweep.getBoundingClientRect=()=>({left:5.5,width:w-.25});
- for(let i=1;i<=3875;i++){
+ for(let i=1;i<=3035;i++){
   assert(abs(sideAt(sweepX(i,w),w)-i)<1e-8,'log inverse');
-  assert(abs(sweepX(i,w)-(26+(w-44)*Math.log((i+5)/6)/Math.log(3880/6)))<1e-8,'x');
+  assert(abs(sweepX(i,w)-(26+(w-44)*Math.log((i+5)/6)/Math.log(3040/6)))<1e-8,'x');
   const p=totals[i-1];if(p)assert(sweepY(p,184)<=161&&sweepY(p,184)>=32,'y inside the plot')
  }
- // 1-10 km takes less than a sixth of the width, 100-3875 km a little over half.
- assert((sweepX(10,w)-sweepX(1,w))/(w-44)<.17&&abs((sweepX(3875,w)-sweepX(100,w))/(w-44)-.55)<.02,'x proportions');
+ // 1-10 km takes less than a sixth of the width, 100-3035 km a little over half.
+ assert((sweepX(10,w)-sweepX(1,w))/(w-44)<.17&&abs((sweepX(3035,w)-sweepX(100,w))/(w-44)-.55)<.02,'x proportions');
 }
 sweep.clientWidth=296;
 assert(buttons('sizeLabels').map(b=>b.textContent).join(',')==='1,3,10,30,100,228,430','seven presets');
@@ -376,14 +376,14 @@ assert(buttons('sizeLabels').map(b=>b.textContent).join(',')==='1,3,10,30,100,22
 for(const m of [1,3,7,15]){mask=m;update();const some=totals.filter(p=>p>0),hi=sweepY(max(...some),184),lo=sweepY(min(...some),184);assert(hi>32&&lo<161&&(lo-hi)/129>.85,'fit '+m+' '+[lo,hi]);assert(powerTicks(powerMin,powerMax).length>=3,'ticks '+m)}
 mask=1;update();
 for(let b of buttons('sizeLabels')){
- {const d=+b.textContent,own=layouts[d].orbits.filter(([h])=>bandAt(h)===0);assert(b.tip.includes('Belt A holds '+fmt(own.reduce((a,o)=>a+o[1],0))+' panels')&&b.tip.includes(' on '+own.length+' orbit'),'preset tip '+d)}
+ {const d=+b.textContent,own=layouts[d].orbits.filter(([h])=>bandAt(h)===0);assert(b.tip.includes('Belt B holds '+fmt(own.reduce((a,o)=>a+o[1],0))+' panels')&&b.tip.includes(' on '+own.length+' orbit'),'preset tip '+d)}
  b.click();assert(coreSide===+b.textContent,'preset');
  console.log('Preset',coreSide,$('counts').textContent)
 }
 assert(coreSide===430&&clearCore()&&activeTracks()[0].n===92&&series.every((q,k)=>q[4]===0&&abs(q[0]/flux[k]-92*430**2*1.361e-6)<1e-9),'unshaded limit');
 sweep.getBoundingClientRect=()=>({left:5.5,width:295.75});
 resizePanel({clientX:5.5+295.75*(296-18)/296});
-assert(coreSide===3875&&!clearCore(),'drag beyond presets up to 3875');
+assert(coreSide===3035&&!clearCore(),'drag beyond presets up to 3035');
 $('size').valueAsNumber=431;$('size').onchange();
 assert(coreSide===431&&!clearCore(),'manual input beyond limit');
 chooseSide(200);
@@ -446,7 +446,7 @@ for(let d of [1,5,19,20,80,84,85,100,141,142,150,200,205,300,424,430]){
  assert(Math.abs(received(means)-totals[d-1])<1e-8&&series.every(q=>q[4]===0)&&abs(100*min(...year.map(sum))/max(...year.map(sum))-93.538)<.001&&cycleMetric(year,0).minPercent>92.9&&cycleMetric(year,0).minPercent<93.3,'output');
  if(d===1||d===80)snapshot('panel'+d);
 }
-for(let d=1;d<=3875;d++){
+for(let d=1;d<=3035;d++){
  assert(abs(sideAt(sweepX(d,292),292)-d)<1e-8,'size mapping');
  const n=layouts[d].panels[0],rows=swarmSeries(d,1);
  const avg=rows.reduce((s,row)=>s+received(row),0)/180;
@@ -454,14 +454,14 @@ for(let d=1;d<=3875;d++){
  assert(rows.every((q,k)=>q[4]>=0&&q[0]>=0&&q[0]<=n*d*d*1.361e-6*flux[k]+.0000001),'range '+d)
 }
 curves(false);
-for(let d of [431,500,999,1000,1500,2000,2835,3709,3875]){
+for(let d of [431,500,999,1000,1500,2000,2835,3035]){
  phase=83;chooseSide(d);verifyPower();console.log('Large',d,$('counts').textContent,$('powerText').textContent,means[4]);
  assert(influence(1,0)[4][0]<-1e-4===(d>=500),'packed eclipses');
  if(d===1000){assert(influenceTotal(1,0)[0]<-.01&&influenceTotal(1,0)[4]<-.01,'both shadow directions');snapshot('huge');assert(activeTracks()[0].n===37&&cycleMetric(year,0).minPercent>91.5&&cycleMetric(year,0).minPercent<92.5,'1000');$('reset').click();snapshot('hugeSolar');setSunView(false)}
  if(d===2000){assert(activeTracks()[0].n===16&&activeTracks()[0].h===2429,'2000');}
- if(d===3875){assert(activeTracks()[0].n===7&&activeTracks()[0].h===2429,'3875');snapshot('largest')}
+ if(d===3035){assert(activeTracks()[0].n===10&&activeTracks()[0].h===2429,'3035');snapshot('largest')}
 }
-chooseSide(3876);assert(coreSide===3875,'upper clamp');
+chooseSide(3036);assert(coreSide===3035,'upper clamp');
 chooseSide(0);assert(coreSide===1&&activeTracks().length===212&&panelCount()===8534830,'lower clamp');
 chooseSide(200);
 }
@@ -473,27 +473,27 @@ for(const d of sizes){
  const {orbits,panels,table,eclipse}=layouts[d];
  assert(table.length===1755&&eclipse.every(x=>x>=0&&x<1),'record');
  orbits.forEach(([h,n],i)=>{
-  assert(h>=400&&h<TOP-R&&n>=4,'orbit');gaps[0]=min(gaps[0],chord(h,n,d));
+  assert(h>=800&&h<TOP-R&&n>=4,'orbit');gaps[0]=min(gaps[0],chord(h,n,d));
   assert(chord(h,n,d)>=.24-1e-9,'gap along the orbit '+d);
   assert(2*(R+h)*sin(2*PI/n)>1.4142136*d,'next but one');
   if(bandAt(h)!==0)assert(chord(h,n+1,d)<.24,'orbit is full');
   if(i){const q=(h-orbits[i-1][0])/d-Math.SQRT2;gaps[1]=min(gaps[1],q);assert(q>=1.13-1e-6,'gap between orbits '+d)}
  });
  // C and D orbits follow each other at the smallest allowed step.
- const high=orbits.filter(([h])=>h>=2430).map(o=>o[0]);
+ const high=orbits.filter(([h])=>h>=2434).map(o=>o[0]);
  high.forEach((h,i)=>i&&assert(abs(h-high[i-1]-(Math.SQRT2+1.13)*d)<1e-6,'step'));
  assert(TOP-R-(high.at(-1)??2429)<=(Math.SQRT2+1.13)*d+1e-6,'filled to the top')
 }
-// Independent geometry: corner points of real squares. Edges stay 400 km above the
+// Independent geometry: corner points of real squares. Edges stay 800 km above the
 // surface, and one more square on the BELT orbit would shade its neighbour.
 const corners=(h,d,u,f)=>{const [t]=[makeTrack(h,0,1)],s=t.a*sin(u),p=[t.si*s,t.a*cos(u),t.co*s],[c,q]=spin(t,u,f);
  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{const e=d/2*(x*c-y*q),g=d/2*(x*q+y*c);return p.map((v,i)=>v+e*f[0][i]+g*f[1][i])})};
 const flat=(P,f)=>P.map(v=>[dot(v,f[0]),dot(v,f[1])]);
 const meet=(A,B)=>![A,B].some(Q=>[0,1].some(i=>{const nx=Q[i+1][1]-Q[i][1],ny=Q[i][0]-Q[i+1][0],a=A.map(v=>v[0]*nx+v[1]*ny),b=B.map(v=>v[0]*nx+v[1]*ny);return max(...a)<=min(...b)||max(...b)<=min(...a)}));
 function lowEdge(h,d){let z=1e9;for(let k=0;k<180;k+=3){const f=panelFrame(season(k));for(let i=0;i<360;i++){const P=corners(h,d,i*D,f);for(let e=0;e<4;e++)for(let w=0;w<1;w+=.05)z=min(z,Math.hypot(...P[e].map((v,j)=>v+w*(P[(e+1)%4][j]-v))))}}return z-R}
-for(const d of [100,200,300,424,500,566,3875])for(const [h] of layouts[d].orbits)if(h<1442||d>3000){const z=lowEdge(h,d);assert(z>=399.99,'edge altitude '+d+' '+z);if(d===3875)assert(z<401,'largest side')}
+for(const d of [100,200,300,401,3035])for(const [h] of layouts[d].orbits)if(h<1442||d>3000){const z=lowEdge(h,d);assert(z>=799.99,'edge altitude '+d+' '+z);if(d===3035)assert(z<801,'largest side')}
 const crowded=(d,n)=>{for(let k=0;k<180;k+=2){const f=panelFrame(season(k));for(let i=0;i<360;i++){const A=flat(corners(2429,d,i*D,f),f);for(let j=1;j<=min(3,n>>1);j++)if(meet(A,flat(corners(2429,d,i*D+T*j/n,f),f)))return true}}return false};
-for(const d of [142,331,430,700,1000,2000,3000,3559,3709,3875]){const n=layouts[d].panels[0];assert(!crowded(d,n),'free of shading '+d);if(![142,331].includes(d))assert(crowded(d*1.012,n+1),'exact count '+d)}
+for(const d of [142,331,430,700,1000,2000,2864,3000,3035]){const n=layouts[d].panels[0];assert(!crowded(d,n),'free of shading '+d);if(![142,331].includes(d))assert(crowded(d*1.012,n+1),'exact count '+d)}
 console.log('smallest gaps in sides',gaps.map(x=>x.toFixed(4)).join(', '));
 // Power for every size and selection.
 const at=(d,m)=>[0,1,2,3].map(c=>m&(1<<c)?bandPower(d,c,m,k0):0);let k0=0;
@@ -564,7 +564,12 @@ for(const [m,d] of [[15,331],[2,30],[8,100],[15,1],[7,200],[3,700]])for(const me
 buttons('measure')[0].click();
 // Interface.
 phase=83;mask=1;mode=1;chooseSide(100);
-const band=buttons('bands');
+// The buttons go by altitude: A, B, C, D. The masks count from BELT.
+{const was=[mask,mode,coreSide];mask=15;mode=1;coreSide=100;update();const table=$('matrix').innerHTML,row=q=>Array.from(q.matchAll(/scope="(?:col|row)"[^>]*>([^<]*)</g),m=>m[1]).join(' ');assert(row(table.split('</thead>')[0])==='A B C D Earth'&&row(table.split('<tbody>')[1].split('</tbody>')[0])==='A B C D Earth','order in the table');
+ assert(order.map(i=>codes[i]).join('')==='ABCD'&&order.every((i,at)=>!at||limits[i][0]===limits[order[at-1]][1]),'letters go by altitude');
+ for(const [at,bit] of [[0,2],[1,1],[2,4],[3,8]]){mask=0;buttons('bands')[at].onclick();assert(mask===bit,'button '+at)}
+ [mask,mode,coreSide]=was;update()}
+const band=order.map(i=>buttons('bands')[i]);
 for(const i of [1,2,3]){band[i].onclick();verifyPower();assert(mask===2**(i+1)-1,'band on');assert($('sweep')&&activeTracks().every(t=>mask>>t.band&1)&&new Set(activeTracks().map(t=>t.band)).size===i+1,'orbits of the active bands')}
 assert(mask===15&&!$('influence').hidden&&influence(1,0)[3][0]<-.1,'all bands');
 console.log('All bands',$('counts').textContent,$('powerText').textContent,means[4]);
@@ -573,7 +578,7 @@ const before15=JSON.stringify(series);buttons('models')[0].click();assert(mode==
 mask=3;update();assert(influence(1,0)[4][1]<0&&influence(1,0)[1][0]===0&&influence(1,0)[4][0]===0,'A and B are free of mutual shading');
 mask=8;update();assert(influence(1,0)[3][3]<-1&&influence(1,0)[3][4]<-1,'shading within D');
 mask=4;chooseSide(1000);update();assert(!activeTracks().length&&sum(means)===0&&!bandOrbits(2).length,'empty band');verifyPower();
-for(const [m,d] of [[2,30],[4,30],[8,30],[15,1],[15,10],[15,200],[15,1000],[15,1394],[15,2000],[15,3875]]){mask=m;coreSide=d;const a=Date.now();update();console.log('bands',m,d,'km',$('counts').textContent,$('powerText').textContent.slice(0,60),Date.now()-a,'ms');verifyPower();snapshot('bands'+m+'-'+d);if(m!==2)fs.writeFileSync(snapDir+'/sweep'+m+'.png',sweep.toBuffer('image/png'))}
+for(const [m,d] of [[2,30],[4,30],[8,30],[15,1],[15,10],[15,200],[15,1000],[15,1394],[15,2000],[15,3035]]){mask=m;coreSide=d;const a=Date.now();update();console.log('bands',m,d,'km',$('counts').textContent,$('powerText').textContent.slice(0,60),Date.now()-a,'ms');verifyPower();snapshot('bands'+m+'-'+d);if(m!==2)fs.writeFileSync(snapDir+'/sweep'+m+'.png',sweep.toBuffer('image/png'))}
 }
 if(part('core')){
 mask=7;mode=1;chooseSide(200);update();
@@ -589,11 +594,11 @@ assert(!withShadow.equals(withoutShadow),'shadow rendering');
 
 const prev=mask;mode=0;mask=0;update();verifyPower();assert(powerReadings(83).share==='—','no bands');
 assert($('influence').hidden&&!$('matrix').innerHTML,'empty shading');
-mask=2;update();assert(!$('influenceTabs').hidden&&/Earth acts on belt B\\nHeating: \+[^"]*\\nShading: −/.test($('matrix').innerHTML),'single band');
+mask=2;update();assert(!$('influenceTabs').hidden&&/Earth acts on belt A\\nHeating: \+[^"]*\\nShading: −/.test($('matrix').innerHTML),'single band');
 
 mask=prev;update();
 buttons('models')[0].click();verifyPower();sharp();assert(mode===0&&sum(means)>0,'film');
-assert(!$('influence').hidden&&/Belt B acts on belt A\\nHeating: [^"]*\\nShading: /.test($('matrix').innerHTML),'film matrix');
+assert(!$('influence').hidden&&/Belt A acts on belt B\\nHeating: [^"]*\\nShading: /.test($('matrix').innerHTML),'film matrix');
 assert(totalDetails(4).includes('\\nShading: '+signed(-means[4],2)+' PW, '+pw(means[4]*100/(ref*meanFlux))+'% of its sunlight\\nNet: '),'film loss '+totalDetails(4));
 mask=1;buttons('models')[1].click();chooseSide(200);
 assert(mode===1&&mask===1&&panelSide===200,'restored');
