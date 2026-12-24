@@ -55,7 +55,8 @@ for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('SHADOWSSIZE',len
 for tag,f in [('CORESHADOWS',deflate(shadows)),('BANDSDATA',deflate(bands)),('HEATDATA',deflate(heat)),('TABLEDATA',film),('SURFACEHEAT',warm),('SPARSEDATA',sparse),('DAYDATA',Path('../data/earth.jpg').read_bytes()),('NIGHTDATA',Path('../data/night.png').read_bytes())]:
  assert s.count(tag)==1,tag
  s=s.replace(tag,b64encode(f).decode())
-# The icon of Entropianism is in the browser tab and on the link to the website.
-assert s.count('LOGODATA')==2
-s=s.replace('LOGODATA',b64encode(Path('../data/logo.png').read_bytes()).decode())
+# The logo of the belt is in the browser tab and next to the name, the one of Entropianism on the link to the website.
+for tag,name,n in [('BELTLOGO','belt.svg',2),('LOGODATA','logo.png',1)]:
+    assert s.count(tag)==n,tag
+    s=s.replace(tag,b64encode(Path('../data',name).read_bytes()).decode())
 Path('../ponfilenok-belt.html').write_bytes(s.encode('utf-8'))

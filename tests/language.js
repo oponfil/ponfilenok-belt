@@ -9,20 +9,20 @@ eval(html.split('<script>')[1].split('</script>')[0].replace('tex=a;draw()','tex
 function test(){
 const assert=(v,s)=>{if(!v)throw Error(s)},letters=s=>s.replace(/&[a-z]+;/g,' ').replace(/<[^>]*>/g,' ');
 // The markup.
-const fixed=[...markup.matchAll(/ (?:title|aria-label|data-tip)="([^"]*)"/g)].map(m=>m[1]).concat([...markup.matchAll(/>([^<>]+)</g)].map(m=>m[1]),names).filter(s=>/[a-z]{2}|g[/]m/i.test(s));
+const fixed=[...markup.matchAll(/ (?:data-hint|aria-label|data-tip)="([^"]*)"/g)].map(m=>m[1]).concat([...markup.matchAll(/>([^<>]+)</g)].map(m=>m[1]),names).filter(s=>/[a-z]{2}|g[/]m/i.test(s));
 assert(fixed.length>60,'texts of the markup '+fixed.length);
 for(const s of fixed)assert(russian[s],'no Russian for: '+s);
 for(const [en,ru] of Object.entries(russian)){assert(fixed.includes(en),'not on the page: '+en);assert(/[а-я]/i.test(ru)&&!ru.includes('"'),'Russian: '+ru)}
 // Everything the code writes: canvases, tooltips, labels.
 let seen=[];for(const c of [g,cg,$('sweep').getContext('2d'),$('lens').getContext('2d')]){const write=c.fillText.bind(c);c.fillText=(t,...r)=>{seen.push(String(t));write(t,...r)}}
 const collect=()=>{
- seen=[];setWide(true);const stretched=$('widen').title;setWide(false);if(lensOn)drawLens();
- const texts=[...seen,$('current').textContent,$('currentValue').textContent,cycleText,$('powerText').textContent,$('widen').title,stretched,chart.attributes['aria-label'],totalDetails(0),totalDetails(4)];
- for(effect=0;effect<3;effect++)for(unit=0;unit<2;unit++){updateInfluence();texts.push($('matrix').innerHTML.replace(/<[^>]*?(?:title|data-tip)="([^"]*)"/g,' $1 <x'))}
+ seen=[];setWide(true);const stretched=$('widen').attributes['data-hint'];setWide(false);if(lensOn)drawLens();
+ const texts=[...seen,$('current').textContent,$('currentValue').textContent,cycleText,$('powerText').textContent,$('widen').attributes['data-hint'],stretched,chart.attributes['aria-label'],totalDetails(0),totalDetails(4)];
+ for(effect=0;effect<3;effect++)for(unit=0;unit<2;unit++){updateInfluence();texts.push($('matrix').innerHTML.replace(/<[^>]*?(?:data-hint|data-tip)="([^"]*)"/g,' $1 <x'))}
  // Surface hides the box with the size.
  if(mode)texts.push($('counts').textContent);
  if(mode)for(const b of buttons('sizeLabels'))texts.push(b.attributes['data-tip'],b.attributes['aria-label']);
- for(const b of buttons('bands'))texts.push(b.querySelector('output').textContent,b.querySelector('small').textContent,b.querySelector('.orbits').innerHTML,b.querySelector('.orbits').title);
+ for(const b of buttons('bands'))texts.push(b.querySelector('output').textContent,b.querySelector('small').textContent,b.querySelector('.orbits').innerHTML,b.querySelector('.orbits').attributes['data-hint']);
  return texts.map(letters)
 };
 const cases=[[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,228,1],[1,15,2000,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;

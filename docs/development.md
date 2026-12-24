@@ -131,7 +131,9 @@ The English text in the code is the original. Texts that the code writes give bo
 
 At the start, `?lang=ru` or `?lang=en` in the address decides, then the last choice on this computer, then the language of the browser. `tests/language.js` fails if a text has no translation or if the two versions show different figures.
 
-`data/logo.png` is the icon of Entropianism, cut out of the logo on its website.
+`data/belt.svg` is the logo of the simulator: Earth and the belt. `data/logo.png` is the icon of Entropianism, cut out of the logo on its website.
+
+Hints of buttons and links are in `data-hint`, not in `title`, because browsers show a title only after about a second. Values and settings explain themselves with `data-tip`, drawn by CSS. Both appear after 0.3 s.
 
 ## Values kept in several places
 
