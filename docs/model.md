@@ -262,6 +262,29 @@ A table of A, B, C, D and Earth shows how each row acts on each column. All valu
 - Values below 0.001 PW in the Earth column are treated as zero, because the table is rounded.
 - Surface mode has the same table for the continuous surfaces.
 
+## Sunlit side and deflected light in the scene
+
+**Sunlit side.** The panels deflect only light that their cells cannot use, which is infrared. So of visible light they reflect the whole share 1 − α, 10% by default, or 7% of all sunlight. The scene draws the panels as ground that faces the Sun and reflects this share evenly in all directions. BELT is grey. The tint of the other bands only marks them, and their brightness for the eye is the same. The built-in map has more contrast than the real surface. The scale therefore follows the map at five kinds of ground, with approximate shares of visible light: ocean 4.5%, Europe 7%, dry Australia 14%, the Sahara 35%, snow 90%. The map has no clouds. The gaps between small panels are not subtracted.
+
+**Deflected light.** It is visible only from inside the [fan](#light-pressure-and-deflected-light), so the camera has to be 0° to 6.94° above the panels, towards the Sun. The directions of the beams around the Sun are those of the calculation of the orbits, for each altitude and date:
+
+- One beam steers. It has nearly the same direction in neighbouring orbits, except where it has to turn away from Earth. From there the whole belt flashes.
+- The rest of the light leaves in two opposite beams along the edge of Earth. From any other direction only the two ends of the belt flash.
+
+No beam is brighter than its source. With 30% of the light deflected, a panel inside a beam is up to 0.3 times as bright as the disk of the Sun. The scene cannot show this, so a panel in a beam has one full brightness, and the glare around it grows with the square root of the total brightness. A beam is 0.53° wide around the Sun and is drawn 5° wide with soft edges.
+
+The line at the top of the scene compares the light of all panels with Earth lit by half, both in the infrared that the panels deflect, for a geometric albedo of 0.25. The beams are spread over the width in which they are drawn. For distant observers the mean over a flash is:
+
+| Direction of the observer | Brightness, × Earth | Flashes, days |
+|---|---|---|
+| in the plane of Earth's orbit | 1.4 | 7, twice a year |
+| 30° from it | 1.8 | 8, twice a year |
+| 60° from it | 4.3 | 14, twice a year |
+
+A few directions lie in the main beams, and there the flash can be over 100 times as bright as Earth. **Side view** looks from such a direction. The colour is false.
+
+**Surface mode.** The surface deflects the same share of light, which keeps it cooler. It needs no steering, so the direction around the Sun is a choice. Here each part sends its light along the edge of Earth, to the side where the surface itself is not in the way. The angle to the sunlight is the same as for the panels. From most directions on one side of the surface its two ends flash, and from the other side nothing is seen. The brightness leaves out light that Earth or another part of the surface blocks.
+
 ## Dark side of the panels in the scene
 
 The side away from the Sun is coloured by its temperature, from dark red to amber. The scale is steepest from 36 to 53 °C: with the default properties the temperature in sunlight is 41–51 °C as an annual mean and 38–53 °C over the seasons, depending on side, bands and date. This is false colour: thermal radiation at these temperatures is invisible. The temperature follows from the sunlight of the date at each point and the annual mean radiation from Earth and other panels.
@@ -279,7 +302,7 @@ Bands become continuous opaque surfaces that join neighbouring orbits. `annual.c
 | A+B+C | +41.88 | −1.32 | +40.56 |
 | All | +101.17 | −120.81 | −19.64 |
 
-A never comes between the Sun and Earth, so it only warms Earth. The full surface blocks half of Earth's sunlight, and with the default properties this outweighs its heat. Light pressure is not calculated for a surface, so density has no effect here. The deflected share lowers its heat, and this light is assumed to leave to space. Changes this large are far outside the range of the climate estimate.
+A never comes between the Sun and Earth, so it only warms Earth. The full surface blocks half of Earth's sunlight, and with the default properties this outweighs its heat. Light pressure is not calculated for a surface, so density has no effect here. The deflected share lowers its heat, and this light is assumed to leave to space. With the beams shown in the scene, about 10% of it for A and 30% for all bands would meet the surface again. This heat is not counted. Changes this large are far outside the range of the climate estimate.
 
 Light from Earth adds 2.1% to the direct sunlight of A alone, 0.36 PW of electricity. Unlike the panels, the surface does not face the Sun squarely and sees more of Earth.
 

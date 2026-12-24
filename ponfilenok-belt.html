@@ -130,6 +130,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 </div>
 <div class="viewTools">
 <button id="reset" title="Turn the camera to face the Earth from the Sun and return to 1× zoom" aria-label="Sun view: turn the camera to look from the Sun, zoom 1×">Sun view</button>
+<button id="sideView" title="Turn the camera to the side of the panels, into the infrared light that they deflect" aria-label="Side view: turn the camera to the side of the panels, into the light that they deflect, zoom 1×">Side view</button>
 </div>
 <div id="credits"></div>
 </div>
@@ -198,7 +199,6 @@ function frame(a,e){return [[-sin(a),cos(a),0],[-sin(e)*cos(a),-sin(e)*sin(a),co
 function load(src){return new Promise(resolve=>{let im=new Image;im.onload=()=>{let c=document.createElement('canvas');c.width=2048;c.height=1024;let a=c.getContext('2d');a.drawImage(im,0,0);resolve(a.getImageData(0,0,2048,1024).data)};im.src=src})}
 const cv=$('sky'),scene=cv.getContext('2d'),hud=$('hud'),g=hud.getContext('2d'),chart=$('chart'),cg=chart.getContext('2d');
 let tex,light,view,fast=false;
-const rgb=colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
 function target(w,h){
  const N=w*h;return {w,h,ox:w/2,oy:h/2,clip:false,z:new Float32Array(N),id:new Uint8Array(N),u:new Float32Array(N),v:new Float32Array(N)}
 }
@@ -402,6 +402,20 @@ const packing=(()=>{
  const gap=(low,high)=>closest(low.out,high.out)-closest(low.plain,high.plain)+b(high.h)-b(low.h)-1.5*high.sway*apartBy(low,high)-1.5e-4*high.e*high.a;
  // Smallest distance between two rings along the radius.
  const rise=(low,high)=>high.h-low.h-apartBy(low,high);
+ // The beam that gives the planned force of an orbit on each date: "part" is its share of the deflected light and "angle"
+ // the direction around the Sun of its recoil, from the direction to the Sun in the orbital plane. As in pressure_check.cpp.
+ function aims(o,deflected){
+  const most=deflected*fan.flat*(1-fanLost[bandAt(o.h)]),angle=new Float64Array(N),part=new Float64Array(N);
+  if(deflected)for(let j=0;j<N;j++){
+   const v=o.force[j],x=o.forceX[j]/most,y=o.forceY[j]/most;let miss=1e99;
+   for(let k=1;k<=BEAMS;k++){
+    const [a,b]=v[k],[c,d]=v[k%BEAMS+1],det=a*d-b*c;if(!(det>1e-12))continue;
+    const p=(x*d-y*c)/det,q=(a*y-b*x)/det,off=max(0,-p)+max(0,-q);
+    if(off<miss){miss=off;const l=max(0,p),m=max(0,q);part[j]=min(1,l+m);angle[j]=T*(k-1+m/max(1e-12,l+m))/BEAMS}
+   }
+  }
+  return {h:o.h,angle,part}
+ }
  // Panels that fit on a ring with the smallest visible half-width b, and the room they need. As in core_A.py.
  const corners=[[-.5,-.5],[-.5,.5],[.5,-.5],[.5,.5]],tx=ALPHA/C,ty=tx+ALPHA;
  const inside=d=>d*max(...corners.map(([x,y])=>-y+abs(x)*tx+abs(y)*ty*ty/2)),outside=(d,rho=RHO)=>max(...corners.map(([x,y])=>sqrt((rho+d*(y+abs(x)*tx+abs(y)*ty*ty/2))**2+(d*(abs(x)+abs(y)*ty))**2)-rho));
@@ -427,7 +441,7 @@ const packing=(()=>{
  return (mass,deflected,absorptance)=>{
   prepared??=[lower,middle,upper].map(v=>v.map(prepare));
   const push=(1-deflected)*(2-absorptance)+deflected*(1+fan.lean);
-  const [under,belt,over]=prepared.map(v=>v.map(o=>shift(o,mass,push,deflected))),inner=[under.map(outline),belt.map(outline)];
+  const [under,belt,over]=prepared.map(v=>v.map(o=>shift(o,mass,push,deflected))),beams=prepared.flatMap((v,i)=>v.map((o,j)=>aims({...[under,belt,over][i][j],force:o.force},deflected))),inner=[under.map(outline),belt.map(outline)];
   const mix=(p,q,w)=>p.map((v,j)=>v+w*(q[j]-v));
   const between=(list,h)=>{
    let lo=0,hi=list.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(list[m].h<=h)lo=m;else hi=m}
@@ -511,10 +525,10 @@ const packing=(()=>{
   }
   const top=inner[1][belt.length-1];
   // Orbits of all bands for the side d. From 142 km A has one orbit with "single" panels.
-  return (d,single)=>{
+  return Object.assign((d,single)=>{
    const a=d>beltMax?[{...top,n:single}]:middleBand(d);
    return [...upperBands(d,a[0]).reverse(),...a,...lowerBand(d,a[a.length-1])].reverse()
-  }
+  },{beams})
  }
 })();
 // Lays all bands out for the chosen panels. Every size is calculated when it is first needed. The tables of
@@ -867,6 +881,7 @@ function heatScale(x,y,w,h,size){
  g.font='500 '+size+'px system-ui';g.fillStyle='#9fb3c5';
  ticks.forEach((t,i)=>{const text=signed(t,0).replace('+',''),long=g.measureText(text).width;g.fillText(text,i===0?x:i===n?x+w-long:x+w*place(t)-long/2,y+h+size)})
 }
+const flashText=v=>v<10?v.toFixed(1):String(Math.round(v));
 function inset(W,H,F){
  if(H<300){placePanelTools(W,H,0);return}
  let ratio=min(1.1,W/800,(H-122)/insetHeight);
@@ -904,6 +919,16 @@ function inset(W,H,F){
   g.strokeStyle=back?'#9aa8c0':accent;g.lineWidth=1.2;g.beginPath();
   for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]])g.lineTo(scale*(ax*x+bx*y),scale*(ay*x+by*y));
   g.closePath();g.stroke()
+ }
+ // The deflected light: a fan of 0 to 7 degrees above the panel, here to both sides.
+ const inBeam=panel&&!!view?.flash;
+ if(panel&&panelNow.deflected&&lay){
+  for(const s of [-1,1]){
+   const at=(l,q)=>[l*s*cos(q)*ax+l*sin(q)*dx,l*s*cos(q)*ay+l*sin(q)*dy],[x0,y0]=[s*scale*ax,s*scale*ay];
+   g.beginPath();g.moveTo(x0,y0);for(let i=0;i<=4;i++){const [x,y]=at(44,fan.most*i/4);g.lineTo(x0+x,y0+y)}g.closePath();
+   const [x,y]=at(44,fan.most/2),ray=g.createLinearGradient(x0,y0,x0+x+.01,y0+y);ray.addColorStop(0,'rgba('+flashColor+','+(inBeam?1:.8)+')');ray.addColorStop(1,'rgba('+flashColor+',0)');
+   g.fillStyle=ray;g.fill();g.strokeStyle=ray;g.lineWidth=1.5;g.stroke()
+  }
  }
  g.save();g.beginPath();g.moveTo(0,0);g.lineTo(ex,ey);g.strokeStyle='#ffda8a';g.lineWidth=1.5;g.setLineDash([3,3]);g.stroke();g.restore();
  g.beginPath();g.arc(0,0,2.2,0,T);g.fillStyle='#ffdf92';g.fill();
@@ -1072,6 +1097,7 @@ function powerOverlay(W,H){
  g.restore();
  const text='Light received by the panels '+p.solar+' PW now, '+p.solarMean+' PW annual mean. Electric power '+p.electric+' PW now, '+p.electricMean+' PW annual mean. Share of annual peak '+p.share+' now, '+p.shareMean+' annual mean.';
  if($('powerText').textContent!==text)$('powerText').textContent=text;
+ return {left:W-gap-width*ratio,bottom:gap+109*ratio}
 }
 // Bilinear texture lookup for the lens, where one texel covers many pixels.
 const texel=[[0,0,0],[0,0,0]];
@@ -1245,13 +1271,109 @@ function backColors(){
  const sunlight=1361*fluxAt(phase)*balance.kept/2,e=panelNow.emissivity/100;
  return balance.shade.map(q=>q?Array.from({length:backSteps+1},(_,i)=>infraredColor(celsius(q+sunlight*i/backSteps,e))):null)
 }
+// Brightness of the sunlit side of the bands, on the scale of the built-in map: as bright as ground that reflects as
+// much visible light. The first number is the approximate share of visible light that a place reflects, the second the
+// square of its brightness on the map: ocean, Europe, dry Australia, Sahara, snow.
+const ground=[[0,0],[.045,.02],[.07,.048],[.14,.164],[.35,.595],[.9,1],[1,1]];
+function groundTone(share){
+ const i=min(ground.length-2,ground.findLastIndex(q=>q[0]<=share)),[a,b]=[ground[i],ground[i+1]];
+ return 255*sqrt(a[1]+(share-a[0])/(b[0]-a[0])*(b[1]-a[1]))
+}
+// The panels deflect only infrared, so of visible light they reflect all that they do not absorb.
+const beltTone=()=>groundTone(1-panelNow.absorptance/100);
+// BELT is grey. The other bands keep the hue of their labels, at the same brightness for the eye.
+const bandHues=['#ffffff',...colors.slice(1)].map(c=>{const q=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),k=sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2);return q.map(v=>v/k)});
+const bandTones=()=>{const tone=beltTone();return bandHues.map(q=>q.map(v=>min(255,tone*v)))};
+// The light that the panels deflect, seen from the side. It leaves in a fan of 0 to 7 degrees above the panels, towards
+// the Sun. For a camera inside this range the function below tells how bright a panel at a point of the scene is, from 0 to 1.
+// The directions around the Sun are those of the calculation of the orbits: one beam steers, the rest of the light
+// leaves in two opposite beams along the edge of Earth. A beam is only 0.53 degrees wide in this direction. It is drawn
+// wider (flashWidth), otherwise it could hardly be found. Within a beam a panel is a third as bright as the Sun itself.
+const flashColor=[255,48,104],flashWidth=2.5*D;
+// The steering beams on the selected date: radius of the orbit, share of the deflected light and direction around the Sun.
+function steeringBeams(lf){
+ const beams=lay?.beams;if(!mode||!mask||!beams||!panelNow.deflected)return null;
+ const q=phase/180*64,j=floor(q)%64,w=q-floor(q);return beams.map(o=>{
+  const a=R+o.h,si=(a/TOP)**3.5,n=[sqrt(1-si*si),0,-si],s=dot(n,sun),l=sqrt(1-s*s);
+  // Across sunlight: x is the direction to the Sun in the orbital plane, y the motion there.
+  const x=sun.map((v,c)=>s*(s*v-n[c])/(abs(s)*l)),y=[n[1]*sun[2]-n[2]*sun[1],n[2]*sun[0]-n[0]*sun[2],n[0]*sun[1]-n[1]*sun[0]].map(v=>v/l);
+  const mix=g=>o.part[j]*g(o.angle[j])*(1-w)+o.part[(j+1)%64]*g(o.angle[(j+1)%64])*w,p=mix(cos),t=mix(sin),out=x.map((v,c)=>-p*v-t*y[c]);
+  return {a:a/R,part:Math.hypot(p,t),to:atan2(dot(out,lf[1]),dot(out,lf[0]))}
+ })
+}
+function flashes(F,lf){
+ const up=dot(F,sun);if(!mask||!panelNow.deflected||up<=0||up>=sin(fan.most))return null;
+ const rows=mode?steeringBeams(lf):null;if(mode&&!rows)return null;
+ const view=atan2(dot(F,lf[1]),dot(F,lf[0]));
+ const off=v=>abs(v-T*Math.round(v/T)),near=v=>min(1,max(0,1.5-off(v-view)/flashWidth)*2),CLEAR=1+100/R;let at=0;
+ // Share of the deflected light that a panel sends to the camera, in parts of the most that a beam can give.
+ const share=mode?(x,y,z,ds)=>{
+  const a=sqrt(x*x+y*y+z*z);while(at<rows.length-1&&rows[at].a<a)at++;while(at&&rows[at-1].a>=a)at--;
+  const {part,to}=rows[at],u=dotXYZ(lf[0],x,y,z),v=dotXYZ(lf[1],x,y,z),out=atan2(v,u),away=Math.hypot(u,v),reach=sqrt(max(0,a*a-CLEAR*CLEAR)),behind=max(0,-ds);
+  let free=-1;for(const g of [0,.5*fan.most,fan.most])free=max(free,(behind*sin(g)-reach)/(away*cos(g)));
+  const most=acos(min(1,free)),turn=to-out-T*Math.round((to-out)/T),steer=out+max(-most,min(most,turn));
+  return part*near(steer)+(1-part)/2*(near(out+PI/2)+near(out-PI/2))
+ }:(x,y,z,ds)=>{
+  // The Surface needs no steering. Its light leaves along the edge of Earth, on the side where the surface itself is not in the way.
+  const out=atan2(dotXYZ(lf[1],x,y,z),dotXYZ(lf[0],x,y,z)),a=sqrt(x*x+y*y+z*z),s=min(.999999,(a*R/TOP)**3.5),co=sqrt(1-s*s),inc=3.5*s*z/(co*co*a);
+  const lit=co*sun[0]-s*sun[2]-inc*ds/a,above=(co*-sin(out)*lf[0][0]+co*cos(out)*lf[1][0]+s*sin(out)*lf[0][2]-s*cos(out)*lf[1][2])*lit;
+  return near(out+(above<0?-PI/2:PI/2))
+ };
+ // Brightness of all panels together, relative to Earth lit by half, in the infrared that the panels deflect. As in the
+ // paper: the light at the angle g above the panels is proportional to sin g, and Earth has a geometric albedo of 0.25.
+ // The beams are spread over the width in which they are drawn. "area" is seen from the Sun, in squares of Earth's radius.
+ let area=0;
+ if(mode){
+  const all=activeTracks(),skip=Math.ceil(all.length/60),turns=120;
+  for(let i=0;i<all.length;i+=skip){
+   const t=all[i],a=t.a/R;let got=0;
+   for(let j=0;j<turns;j++){const u=T*(j+.5)/turns,x=a*t.si*sin(u),y=a*cos(u),z=a*t.co*sin(u),ds=dotXYZ(sun,x,y,z);if(ds>0||a*a-ds*ds>1)got+=share(x,y,z,ds)}
+   area+=min(skip,all.length-i)*t.n*(1-fanLost[t.band])*got/turns*(panelSide/R)**2
+  }
+ }else{
+  const lines=12,turns=180;
+  // Whether Earth or another part of the Surface is between a point and the camera.
+  const side=(x,y,z)=>{const s=min(.999999,(Math.hypot(x,y,z)*R/TOP)**3.5);return x*sqrt(1-s*s)-z*s};
+  const hidden=(x,y,z)=>{let last=0;for(let t=.02;;t+=.02){
+   const X=x+t*F[0],Y=y+t*F[1],Z=z+t*F[2],a=Math.hypot(X,Y,Z);if(a<1)return true;if(a*R>TOP&&t>.1&&X*F[0]+Y*F[1]+Z*F[2]>0)return false;
+   const v=a*R<TOP?side(X,Y,Z):0;if(v*last<0&&mask>>bandAt((a-1)*R)&1)return true;last=v}};
+  for(let c=0;c<4;c++)if(mask>>c&1){
+   const [q0,q1]=limits[c].map(h=>asin(min(1,((R+h)/TOP)**3.5)));
+   for(let i=0;i<lines;i++){
+    const q=q0+(i+.5)/lines*(q1-q0),a=TOP/R*sin(q)**(2/7),tilt=2/7*cos(q)/sin(q)*(sun[0]*cos(q)-sun[2]*sin(q)),e=sun[0]*sin(q)+sun[2]*cos(q);
+    for(let j=0;j<turns;j++){
+     const u=T*(j+.5)/turns,x=a*sin(q)*sin(u),y=a*cos(u),z=a*cos(q)*sin(u),ds=dotXYZ(sun,x,y,z),got=ds>0||a*a-ds*ds>1?share(x,y,z,ds):0;
+     if(got&&!hidden(x,y,z))area+=got*(1-cast(x,y,z,ds,lf,false))*a*a*abs(tilt-sin(u)*(e*sin(u)+sun[1]*cos(u)))*T/turns*(q1-q0)/lines
+    }
+   }
+  }
+ }
+ const level=area*2*up/sin(fan.most)**2/(2.5*flashWidth)*PI/.25;
+ return Object.assign((x,y,z,ds)=>min(1,20*share(x,y,z,ds)),{level})
+}
+// Glare of the flashes: their light spread over the neighbourhood, from a coarse picture of them. In the scene it grows
+// with the square root of the brightness of all panels together, because the real range is far too large for a screen.
+const glareStep=6;
+function drawFlashes(c,buf,W,H){
+ const {glare,gw,gh,level}=buf.flash;let any=0;for(const v of glare)any+=v;if(!any)return;
+ const gain=level?max(1,330*sqrt(level)*(min(buf.w,buf.h)/900)**2/any):1,wide=level?1+.35*Math.log2(1+level):1;
+ const sheet=document.createElement('canvas');sheet.width=gw;sheet.height=gh;const sc=sheet.getContext('2d'),im=sc.createImageData(gw,gh);
+ let now=glare.map(v=>v*gain),sum=new Float32Array(gw*gh);
+ const blur=(src,n)=>{for(const [step,count,line,lines] of [[1,gw,gw,gh],[gw,gh,1,gw]]){const out=new Float32Array(gw*gh);
+  for(let l=0;l<lines;l++){let run=0;const at=i=>i<0||i>=count?0:src[l*line+i*step];for(let i=-n;i<n;i++)run+=at(i);for(let i=0;i<count;i++){run+=at(i+n);out[l*line+i*step]=run/(2*n+1);run-=at(i-n)}}src=out}return src};
+ for(const q of [1,2,5]){const n=Math.round(q*wide);now=blur(blur(blur(now,n),n),n);for(let i=0;i<sum.length;i++)sum[i]+=now[i]*sqrt(q)}
+ for(let i=0;i<sum.length;i++){const v=sum[i]/(sum[i]+1.1);for(let k=0;k<3;k++)im.data[4*i+k]=flashColor[k];im.data[4*i+3]=235*v}
+ sc.putImageData(im,0,0);c.save();c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.drawImage(sheet,0,0,gw*glareStep*W/buf.w,gh*glareStep*H/buf.h);c.restore()
+}
 // Shade a rasterized view.
 function paint(buf,p,f,r,lf,quality,ribbons,smooth){
  const {w,h}=buf,[U,V,F]=f;
  const clear=clearCore();
  let d=dot(sun,F),sx=dot(sun,U),sy=dot(sun,V);
  // All panels face the Sun, so their unlit side shows only from behind. A Surface can show it from anywhere.
- const back=d<0||!mode?backColors():null;
+ const back=d<0||!mode?backColors():null,tones=bandTones();
+ const flash=flashes(F,lf);buf.flash=null;
+ if(flash){const gw=Math.ceil(w/glareStep),gh=Math.ceil(h/glareStep);buf.flash={gw,gh,level:buf===view?flash.level:0,glare:new Float32Array(gw*gh)}}
  const edgeUnit=panelSide*r/R*abs(d);
  const panelW=edgeUnit/max(.00001,Math.hypot(dot(lf[1],U),dot(lf[1],V)));
  const panelH=edgeUnit/max(.00001,Math.hypot(dot(lf[0],U),dot(lf[0],V)));
@@ -1292,17 +1414,16 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
     let behind=back&&back[c]&&(mode||slope*(co*F[0]-s*F[2]-inc*z/sqrt(r2+z*z))<0);
     let lines=c===3?86:26,edges=min(v,1-v);
     let rib=abs(v*lines-Math.round(v*lines)),panel=abs(u*184-Math.round(u*184));
-    // White needs less angle shading, otherwise BELT looks grey. Upper is tilted
-    // more to the Sun and gets a little extra light to keep its colour.
-    let val=(c?(.5+.48*l)*(c===2?1.14:1):.8+.18*l)*(.94+.06*cos(u*T*52));
-    if(!mode){val*=rib<.095?1.22:panel<.065?.71:1;if(edges<.012)val=1.18}
+    let val=1;
+    if(!mode)val=(rib<.095?1.22:panel<.065?.71:1)*(edges<.012?1.18:1);
     else{
      l=1;
      let edge=min(u,1-u,v,1-v);
      val=1.06;
      if(min(panelW,panelH)>18&&edge>.055&&(abs(u*4-Math.round(u*4))<.06||abs(v*4-Math.round(v*4))<.06))val=.62;
     }
-    let base=rgb[c];
+    // The panels are lit like the ground, so their brightness can be compared with that of Earth.
+    let base=tones[c],lit=.99*sqrt(mode?1:l)*(dark?0:1-.96*loss)+.099;
     // Gaps between tiny panels darken the ribbon only slightly, so the bands keep their colours.
     if(ribbons)val=.86+.2*sqrt(v);
     if(behind){
@@ -1310,13 +1431,17 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
      // sunlight also depends on the angle to the Sun.
      base=back[c][Math.round(backSteps*(dark?0:(1-loss)*(mode?1:l)))];
      if(ribbons)val=.8+.2*sqrt(v);else if(mode)val=val<1?.8:1;else val=1
-    }else val*=dark?.2:1-.72*loss;
+    }else val*=lit;
     if(mode&&!ribbons){
      let border=min(min(u,1-u)*panelW,min(v,1-v)*panelH);
      let stroke=min(.58*quality,.105*min(panelW,panelH));
      val*=.22+.78*max(0,min(1,border-stroke+.5));
     }
     rr=base[0]*val;gg=base[1]*val;bb=base[2]*val;
+    if(flash&&!dark&&!behind){
+     const v=(1-loss)*flash(x,y,a,ds);
+     if(v){rr+=v*(flashColor[0]-rr);gg+=v*(flashColor[1]-gg);bb+=v*(flashColor[2]-bb);buf.flash.glare[floor(j/glareStep)*buf.flash.gw+floor(i/glareStep)]+=v/glareStep**2}
+    }
    }
    p[b]=rr;p[b+1]=gg;p[b+2]=bb;p[b+3]=255
   }
@@ -1423,7 +1548,7 @@ function drawLens(){
  c.setTransform(n/size,0,0,n/size,0,0);
  c.save();c.globalCompositeOperation='destination-over';
  const at=sunPoint(W,H,f);let glare;if(at){lensView.r=r*k;glare=drawSun(c,lensView,size,size,half+(at[0]-lensAt[0])*zoomed,half+(at[1]-lensAt[1])*zoomed,min(W,H)*zoomed)}
- c.fillStyle='#050c17';c.fillRect(0,0,size,size);c.restore();glare?.();
+ c.fillStyle='#050c17';c.fillRect(0,0,size,size);c.restore();glare?.();if(lensView.flash)drawFlashes(c,lensView,size,size);
  lensSources=sources.filter(o=>o.used);
  const bar=lensBar(R/(r*zoomed)),y=size-25;
  c.beginPath();c.roundRect(half-52,y-17,104,30,8);c.fillStyle='#07111eda';c.fill();
@@ -1474,7 +1599,7 @@ function draw(){
  const at=sunPoint(w,h,f);let glare;if(at){view.r=r;glare=drawSun(scene,view,w,h,...at,min(w,h))}
  for(let j=1;j<=900;j++){let xx=(sin(j*12.9898)*43758.5453%1+1)%1,yy=(sin(j*43.73)*3251.1543%1+1)%1;
  scene.fillStyle='rgba(202,224,248,'+(.13+.46*abs(cos(j*1.28))**8)+')';scene.fillRect(xx*w,yy*h,quality*(j%12?1:1.5),quality*(j%12?1:1.5))}
- let bg=scene.createRadialGradient(w*.49,h*.51,0,w*.49,h*.51,w*.63);bg.addColorStop(0,'#12243d');bg.addColorStop(.55,'#060e1a');bg.addColorStop(1,'#02050c');scene.fillStyle=bg;scene.fillRect(0,0,w,h);scene.restore();glare?.();
+ let bg=scene.createRadialGradient(w*.49,h*.51,0,w*.49,h*.51,w*.63);bg.addColorStop(0,'#12243d');bg.addColorStop(.55,'#060e1a');bg.addColorStop(1,'#02050c');scene.fillStyle=bg;scene.fillRect(0,0,w,h);scene.restore();glare?.();if(view.flash)drawFlashes(scene,view,w,h);
  // Only the 3D image uses adaptive resolution. The overlay always uses display pixels.
  drawOverlay(W,H,f);
  shot={W,H,f,lf,r:r*W/w};sceneSources=sources.filter(o=>o.used);
@@ -1489,7 +1614,14 @@ function drawOverlay(W,H,f){
  g.save();
  lift=wide&&$('timeline').offsetTop<H?$('timeline').offsetHeight+8:0;
  inset(W,H-lift,f);
- powerOverlay(W,H);
+ const box=powerOverlay(W,H);
+ // Brightness of the flash: one line at the top centre, or below the power where the scene is narrow.
+ if(view?.flash?.level>.05){
+  const text='Infrared flash from this direction: '+flashText(view.flash.level)+'× as bright as Earth',lens=$('lensBox');
+  g.font='400 13px system-ui';g.textAlign='center';
+  const w=g.measureText(text).width,free=W/2-w/2>(lens.offsetLeft||14)+(lens.offsetWidth||148)+10&&W/2+w/2<box.left-10;
+  g.shadowColor='#050a12';g.shadowBlur=6;g.fillStyle='#ff7fa6';g.fillText(text,W/2,free?39:box.bottom+24,W-28)
+ }
  g.restore()
 }
 function plotBounds(w){return {left:w<330?43:49,right:w-10}}
@@ -1873,6 +2005,13 @@ function setSunView(on){
  $('reset').classList.toggle('active',on)
 }
 $('reset').onclick=()=>{clearTimeout(zoomTimer);fast=false;setSunView(true);zoom=1;draw()};
+// Along the panels, at the mean angle of the deflected light, from the side where the flash is brightest.
+$('sideView').onclick=()=>{
+ clearTimeout(zoomTimer);fast=false;setSunView(false);zoom=1;sun=season(phase);
+ const lf=panelFrame(sun),g=asin(fan.lean),from=to=>sun.map((v,c)=>v*sin(g)+cos(g)*(cos(to)*lf[0][c]+sin(to)*lf[1][c]));let F=from(0),most=-1;
+ for(let i=0;i<120;i++){const q=from(T*i/120),level=flashes(q,lf)?.level??0;if(level>most*1.001){most=level;F=q}}
+ az=atan2(F[1],F[0]);el=asin(F[2]);draw()
+};
 // Zoom at drag quality, then redraw sharply.
 const zoomMax=20;let zoomTimer=0;
 function scrollByFactor(t){

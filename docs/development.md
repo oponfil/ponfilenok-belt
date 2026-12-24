@@ -110,6 +110,7 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
 | Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
 | Dark side of the panels | `infraredColor`, `backColors` |
+| Sunlit side of the panels, flashes of deflected light | `groundTone`, `beltTone`, `bandTones`, `aims` (in `packing`), `steeringBeams`, `flashes`, `drawFlashes`, `$('sideView')` |
 | Warming of Earth | `climateSensitivity`, `doubling`, `degrees` |
 | The Sun in the background | `sunPoint`, `drawSun` |
 | Panel shading | `openLight`, `surfacePower`, `cycleMetric` |

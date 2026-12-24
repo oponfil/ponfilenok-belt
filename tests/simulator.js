@@ -129,6 +129,38 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
     last=edge}}
    for(const c of [2,3]){const own=of(c);for(let i=0;i+1<own.length;i++){const [a,b]=[own[i],own[i+1]];apart=min(apart,b.h-a.h-sqrt((at(b.x,q)*b.a-at(a.x,q)*a.a)**2+(at(b.y,q)*b.a-at(a.y,q)*a.a)**2))}}}
   assert(least>1.0065&&shadow>1,'orbits stay nested '+[density,least,where,shadow]);assert(apart>Math.SQRT2+1.1,'orbits of C and D stay apart '+apart);console.log('light pressure,',density,'g/m2:',pairs,'pairs of A and B, smallest gap',least.toFixed(3),'km, Earth shadow',shadow.toFixed(1),'km away, C and D',apart.toFixed(3),'km apart')}
+ // The deflected light seen from the side on 21 June: nothing outside the fan of 0 to 7 degrees above the panels, the two
+ // ends of the ring from most directions, and the whole ring from the side to which the steering beams point.
+ {const was=[az,el,phase,mask,mode,coreSide];mode=1;mask=1;coreSide=1;phase=84;sun=season(phase);update();
+  const lit=(g,to)=>{const lf=panelFrame(sun),F=sun.map((v,c)=>v*sin(g*D)+cos(g*D)*(cos(to*D)*lf[0][c]+sin(to*D)*lf[1][c]));az=atan2(F[1],F[0]);el=asin(F[2]);draw();
+   if(!view.flash)return null;let on=0,all=0;const X=[];for(let k=0;k<view.z.length;k++)if(view.z[k]>-9)all++;view.flash.glare.forEach((v,i)=>{on+=v*glareStep**2;if(v>.2)X.push(i%view.flash.gw*glareStep-view.ox)});return {share:on/all,X}};
+  assert(lit(-1,90)===null&&lit(8,90)===null&&lit(60,90)===null,'no deflected light outside the fan');
+  const side=lit(3,90);assert(side.share>.02&&side.share<.3&&side.X.every(x=>abs(x)>shot.r*cv.width/shot.W*1.1)&&side.X.some(x=>x>0)&&side.X.some(x=>x<0),'flashes at both ends '+side.share);snapshot('flashEnds');
+  assert(lit(3,270).share>.85,'the whole ring flashes') // the rest is behind Earth
+  snapshot('flashRing');
+  // The brightness against Earth, as in the paper: for observers far away in the plane of Earth's orbit and 60 degrees from it.
+  for(const [lat,low,high,days] of [[0,1,1.6,14],[60,3,4.8,28]]){let bright=0,on=0,all=0;
+   for(const s of [1,-1])for(let l=0;l<360;l+=20)for(let k=0;k<180;k+=.6){
+    const L=T*k/180+282.9*D+.0334*sin(T*k/180),e=23.4393*D,far=[cos(lat*D)*cos(l*D),cos(lat*D)*sin(l*D)*cos(e)-s*sin(lat*D)*sin(e),cos(lat*D)*sin(l*D)*sin(e)+s*sin(lat*D)*cos(e)];
+    phase=k;sun=season(k);const w=atan2(sun[1],sun[0])-atan2(cos(e)*sin(L),cos(L)),F=[far[0]*cos(w)-far[1]*sin(w),far[0]*sin(w)+far[1]*cos(w),far[2]],up=dot(F,sun);all++;
+    if(up>0&&up<sin(fan.most)){on++;bright+=flashes(F,panelFrame(sun)).level}}
+   assert(bright/on>low&&bright/on<high&&abs(on/all*365-days)<2,'brightness of the flash '+[lat,bright/on,on/all*365])}
+  // Side view looks into the brightest beam on any date.
+  for(const k of [0,84,130]){phase=k;zoom=3;$('sideView').onclick();const up=asin(dot(frame(az,el)[2],sun))/D;assert(!fromSun&&zoom===1&&up>4&&up<5.2&&view.flash.level>10,'side view '+[k,up,view.flash?.level])}
+  // The Surface deflects too: both ends flash, and only on the side that the Sun meets.
+  mode=0;update();phase=84;
+  $('sideView').onclick();assert(view.flash.level>30&&view.flash.level<90&&view.flash.glare.some(v=>v>0),'flash of the Surface '+view.flash.level);snapshot('flashSurface');
+  {const lf=panelFrame(sun),around=[];for(let i=0;i<72;i++){const v=T*i/72,F=sun.map((q,c)=>q*sin(fan.lean)+cos(fan.lean)*(cos(v)*lf[0][c]+sin(v)*lf[1][c]));around.push(flashes(F,lf).level)}
+   // All light that is not caught again leaves into the ring of directions: power over that of Earth lit by half.
+   const mean=around.reduce((a,b)=>a+b)/72,all=received(powerRow(phase))/fluxAt(phase)/(1.361e-6*R*R)/T*2*sin(fan.lean)/sin(fan.most)**2*PI/.25;
+   assert(mean>.75*all&&mean<all&&around.some(v=>!v),'light of the Surface '+[mean,all])}
+  panelNow.deflected=0;assert(!flashes(frame(az,el)[2],panelFrame(sun)),'no flash of the Surface without deflected light');panelNow.deflected=30;mode=1;update();
+  panelNow.deflected=0;layOut();assert(lit(3,270)===null,'nothing deflected');panelNow.deflected=30;layOut();[az,el,phase,mask,mode,coreSide]=was;update()}
+ // The sunlit side of BELT reflects a tenth of visible light: brighter than Europe on the map, darker than the Sahara.
+ {const at=(lat,lon)=>{const i=4*(floor((90-lat)/180*1024)*2048+floor((lon+180)/360*2048));return (tex[0][i]+tex[0][i+1]+tex[0][i+2])/3};
+  assert(at(-10,-130)<at(50,10)&&at(50,10)<beltTone()&&beltTone()<at(23,12)&&at(23,12)<at(72,-40),'brightness of BELT '+[at(50,10),beltTone(),at(23,12)]);
+  for(const q of bandTones())assert(abs(sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2)-beltTone())<.01,'all bands equally bright');
+  for(let q=0;q<.885;q+=.01)assert(groundTone(q+.01)>groundTone(q),'brighter with a higher share')}
  // Every size: whole panels, the bands in order, no edge below 400 km.
  for(const d of sizes){const {orbits,panels}=layouts[d];assert(orbits.every(([h,n],i)=>n>=4&&Number.isInteger(n)&&h>=400+d/2&&h<TOP-R&&(!i||h-orbits[i-1][0]>2.544*d-1e-3)),'orbits '+d);if(d>141)assert(panels[0]===layouts[d].first.panels[0],'one orbit '+d)}
  // Heavier panels and more deflected light leave more orbits.
