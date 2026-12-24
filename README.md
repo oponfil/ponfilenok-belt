@@ -6,7 +6,9 @@ An interactive 3D model of the Belt of Eternal Light (BELT): Sun-facing orbital 
 
 ## Run it
 
-Download [ponfilenok-belt.html](ponfilenok-belt.html) (the button "Download raw file" on its page) and open it in Chrome. It is one file with the code, the tables and the Earth maps inside. It needs no server and no internet connection.
+Open **[belt.entropianism.org](https://belt.entropianism.org)** in Chrome. The first visit loads about 4 MB.
+
+To use it offline, download [ponfilenok-belt.html](ponfilenok-belt.html) (the button "Download raw file" on its page) and open the file in Chrome. It is one file with the code, the tables and the Earth maps inside. It needs no server and no internet connection.
 
 With a connection, the magnifier and the enlarged scene also load satellite imagery from EOX and NASA.
 
