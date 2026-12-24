@@ -26,7 +26,7 @@ Annual means at 30% efficiency, with panels of 300 g/m² that deflect 30% of the
 
 - Belt A alone, the Belt of Eternal Light, stays in full sunlight all year with square panels up to 430 km.
 - With 1 × 1 km panels the BELT gives 3.22 PW of electric power, and all four belts give 23.03 PW. Light pressure is included in both.
-- The heat of the BELT with 1 × 1 km panels adds about 2.0 W/m² to Earth's energy balance. This corresponds to roughly 1.5 °C of warming.
+- The heat of the BELT with 1 × 1 km panels adds about 2.0 W/m² to Earth's energy balance. This corresponds to roughly 1.6 °C of warming.
 
 These are optical and thermal estimates for ideal orbits and panels. [docs/model.md](docs/model.md) describes the accuracy and the simplifications.
 

@@ -113,7 +113,7 @@ All code is in `src/simulator.src`, in plain JavaScript without libraries.
 | Panel view and panel properties | `inset`, `placePanelTools`, `setPanel` |
 | Dark side of the panels | `infraredColor`, `backColors` |
 | Sunlit side of the panels, flashes of deflected light | `groundTone`, `beltTone`, `bandTones`, `aims` (in `packing`), `steeringBeams`, `beamsOf`, `beamRose` (rays in Panel view), `flashes`, `drawFlashes`, `$('sideView')` |
-| Warming of Earth | `climateSensitivity`, `doubling`, `degrees` |
+| Warming of Earth | `warmingPerWatt`, `roughFrom`, `degrees` |
 | The Sun in the background | `sunPoint`, `drawSun` |
 | Panel shading | `openLight`, `surfacePower`, `cycleMetric` |
 | 3D scene: a software renderer that draws every pixel | `mesh`, `panelMesh`, `ribbonMesh`, `paint` |

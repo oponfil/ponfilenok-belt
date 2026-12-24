@@ -627,11 +627,12 @@ function reflected(d,m,k){
 }
 // Heat balance of the active bands for the annual mean light they receive (PW).
 const earthArea=4*PI*R*R*1e6,sigma=5.670374e-8;
-// Equilibrium warming from doubled CO2 in °C, best estimate and likely range, and the
-// forcing that causes it in W/m2 (IPCC AR6, chapter 7). Warming is taken proportional to forcing.
 // Temperature of a surface that radiates q W/m2 with emissivity e.
 const celsius=(q,e)=>(max(0,q)/(e*sigma))**.25-273.15;
-const climateSensitivity=[3,2.5,4],doubling=3.93;
+// Equilibrium warming of Earth in °C for each W/m2 of net effect: best estimate and likely range, as in the paper. 0.8 is the
+// rounded middle of two estimates: 0.6 to 1.0 from CO2 (IPCC AR6, chapter 7) and 0.7 to 0.9 from a brighter Sun in two climate
+// models (Wolf and Toon, 2014 and 2015). From "roughFrom" W/m2 the page calls the result a rough estimate.
+const warmingPerWatt=[.8,.6,1],roughFrom=8;
 function heatBalance(d,m,light){
  const {absorptance,deflected,emissivity,onboard}=panelNow,a=absorptance/100,e=emissivity/100,sent=efficiency*(1-onboard/100),aside=a*deflected/100,kept=a-aside-sent;
  const live=liveBands(d,m),on=bits(live);
@@ -1877,7 +1878,7 @@ function influence(effect,unit){
 }
 // Temperature change of column j caused by x PW of heat.
 function degrees(x,j){
- if(j===4)return x*1e15/earthArea*climateSensitivity[0]/doubling;
+ if(j===4)return x*1e15/earthArea*warmingPerWatt[0];
  const e=panelNow.emissivity/100,area=balance.faces[j];
  return celsius(balance.load[j]/area,e)-celsius((balance.load[j]-x)/area,e)
 }
@@ -1947,9 +1948,9 @@ function totalDetails(j){
  lines.splice(1,0,heatingName()+signed(heat,2)+tr(' PW, ',' ПВт, ')+(earth?perArea(heat):warm(2)));
  lines.push(netName()+signed(net,2)+tr(' PW, ',' ПВт, ')+(earth?perArea(net):warm(0)));
  if(earth){
-  const [best,low,high]=climateSensitivity.map(q=>signed(q*f/doubling,1));
+  const [best,low,high]=warmingPerWatt.map(q=>signed(q*f,1));
   lines.push(tr('Warming: ≈ '+best+' °C, likely '+low+' to '+high+', after centuries','Потепление: ≈ '+best+' °C через столетия, вероятно от '+low+' до '+high));
-  if(abs(f)>=2*doubling)lines.push(tr('Rough estimate: above 8 W/m² most climate models warm more','Грубая оценка: выше 8 Вт/м² большинство моделей климата дают большее потепление'))
+  if(abs(f)>=roughFrom)lines.push(tr('Rough estimate: at such fluxes some climate models warm much more','Грубая оценка: при таких потоках некоторые модели климата дают намного большее потепление'))
  }
  lines.push(netNote(earth))
  return lines.join('\n')

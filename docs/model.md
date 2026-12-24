@@ -228,22 +228,27 @@ For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W
 
 The simulator converts the net effect ΔF into degrees with the simplest climate model, in which warming is proportional to the change in the energy balance:
 
-ΔT = S · ΔF / 3.93 W/m²
+ΔT = κ · ΔF, with κ = 0.8 °C per W/m², likely range 0.6–1.0
 
-S is the equilibrium climate sensitivity, the final warming from doubled CO₂: 3 °C, likely range 2.5–4 °C. 3.93 W/m² is the change caused by doubled CO₂. Both come from [IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/). This gives about 0.76 °C per W/m².
+ΔT is the final warming, after the climate has adjusted. The paper uses the same value. It is the rounded middle of two estimates:
+
+- **Carbon dioxide.** Doubled CO₂ changes the energy balance by 3.93 W/m² and finally warms Earth by 3 °C, likely range 2.5–4 °C ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). This gives 0.6–1.0 °C per W/m².
+- **A brighter Sun.** In two climate models of Wolf and Toon ([2014](https://doi.org/10.1002/2013GL058376), [2015](https://doi.org/10.1002/2015JD023302)) an addition of 27–34 W/m² gives 0.7–0.9 °C per W/m².
+
+The likely range is the wider one, from CO₂.
 
 | Side, km | Bands | Net effect, W/m² | Temperature change, °C | Range, °C |
 |---|---|---|---|---|
-| 1 | A | +1.98 | +1.5 | 1.3–2.0 |
-| 1 | A+B+C | +8.19 | +6.3 | 5.2–8.3 |
-| 228 | A+B+C | +9.12 | +7.0 | 5.8–9.3 |
-| 3,709 | A | +20.62 | +16 | 13–21 |
+| 1 | A | +1.98 | +1.6 | 1.2–2.0 |
+| 1 | A+B+C | +8.19 | +6.6 | 4.9–8.2 |
+| 228 | A+B+C | +9.12 | +7.3 | 5.5–9.1 |
+| 3,709 | A | +20.62 | +16 | 12–21 |
 
 Limits of this estimate:
 
 - It applies after the climate has fully adjusted to a constant load, which takes centuries.
-- It works best for a few W/m². In 13 of 14 climate models each further doubling of CO₂ warms more than the previous one ([Bloch-Johnson et al., 2021](https://centaur.reading.ac.uk/97773/)). Above about 8 W/m², the value for two doublings, the result is rough and probably too low. The simulator says so.
-- Heat from the panels is assumed to warm the surface as much as the same change caused by CO₂. The upper atmosphere absorbs part of it, so the true effect may differ.
+- It is most reliable for a few W/m². Climate models disagree about larger additions. Those of Wolf and Toon still give 0.7–0.9 °C per W/m² at 27–34 W/m². In the model of [Leconte et al., 2013](https://doi.org/10.1038/nature12827) the warming is much stronger, about 2 °C per W/m² at an addition of the order of 20 W/m². For CO₂, each further doubling warms more than the previous one in 13 of 14 climate models ([Bloch-Johnson et al., 2021](https://centaur.reading.ac.uk/97773/)). From 8 W/m² the simulator therefore calls the result a rough estimate.
+- Heat from the panels is assumed to warm the surface as much as the same change caused by CO₂ or by a brighter Sun. The upper atmosphere absorbs part of it, so the true effect may differ.
 
 ## Mutual influence
 

@@ -280,11 +280,11 @@ assert(dateWeight.length===45&&abs(dateWeight.reduce((a,b)=>a+b)-meanFlux)<1e-12
  // Surface B never overlaps itself.
  set(2,331,0);let open=0;for(let k=0;k<180;k++)open+=openLight(k)/180;near(earthShadow(1)+means[1],open,1e-3*open,'surface B');
  [mask,mode,coreSide]=save;update()}
-// Degrees: 3 °C (2.5 to 4) for each 3.93 W/m2.
-{const read=()=>totalDetails(4),has=(...a)=>a.forEach(x=>assert(read().includes(x),x+' in '+read()));has('Net: +6.45 PW, +12.63 W/m²','Heating: +6.55 PW, +12.82 W/m²','0.08% of its sunlight','≈ +9.6 °C, likely +8.0 to +12.9','Rough estimate','counts as 71%');
+// Degrees: 0.8 °C (0.6 to 1.0) for each W/m2, as in the paper.
+{const read=()=>totalDetails(4),has=(...a)=>a.forEach(x=>assert(read().includes(x),x+' in '+read()));has('Net: +6.45 PW, +12.63 W/m²','Heating: +6.55 PW, +12.82 W/m²','0.08% of its sunlight','≈ +10.1 °C, likely +7.6 to +12.6','Rough estimate: at such fluxes','counts as 71%');
  assert(totalDetails(0).startsWith('All effects on belt A\\nHeating: +')&&totalDetails(0).includes('counts as 90%')&&$('matrix').innerHTML.includes('data-tip="'+totalDetails(0)),'band details '+totalDetails(0));
- assert(abs(influenceTotal(0,1)[4]-influenceTotal(0,0)[4]*1e15/earthArea*3/3.93)<1e-9,'degrees of Earth');
- const save=[mask,coreSide];mask=1;coreSide=1;update();has('+2.92 W/m²','≈ +2.2 °C, likely +1.9 to +3.0');assert(!read().includes('Rough'),'BELT');[mask,coreSide]=save;update()}
+ assert(abs(influenceTotal(0,1)[4]-influenceTotal(0,0)[4]*1e15/earthArea*.8)<1e-9,'degrees of Earth');
+ const save=[mask,coreSide];mask=1;coreSide=1;update();has('+2.92 W/m²','≈ +2.3 °C, likely +1.8 to +2.9');assert(!read().includes('Rough'),'BELT');[mask,coreSide]=save;update()}
 // The Sun behind Earth and next to it.
 {const was=[az,el,phase,mask];mask=0;phase=83;sun=season(phase);const lon=atan2(sun[1],sun[0]),lat=asin(sun[2]);
  const look=(da,name)=>{az=lon+PI+da;el=-lat;update();draw();const W=cv.width,H=cv.height,p=sunPoint(W,H,frame(az,el));snapshot(name);return p&&scene.getImageData(Math.round(p[0]),Math.round(p[1]),1,1).data};
