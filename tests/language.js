@@ -1,11 +1,11 @@
 // Language checks: every text has a Russian version, and both versions show the same figures. Run: node tests/language.js
-const fs=require('fs'),path=require('path'),{createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=1,requestAnimationFrame=f=>queueMicrotask(f);
+const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=1,requestAnimationFrame=f=>queueMicrotask(f);
 const box=()=>({contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},attributes:{},setAttribute(k,v){this.attributes[k]=v},parts:{},querySelector(k){return this.parts[k]??=box()},appendChild(a){this.children.push(a)}});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{attributes:{},setAttribute(k,v){this.attributes[k]=v},classList:{toggle(){}},style:{},clientWidth:w,clientHeight:h}),row=n=>({children:Array.from({length:n},box)});
 const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),models:row(2),measure:row(2),effect:row(3),unit:row(2)},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
-const html=fs.readFileSync(path.resolve(__dirname,'../ponfilenok-belt.html'),'utf8'),markup=html.split('<main>')[1].split('<script>')[0].replace(/base64,[^"]*/g,'');
+const {code,markup,opening,partCount}=require('./page.js');
 elements.sizeLabels={children:[1,3,10,30,100,228,430].map(n=>({...box(),textContent:String(n)}))};
-eval(html.split('<script>')[1].split('</script>')[0].replace('tex=a;draw()','tex=a;draw();test()')+`
+eval(code.replace('tex=a;draw()','tex=a;draw();test()')+`
 function test(){
 const assert=(v,s)=>{if(!v)throw Error(s)},letters=s=>s.replace(/&[a-z]+;/g,' ').replace(/<[^>]*>/g,' ');
 // The markup.
@@ -45,5 +45,19 @@ setLanguage('ru');
 assert([1,2,5,11,12,21,22,25,101,111,196].map(orbitWord).join()==='орбита,орбиты,орбит,орбит,орбит,орбита,орбиты,орбит,орбита,орбит,орбит','plural forms');
 $('language').onclick();assert(lang==='en'&&$('site').href==='https://entropianism.org/'&&$('language').textContent==='RU','to English');
 $('language').onclick();assert(lang==='ru'&&$('site').href==='https://entropianism.org/ru/'&&$('language').textContent==='EN','to Russian');
+// While the page loads: the first language, the bar, and the language button before the rest is there.
+{const start=(address,saved,browser)=>{
+  const at={name:{dataset:{en:'Ponfilenok Belt',ru:'Пояс Понфилёнка'}},language:{},loading:{firstChild:{style:{}},setAttribute(k,v){this[k]=v}}},parts=[],kept={},win={},classes=new Set;let tick;
+  const root={classList:classes},doc={documentElement:root,getElementById:id=>at[id],getElementsByClassName:()=>parts};
+  new Function('window','document','localStorage','location','navigator','history','setInterval','clearInterval','keepLanguage',opening.replace('window.keepLanguage=','keepLanguage=window.keepLanguage=').replaceAll('moveBar(','window.moveBar('))
+   (win,doc,{getItem:()=>saved,setItem:(k,v)=>kept[k]=v},{search:address,hash:''},{language:browser},{replaceState:(a,b,url)=>kept.url=url},go=>{tick=go;return 1},()=>tick=null);
+  return {at,parts,kept,win,classes,root,tick:()=>tick?.(),counting:()=>!!tick}};
+ for(const [address,saved,browser,want] of [['','','ru-RU','ru'],['','','de','en'],['','en','ru','en'],['?lang=ru','en','en','ru'],['?lang=en','ru','ru','en']])assert(start(address,saved,browser).root.lang===want,'first language '+[address,saved,browser]);
+ const s=start('','','en-US'),{at}=s,shift=()=>+/-?[0-9.]+/.exec(at.loading.firstChild.style.transform)[0];
+ assert(s.classes.has('loading')&&at.language.textContent==='RU'&&at.name.textContent==='Ponfilenok Belt','loading in English');
+ at.language.onclick();assert(s.root.lang==='ru'&&s.kept.language==='ru'&&s.kept.url==='?lang=ru'&&at.language.textContent==='EN'&&at.name.textContent==='Пояс Понфилёнка','language while loading');
+ let last=-101;for(let i=0;i<partCount;i++){s.parts.push(0);s.tick();assert(shift()>last,'the bar moves');last=shift()}
+ assert(abs(last+50)<1e-9&&at.loading['aria-valuenow']===50,'half of the bar for the tables '+last);s.win.stopCounting();assert(!s.counting(),'stops counting');
+ assert(packing.step()===1,'all altitudes are ready')}
 clearTimeout(sweepTimer);console.log('Language checks passed: '+fixed.length+' fixed and '+count+' written texts')
 }`);

@@ -8,9 +8,8 @@ const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio
 const box=()=>({contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(){},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},classList:{toggle(){}},style:{},setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h}),clientWidth:w,clientHeight:h});
 const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),styles:{children:[box(),box()]},models:{children:[box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
-const html=fs.readFileSync(path.resolve(__dirname,'../ponfilenok-belt.html'),'utf8');
 elements.sizeLabels={children:[1,3,10,30,100,430].map(n=>({...box(),textContent:String(n)}))};
-eval(html.split('<script>')[1].split('</script>')[0].replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
+eval(require('./page.js').code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
 function test(){
 const assert=(v,s)=>{if(!v)throw Error(s)},near=(a,b,e,s)=>assert(abs(a-b)<=e,s+' '+a+' '+b);
 const key=(code,more={})=>window.onkeydown({code,key:code==='Escape'?'Escape':'m',preventDefault(){},...more});

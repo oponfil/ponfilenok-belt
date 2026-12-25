@@ -109,11 +109,13 @@ The tables contain geometry only. The page multiplies them by the sunlight of ea
 
 `build.py` replaces placeholders in the template with the tables and Earth maps. It also checks the tables: complete size range, orbits equal to `core_A.csv` and `large.bin`, altitude limits and spacing between orbits. It stops on any mismatch.
 
-`bands.bin`, `heat.bin` and the shadow part of `large.bin` are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 5 MB that works without a server or a connection.
+`bands.bin`, `heat.bin` and the shadow part of `large.bin` are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 5 MB that works without a server or a connection. The tables and maps stand in it before the main script, as base64 text in parts of 64 KB (`<script type="text/plain" class="part …">`).
 
 ## The page
 
 All code is in `src/simulator.src`, in plain JavaScript without libraries.
+
+While the page opens, only the line with the name and a bar are visible (class `loading` on the root element). A short script, `opening`, stands before the tables. It chooses the language, makes its button work and moves the bar: the first half counts the parts of the tables that have arrived. Then `openPage` in the main script prepares the altitudes of `packing` in short pieces and moves the bar on. The first layout and the first picture are one piece of a second or two. Meanwhile the bar moves by itself with a CSS transition. Then everything appears at once.
 
 | Part | Where to look |
 |---|---|
@@ -187,7 +189,7 @@ npm test
 
 Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure. It draws the planned orbits of all neighbours at 100 and 300 g/m². `motion.js` then flies them.
 
-`tests/frame.js` puts the scene, its overlay and the lens into one picture for the snapshots.
+`tests/page.js` takes the script and the tables out of the built page for the other tests. `tests/frame.js` puts the scene, its overlay and the lens into one picture for the snapshots.
 
 The tests run the built HTML in Node.js with a canvas library, so build first. Snapshots go to a temporary folder, and its path is printed at the end.
 

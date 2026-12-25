@@ -30,6 +30,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(344px,29%,410px);gri
 #top h1{flex:1;margin:0;font-size:16px;font-weight:650;letter-spacing:-.2px;white-space:nowrap}
 #top a{display:grid;place-items:center;height:33px;border-radius:7px}#top a:focus-visible{outline:2px solid var(--cyan)}#logo{display:block;width:35px;height:35px}#site img{display:block;width:36px;height:36px}#github{width:30px;color:#b1c7da}#github:hover{color:white}#github svg{width:21px;height:21px}#site:hover img{filter:brightness(1.25)}
 #language{width:36px;min-height:31px;padding:6px 0;font-weight:600;color:#b1c7da}
+/* While the page loads, only the line with the name and a bar in the middle are visible. The bar moves on its own
+   between two steps, also when the calculation keeps the page busy, because it is animated with "transform" alone. */
+#loading{position:fixed;left:50%;top:50%;width:min(320px,70vw);height:6px;margin:-3px 0 0;transform:translateX(-50%);border-radius:3px;overflow:hidden;background:#1a2a3c}
+#loading i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#39a9b8,var(--cyan));transform:translateX(-100%);transition:transform .3s ease-out;will-change:transform}
+html:not(.loading) #loading{display:none}.loading :is(#view,.panel){visibility:hidden;opacity:0}#view,.panel{transition:opacity .35s}
 #lensSpin{position:absolute;width:30px;height:30px;border-radius:50%;pointer-events:none;background:#07111ecc;box-shadow:0 0 0 3px #07111ecc}
 #lensSpin:after{content:"";position:absolute;inset:3px;border-radius:50%;border:3px solid #ffffff38;border-top-color:#f59331;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -119,7 +124,30 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 #sizeLabels{display:flex;gap:4px;margin-top:6px}#sizeLabels button{padding:6px 0;flex:1;font-size:11px;font-variant-numeric:tabular-nums}#sizeLabels button.active{border-color:#4b939a;background:#18383f;color:#a5fffb}
 </style></head><body>
 <main>
-<header id="top"><img id="logo" src="data:image/svg+xml;base64,BELTLOGO" alt=""><h1>Ponfilenok Belt</h1><a id="site" href="https://entropianism.org/" target="_blank" rel="noopener" data-hint="Entropianism, the website of the author" aria-label="Entropianism, the website of the author"><img src="data:image/png;base64,LOGODATA" alt=""></a><a id="github" href="https://github.com/oponfil/ponfilenok-belt" target="_blank" rel="noopener" data-hint="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><button id="language" type="button"></button></header>
+<header id="top"><img id="logo" src="data:image/svg+xml;base64,BELTLOGO" alt=""><h1 id="name" data-en="Ponfilenok Belt" data-ru="Пояс Понфилёнка">Ponfilenok Belt</h1><a id="site" href="https://entropianism.org/" target="_blank" rel="noopener" data-hint="Entropianism, the website of the author" aria-label="Entropianism, the website of the author"><img src="data:image/png;base64,LOGODATA" alt=""></a><a id="github" href="https://github.com/oponfil/ponfilenok-belt" target="_blank" rel="noopener" data-hint="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><button id="language" type="button"></button></header>
+<div id="loading" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<script id="opening">
+'use strict';
+// Runs before the rest of the page arrives: shows the bar and makes the choice of the language work at once.
+(()=>{
+ const root=document.documentElement,at=id=>document.getElementById(id),bar=at('loading'),parts=document.getElementsByClassName('part');
+ // The address (?lang=ru) decides first, then the last choice on this computer, then the browser.
+ let saved;try{saved=localStorage.getItem('language')}catch{}
+ const show=to=>{const ru=to==='ru';root.lang=to;at('name').textContent=at('name').dataset[to];at('language').textContent=ru?'EN':'RU';bar.setAttribute('aria-label',ru?'Загрузка':'Loading')};
+ window.keepLanguage=to=>{
+  try{localStorage.setItem('language',to)}catch{}
+  try{history.replaceState(null,'','?lang='+to+location.hash)}catch{}
+ };
+ at('language').onclick=()=>{show(root.lang==='ru'?'en':'ru');keepLanguage(root.lang)};
+ show(/^ru/i.test(new URLSearchParams(location.search).get('lang')||saved||navigator.language)?'ru':'en');
+ // Moves the bar to this share in so many seconds.
+ window.moveBar=(share,seconds=.3)=>{const i=bar.firstChild;i.style.transition='transform '+seconds+'s ease-out';i.style.transform='translateX('+(100*share-100)+'%)';bar.setAttribute('aria-valuenow',Math.round(100*share))};
+ // The tables and maps come in parts of equal length. The first half of the bar counts them.
+ const count=()=>moveBar(.03+.47*parts.length/PARTSCOUNT),timer=setInterval(count,80);
+ window.stopCounting=()=>{count();clearInterval(timer)};
+ root.classList.add('loading')
+})();
+</script>
 <div id="view">
 <div id="stage"><canvas id="sky" aria-label="Orbital model. Drag to rotate, scroll to zoom."></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
@@ -177,7 +205,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <table id="matrix" aria-label="Influence of the orbital belts and Earth on each other"></table>
 </section>
 </div></main>
-<script>
+PARTSDATA<script>
 'use strict';
 const $=id=>document.getElementById(id),{cos,sin,abs,sqrt,atan2,asin,acos,pow,min,max,PI,floor}=Math,T=PI*2,D=PI/180,R=6378.137,TOP=R+5974.35783676733;
 // The page speaks English and Russian. tr picks one of two texts, dec sets the decimal sign,
@@ -190,7 +218,11 @@ const orbitWord=n=>tr(n===1?'orbit':'orbits',plural(n,'орбита','орбит
 // from the bottom up: A is the lower belt and B is BELT. "order" lists the numbers in the order of the letters.
 const names=['Belt of Eternal Light','Lower belt','Upper belt','Outer belt'],codes='BACD',order=[1,0,2,3],colors=['#f2f6fa','#ffc173','#35e07f','#d69afb'],limits=[[1442,2434],[800,1442],[2434,3272],[3272,TOP-R]];
 const fmt=x=>x.toLocaleString(tr('en-US','ru-RU'),{maximumFractionDigits:2,useGrouping:tr(true,'min2')}),pw=x=>dec(x.toFixed(2)),buttons=id=>Array.from($(id).children);
-const data=new Float32Array(Uint8Array.from(atob('TABLEDATA'),c=>c.charCodeAt(0)).buffer);
+// The tables and maps stand before this script as base64 text, in parts, so that the page can show how much has arrived.
+window.stopCounting?.();
+const embedded=name=>Array.from(document.querySelectorAll('.part.'+name),e=>{e.remove();return e.textContent}).join('');
+const bytes=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+const data=new Float32Array(bytes(embedded('surface')).buffer);
 let mask=1,mode=1,phase=83,fromSun=false,az=1.19,el=.32,zoom=1,means,series,year,drag=null; // series: 180 steps, year: 365 days
 // Surface table: 180 dates, 16 band selections, 29 values in PW at the mean distance from the Sun.
 const value=(k,c=mask)=>data.subarray((k*16+c)*29,(k*16+c+1)*29);
@@ -287,8 +319,8 @@ function inflate(src,size){
  if(o!==size)throw Error('Corrupt table');
  return out
 }
-const unpack=(text,size)=>inflate(Uint8Array.from(atob(text),c=>c.charCodeAt(0)),size);
-const bandBytes=unpack('BANDSDATA',BANDSSIZE),heatBytes=unpack('HEATDATA',HEATSIZE);
+const unpack=(text,size)=>inflate(bytes(text),size);
+const bandBytes=unpack(embedded('bands'),BANDSSIZE),heatBytes=unpack(embedded('heat'),HEATSIZE);
 const layouts=(()=>{
  const buf=bandBytes.buffer,view=new DataView(buf),list=[null];
  for(let d=sizeMin,at=0;d<=sizeMax;d++){
@@ -308,7 +340,7 @@ const layouts=(()=>{
 // it passes between the panels, which are almost edge-on to it. The whole fan avoids Earth by 100 km.
 // The orbits of A and B stay nested as seen from the Sun on every date, with the same free gap as in core_A.py.
 // Orbits of C and D cross in this view and keep the altitude step of bands.cpp at every point.
-const beltMax=141,atSparse=new Float32Array(Uint8Array.from(atob('SPARSEDATA'),c=>c.charCodeAt(0)).buffer);
+const beltMax=141,atSparse=new Float32Array(bytes(embedded('sparse')).buffer);
 const through=(v,q)=>v[0]*(1-q)*(1-2*q)+4*v[1]*q*(1-q)+v[2]*q*(2*q-1); // parabola through q = 0, 0.5 and 1
 // The beam cannot be brighter than the Sun, whose disk has the angular radius rho, and a flat panel cannot shine along
 // itself. If the beam is not wider than the Sun sideways, it takes at least the angles from 0 to "most" above the panel,
@@ -352,7 +384,11 @@ const packing=(()=>{
   const o=circle(h);
   return {...o,force:days.map(({s,f})=>{const x=s[1],y=s[0]*o.si+s[2]*o.co,S=sqrt(x*x+y*y);return forces(o.a,S).map(([p,q])=>[f*(p*x-q*y)/S,f*(p*y+q*x)/S])})}
  };
- let prepared;
+ // This does not depend on the panels and is done once, one altitude at a time. It takes about half of the time in which the page opens.
+ const altitudes=[lower,middle,upper],ready=altitudes.map(()=>[]);let prepared=0;
+ const all=lower.length+middle.length+upper.length;
+ // Prepares the next altitude. Returns the share that is done.
+ const step=()=>{const i=ready.findIndex((v,i)=>v.length<altitudes[i].length);if(i<0)return 1;ready[i].push(prepare(altitudes[i][ready[i].length]));return ++prepared/all};
  function fourier(re,im,sign){
   for(let i=1,j=0;i<N;i++){let k=N>>1;for(;j&k;k>>=1)j^=k;j^=k;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let l=2;l<=N;l*=2)for(let k=0;k<l/2;k++){const c=cos(T*k/l),s=sign*sin(T*k/l);for(let i=k;i<N;i+=l){const j=i+l/2,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}
@@ -454,10 +490,10 @@ const packing=(()=>{
   const parts=[[j,j]];while(from[j]>=0){const i=from[j];if(i===j-1)parts[parts.length-1][0]=i;else parts.push([i,i]);j=i}
   return parts // from the top down
  }
- return (mass,deflected,absorptance)=>{
-  prepared??=[lower,middle,upper].map(v=>v.map(prepare));
+ return Object.assign((mass,deflected,absorptance)=>{
+  while(step()<1);
   const push=(1-deflected)*(2-absorptance)+deflected*(1+fan.lean);
-  const [under,belt,over]=prepared.map(v=>v.map(o=>shift(o,mass,push,deflected))),beams=prepared.flatMap((v,i)=>v.map((o,j)=>aims({...[under,belt,over][i][j],force:o.force},deflected))),inner=[under.map(outline),belt.map(outline)];
+  const [under,belt,over]=ready.map(v=>v.map(o=>shift(o,mass,push,deflected))),beams=ready.flatMap((v,i)=>v.map((o,j)=>aims({...[under,belt,over][i][j],force:o.force},deflected))),inner=[under.map(outline),belt.map(outline)];
   const mix=(p,q,w)=>p.map((v,j)=>v+w*(q[j]-v));
   const between=(list,h)=>{
    let lo=0,hi=list.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(list[m].h<=h)lo=m;else hi=m}
@@ -545,7 +581,7 @@ const packing=(()=>{
    const a=d>beltMax?[{...top,n:single}]:middleBand(d);
    return [...upperBands(d,a[0]).reverse(),...a,...lowerBand(d,a[a.length-1])].reverse()
   },{beams})
- }
+ },{step})
 })();
 // Lays all bands out for the chosen panels. Every size is calculated when it is first needed. The tables of
 // light and heat were calculated for the orbits of bands.bin. "ratio" tells for each band how many of these
@@ -567,7 +603,7 @@ function layOut(){
 function bandAt(h){return h<1442?1:h<2434?0:h<3272?2:3}
 // The page opens with the design of the paper: BELT alone (mask 1) with 1 km squares.
 let coreSide=1,panelSide=coreSide,SQ,tracks=[];
-const coreShadows=new Float32Array(unpack('CORESHADOWS',SHADOWSSIZE).buffer);
+const coreShadows=new Float32Array(unpack(embedded('shadows'),SHADOWSSIZE).buffer);
 // Up to 430 km (litMax) BELT alone is never shaded and never shades Earth.
 const clearCore=()=>mode&&mask===1&&panelSide<=litMax;
 function shadowIndex(d,k){return ((d-litMax-1)*180+k)*2}
@@ -587,7 +623,7 @@ const heatShares=(()=>{
  return (d,m,c)=>{const i=start[d][m]+13*bits(m).indexOf(c),v=Array.from(table.subarray(i,i+6),v=>v/65535);return {to:v.slice(0,5),earth:v[4],lit:v[5],front:Array.from(signed16.subarray(i+6,i+13),v=>v/65535)}}
 })();
 // The same for the Surface, from surface_heat.cpp, with the areas of the bands in km2.
-const surfaceTable=new Float32Array(Uint8Array.from(atob('SURFACEHEAT'),c=>c.charCodeAt(0)).buffer);
+const surfaceTable=new Float32Array(bytes(embedded('surfaceHeat')).buffer);
 const surfaceShares=(()=>{
  const rows=[];let at=4;for(let m=1;m<16;m++){rows[m]=[];for(const c of bits(m)){const v=Array.from(surfaceTable.subarray(at,at+=14));rows[m][c]={to:v.slice(0,5),earth:v[5],lit:v[6],front:v.slice(7)}}}
  return (m,c)=>rows[m][c]
@@ -2145,6 +2181,7 @@ $('lensAuto').onclick=()=>{if(lensAuto)setMagnification(lensZoom(shot.r));else{l
 // Over its own controls the lens stays where it was, so that the change is visible.
 $('lensBox').onpointerleave=e=>{if(e.pointerType!=='touch'&&!$('stage').contains(e.relatedTarget)){outside=true;showLens()}};
 window.onkeydown=e=>{
+ if(!means)return;
  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.tagName==='SELECT')return;
  // The physical key also works with non-Latin keyboard layouts.
  if(e.code==='KeyM'){e.preventDefault();setLens(!lensOn)}
@@ -2207,9 +2244,9 @@ function setWide(on){
  curve();draw()
 }
 $('widen').onclick=()=>setWide(!wide);
-window.onresize=()=>{curve();drawSweep();redraw()};
+window.onresize=()=>{if(means){curve();drawSweep();redraw()}}; // there are no figures yet while the page opens
 if(typeof ResizeObserver!=='undefined'){
- const resizePlots=new ResizeObserver(()=>{curve();drawSweep()});
+ const resizePlots=new ResizeObserver(()=>{if(means){curve();drawSweep()}});
  resizePlots.observe(chart);resizePlots.observe(sweep);
 }
 // Russian for the fixed texts: the markup above and the names of the bands.
@@ -2253,14 +2290,8 @@ if(page){
  document.addEventListener('focusin',e=>{if(e.target.matches('[data-hint]:focus-visible'))wait(e.target)});
  for(const type of ['pointerdown','keydown','focusout','scroll'])document.addEventListener(type,close,true);
  const walk=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);
- for(let n;n=walk.nextNode();){const en=n.data;if(russian[en])fixedTexts.push(()=>n.data=tr(en,russian[en]))}
+ for(let n;n=walk.nextNode();){const en=n.parentNode.dataset.en??n.data;if(russian[en])fixedTexts.push(()=>n.data=tr(en,russian[en]))}
  for(const e of page.querySelectorAll('[data-hint],[aria-label],[data-tip]'))for(const key of ['data-hint','aria-label','data-tip']){const en=e.getAttribute(key);if(russian[en])fixedTexts.push(()=>e.setAttribute(key,tr(en,russian[en])))}
-}
-// The address (?lang=ru) decides first, then the last choice on this computer, then the browser.
-function firstLanguage(){
- if(typeof location==='undefined')return 'en';
- let saved;try{saved=localStorage.getItem('language')}catch{}
- return /^ru/i.test(new URLSearchParams(location.search).get('lang')||saved||navigator.language)?'ru':'en'
 }
 const setHint=(e,text)=>{e.setAttribute('data-hint',text);e.setAttribute('aria-label',text)};
 function setLanguage(to){
@@ -2271,11 +2302,20 @@ function setLanguage(to){
  const b=$('language');b.textContent=tr('RU','EN');b.lang=tr('ru','en');setHint(b,tr('Русская версия','English version'));
  update();setWide(wide);if(lensOn)redrawLens()
 }
-$('language').onclick=()=>{
- setLanguage(tr('ru','en'));
- try{localStorage.setItem('language',lang)}catch{}
- try{history.replaceState(null,'','?lang='+lang+location.hash)}catch{}
-};
-showMetric(metric);showEffect(effect);showUnit(unit);setLanguage(firstLanguage());
-Promise.all([load('data:image/jpeg;base64,DAYDATA'),load('data:image/png;base64,NIGHTDATA')]).then(a=>{tex=a;draw()});
+// Opens the page. The long calculation runs in short pieces, so that the bar moves and the links work meanwhile.
+// The pieces follow through a message channel, because timers in a hidden tab run only once a second.
+async function openPage(){
+ const maps=Promise.all([load('data:image/jpeg;base64,'+embedded('day')),load('data:image/png;base64,'+embedded('night'))]);
+ if(page){
+  const {port1,port2}=new MessageChannel(),pause=()=>new Promise(go=>{port1.onmessage=go;port2.postMessage(0)});
+  for(let share=0;share<1;){const end=performance.now()+16;while(share<1&&performance.now()<end)share=packing.step();moveBar(.5+.3*share,.1);await pause()}
+  // The rest is one piece. The bar moves on by itself, once the browser has drawn the start of the movement.
+  moveBar(.97,2.5);await new Promise(go=>{requestAnimationFrame(()=>setTimeout(go));setTimeout(go,150)})
+ }
+ showMetric(metric);showEffect(effect);showUnit(unit);setLanguage(document.documentElement?.lang==='ru'?'ru':'en');
+ $('language').onclick=()=>{setLanguage(tr('ru','en'));window.keepLanguage?.(lang)};
+ const a=await maps;tex=a;draw();
+ document.documentElement?.classList.remove('loading')
+}
+openPage();
 </script></body></html>

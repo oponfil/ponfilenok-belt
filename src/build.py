@@ -52,9 +52,15 @@ def deflate(b):
 for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('SHADOWSSIZE',len(shadows))]:
     assert s.count(tag)==1,tag
     s=s.replace(tag,str(n))
-for tag,f in [('CORESHADOWS',deflate(shadows)),('BANDSDATA',deflate(bands)),('HEATDATA',deflate(heat)),('TABLEDATA',film),('SURFACEHEAT',warm),('SPARSEDATA',sparse),('DAYDATA',Path('../data/earth.jpg').read_bytes()),('NIGHTDATA',Path('../data/night.png').read_bytes())]:
- assert s.count(tag)==1,tag
- s=s.replace(tag,b64encode(f).decode())
+# The tables and maps go into the page as base64 text in parts of equal length, which the page counts while it loads.
+PART=65536;parts=[]
+for name,f in [('surface',film),('bands',deflate(bands)),('heat',deflate(heat)),('sparse',sparse),('shadows',deflate(shadows)),('surfaceHeat',warm),('day',Path('../data/earth.jpg').read_bytes()),('night',Path('../data/night.png').read_bytes())]:
+    assert s.count(f"embedded('{name}')")==1,name
+    text=b64encode(f).decode()
+    parts+=[f'<script type="text/plain" class="part {name}">{text[i:i+PART]}</script>\n' for i in range(0,len(text),PART)]
+for tag,text in [('PARTSCOUNT',str(len(parts))),('PARTSDATA',''.join(parts))]:
+    assert s.count(tag)==1,tag
+    s=s.replace(tag,text)
 # The logo of the belt is in the browser tab and next to the name, the one of Entropianism on the link to the website.
 for tag,name,n in [('BELTLOGO','belt.svg',2),('LOGODATA','logo.png',1)]:
     assert s.count(tag)==n,tag

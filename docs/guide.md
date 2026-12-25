@@ -1,6 +1,6 @@
 # Using the simulator
 
-Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and 1 × 1 km panels, the baseline design. Reload the page to return every setting to its default. The physics is described in [model.md](model.md).
+Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and 1 × 1 km panels, the baseline design. The page takes several seconds to open, longer on a phone: a bar shows the progress, and then the scene and the controls appear together. Reload the page to return every setting to its default. The physics is described in [model.md](model.md).
 
 The line with the name stands above the panel on the right, on a phone above the scene. The black hole and the cat next to it open the website of Entropianism and the source code on GitHub, and the button switches between English and Russian. The first visit follows the language of the browser, later ones your last choice. An address with `?lang=ru` or `?lang=en` always opens in that language.
 

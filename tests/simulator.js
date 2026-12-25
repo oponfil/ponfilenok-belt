@@ -8,10 +8,9 @@ const {createCanvas,Image}=require('@napi-rs/canvas'),fs=require('fs'),window={}
 const box=()=>({contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(k,v){if(k==='data-tip')this.tip=v},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},style:{},clientWidth:w,clientHeight:h});
 const elements={hud:cc(1,1),sky:cc(1024,861),chart:cc(300,115),styles:{children:[box(),box()]},models:{children:[box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
-elements.sweep=cc(296,184);const html=fs.readFileSync(require('path').resolve(__dirname, '../ponfilenok-belt.html'),'utf8');
+elements.sweep=cc(296,184);const {html,code}=require('./page.js');
 const presets=Array.from(html.split('id="sizeLabels"')[1].split('</div>')[0].matchAll(/<button[^>]*>([0-9]+)<\/button>/g),m=>+m[1]);
 elements.sizeLabels={children:presets.map(textContent=>({...box(),textContent}))};
-const code=html.split('<script>')[1].split('</script>')[0];
 eval(code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
 function test(){
 // The curve of all sizes takes about a second for each design, so it is calculated only where a check reads it.
