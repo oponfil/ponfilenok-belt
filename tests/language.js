@@ -48,7 +48,7 @@ $('language').onclick();assert(lang==='ru'&&$('site').href==='https://entropiani
 {const start=(address,saved,browser)=>{
   const at={name:{dataset:{en:'Ponfilenok Belt',ru:'Пояс Понфилёнка'}},language:{},loading:{firstChild:{style:{}},setAttribute(k,v){this[k]=v}}},parts=[],kept={},win={},classes=new Set;let tick;
   const root={classList:classes},doc={documentElement:root,getElementById:id=>at[id],getElementsByClassName:()=>parts};
-  new Function('window','document','localStorage','location','navigator','history','setInterval','clearInterval','keepLanguage',opening.replace('window.keepLanguage=','keepLanguage=window.keepLanguage=').replaceAll('moveBar(','window.moveBar('))
+  new Function('window','document','localStorage','location','navigator','history','setInterval','clearInterval','keepLanguage',opening.replace('window.keepLanguage=','keepLanguage=window.keepLanguage='))
    (win,doc,{getItem:()=>saved,setItem:(k,v)=>kept[k]=v},{search:address,hash:''},{language:browser},{replaceState:(a,b,url)=>kept.url=url},go=>{tick=go;return 1},()=>tick=null);
   return {at,parts,kept,win,classes,root,tick:()=>tick?.(),counting:()=>!!tick}};
  for(const [address,saved,browser,want] of [['','','ru-RU','ru'],['','','de','en'],['','en','ru','en'],['?lang=ru','en','en','ru'],['?lang=en','ru','ru','en']])assert(start(address,saved,browser).root.lang===want,'first language '+[address,saved,browser]);
@@ -56,7 +56,8 @@ $('language').onclick();assert(lang==='ru'&&$('site').href==='https://entropiani
  assert(s.classes.has('loading')&&at.language.textContent==='RU'&&at.name.textContent==='Ponfilenok Belt','loading in English');
  at.language.onclick();assert(s.root.lang==='ru'&&s.kept.language==='ru'&&s.kept.url==='?lang=ru'&&at.language.textContent==='EN'&&at.name.textContent==='Пояс Понфилёнка','language while loading');
  let last=-101;for(let i=0;i<partCount;i++){s.parts.push(0);s.tick();assert(shift()>last,'the bar moves');last=shift()}
- assert(abs(last+50)<1e-9&&at.loading['aria-valuenow']===50,'half of the bar for the tables '+last);s.win.stopCounting();assert(!s.counting(),'stops counting');
- assert(packing.step()===1,'all altitudes are ready')}
+ assert(abs(last)<1e-9&&at.loading['aria-valuenow']===100,'the whole bar for the tables '+last);s.win.stopCounting();assert(!s.counting(),'stops counting');
+ // Nothing is prepared until the panel properties open.
+ assert(packing.step()<.01,'no altitude is ready')}
 clearTimeout(sweepTimer);console.log('Language checks passed: '+fixed.length+' fixed and '+count+' written texts')
 }`);

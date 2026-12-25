@@ -25,6 +25,7 @@ data/layout.bin  ->  model/bands.cpp  ->  data/bands.bin   (light and shading)
 data/layout.bin  ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
 data/layout.bin  ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
 built page       ->  model/pressure_check.cpp -> data/fan.csv  (deflected light that meets panels)
+built page       ->  tests/default_plan.js -> data/plan.bin  (orbits of the default panels under light pressure)
 model/annual.cpp ->  data/surface.bin  (Surface mode)
 model/surface_heat.cpp -> data/surface_heat.bin  (heat and light from Earth in Surface mode)
 model/layout.cpp ->  data/shapes.csv, model/core_A.py -> data/core_A.csv  (only for the figure of panel shapes)
@@ -86,7 +87,13 @@ done > ../data/fan.csv
 
 Its sums for 1 km² are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`. The orbits depend on them slightly, so the values follow from repeated runs.
 
-The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
+`plan.bin` holds the orbits of the default panels under light pressure for all areas. The page could calculate them, but would open two to three seconds later. After any change of `layout.bin`, the default panels or `packing`, build the page, run this in the main folder for some seconds and build again. The build warns if the file belongs to another `layout.bin`, and `npm test` fails if it is out of date:
+
+```bash
+node tests/default_plan.js > plan.bin && mv plan.bin data/
+```
+
+For other panels the page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
@@ -99,7 +106,7 @@ clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
 
 ## Table formats
 
-All binary tables are little-endian. Only `layout.bin` has a header.
+All binary tables are little-endian. Only `layout.bin` and `plan.bin` have a header.
 
 | File | Content |
 |---|---|
@@ -109,6 +116,7 @@ All binary tables are little-endian. Only `layout.bin` has a header.
 | `heat.bin` | For each area, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches B, A, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
 | `sparse.bin` | 4 bands × 3 shares of the orbits (0, 0.5, 1) × 4 float32 shares of heat, described in `sparse.cpp` |
 | `fan.csv` | For the default panels and the seven main areas: area of one panel, area of all panels in B, A, C and D in km², then 16 shares of the deflected light of B that meets B, A, C and D, the same for A, C and D |
+| `plan.bin` | float64 density in g/m², deflected share and absorptance in %, uint32 CRC-32 of `layout.bin`. int32 number of areas, for each: float64 km², int32 number of orbits, their float64 altitudes, int32 panels and float32 eccentricities. int32 number of altitudes for the steering beam, for each: float64 altitude, 64 uint16 directions in 0.0001 radians, 64 uint16 shares in 0.0001 |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
 | `surface_heat.bin` | 4 float32 areas of B, A, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
@@ -126,13 +134,13 @@ The tables are stored as raw deflate, which the page unpacks with its own `infla
 
 All code is in `src/simulator.src`, in plain JavaScript without libraries.
 
-While the page opens, only the line with the name and a bar are visible (class `loading` on the root element). A short script, `opening`, stands before the tables. It chooses the language, makes its button work and moves the bar: the first half counts the parts of the tables that have arrived. Then `openPage` in the main script prepares the altitudes of `packing` in short pieces and moves the bar on. The first layout and the first picture are one piece of a second or two. Meanwhile the bar moves by itself with a CSS transition. Then everything appears at once.
+While the page opens, only the line with the name and a bar are visible (class `loading` on the root element). A short script, `opening`, stands before the tables. It chooses the language, makes its button work and moves the bar, which counts the parts of the tables that have arrived. Then the page opens in a fraction of a second, because the orbits of the default panels are ready in `prebuilt`. `packing` is needed only for other panels. Its slow first part, the same for all panels, starts in short pieces when the panel properties open (`prepareOrbits`).
 
 | Part | Where to look |
 |---|---|
 | Sunlight and seasons | `season`, `flux` |
 | Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
-| Orbits under light pressure | `fan`, `fanShare` (deflected light), `packing` (orbits), `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
+| Orbits under light pressure | `fan`, `fanShare` (deflected light), `packing` (orbits), `prebuilt` (orbits of the default panels), `prepareOrbits`, `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
 | Sunlight reflected by Earth | `reflected`, `waves`, `received` |
 | Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `surfaceShares`, `heatBalance`, `updateHeat` |
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |

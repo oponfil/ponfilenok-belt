@@ -93,7 +93,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
  main{display:block;height:auto}#top{border-left:0;padding:5px 14px 5px 10px}#view{grid-template-rows:auto auto}#stage{height:clamp(445px,calc(76dvh - 44px),155vw)}.panel{border-left:0;overflow:visible;scrollbar-gutter:auto;border-top:1px solid var(--line)}
  .tab button{padding:6px 8px}
 }
-@media(min-width:761px) and (max-width:1400px){.orbits{padding-left:0;margin-top:-3px;font-size:10.5px;letter-spacing:-.1px}}
+@media(max-width:1400px){.orbits{padding-left:0;margin-top:-3px;font-size:10.5px;letter-spacing:-.2px}}
 @media(max-height:740px) and (min-width:761px){section{padding-block:12px}#timeline{padding-block:10px}#chart{height:101px}}
 /* The annual graph lies over the lower right corner of a wide scene, below a narrower one. */
 @media(min-width:981px){
@@ -141,10 +141,9 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
  };
  at('language').onclick=()=>{show(root.lang==='ru'?'en':'ru');keepLanguage(root.lang)};
  show(/^ru/i.test(new URLSearchParams(location.search).get('lang')||saved||navigator.language)?'ru':'en');
- // Moves the bar to this share in so many seconds.
- window.moveBar=(share,seconds=.3)=>{const i=bar.firstChild;i.style.transition='transform '+seconds+'s ease-out';i.style.transform='translateX('+(100*share-100)+'%)';bar.setAttribute('aria-valuenow',Math.round(100*share))};
- // The tables and maps come in parts of equal length. The first half of the bar counts them.
- const count=()=>moveBar(.03+.47*parts.length/PARTSCOUNT),timer=setInterval(count,80);
+ const moveBar=share=>{const i=bar.firstChild;i.style.transition='transform .3s ease-out';i.style.transform='translateX('+(100*share-100)+'%)';bar.setAttribute('aria-valuenow',Math.round(100*share))};
+ // The tables and maps come in parts of equal length, which the bar counts.
+ const count=()=>moveBar(.03+.97*parts.length/PARTSCOUNT),timer=setInterval(count,80);
  window.stopCounting=()=>{count();clearInterval(timer)};
  root.classList.add('loading')
 })();
@@ -435,7 +434,7 @@ const packing=(()=>{
   const o=circle(h);
   return {...o,force:days.map(({s,f})=>{const x=s[1],y=s[0]*o.si+s[2]*o.co,S=sqrt(x*x+y*y);return forces(o.a,S).map(([p,q])=>[f*(p*x-q*y)/S,f*(p*y+q*x)/S])})}
  };
- // This does not depend on the panels and is done once, one altitude at a time. It takes about half of the time in which the page opens.
+ // This does not depend on the panels and is done once, one altitude at a time, when the panel properties open.
  const altitudes=[lower,middle,upper],ready=altitudes.map(()=>[]);let prepared=0;
  const all=lower.length+middle.length+upper.length;
  // Prepares the next altitude. Returns the share that is done.
@@ -678,14 +677,24 @@ const setOrbits=plan=>{lay=plan;for(const S of areas){const o=layouts[S];o.now=p
 for(const S of areas){
  const o=layouts[S];
  const settle=()=>{
-  const rings=lay(o.root,o.days?o.first.panels[0]:0,o.floor),panels=[0,0,0,0],swing=[0,0,0,0];for(const q of rings){const c=bandAt(q.h);panels[c]+=q.n;swing[c]=max(swing[c],q.e*q.a)}
+  const rings=lay(o.root,o.days?o.first.panels[0]:0,o.floor,S),panels=[0,0,0,0],swing=[0,0,0,0];for(const q of rings){const c=bandAt(q.h);panels[c]+=q.n;swing[c]=max(swing[c],q.e*(R+q.h))}
   return {orbits:rings.map(q=>[q.h,q.n,q.e]),panels,swing,ratio:panels.map((n,c)=>o.first.panels[c]?n/o.first.panels[c]:1),gain:[]}
  };
  o.now=null;for(const key of ['orbits','panels','ratio','swing','gain'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
 }
+// The page always opens with the default panels, and their orbits take several seconds. So they are ready in a table for all areas.
+// It is used only for the settings in its header, "key". "plan" gives the orbits as the result of "packing" does, by the area, its last argument.
+const prebuilt=(()=>{
+ const table=new DataView(unpack(embedded('plan'),PLANSIZE).buffer),rings={};let p=0;
+ const next=(size,get)=>()=>{p+=size;return table['get'+get](p-size,true)},real=next(8,'Float64'),whole=next(4,'Int32'),small=next(4,'Float32'),tiny=next(2,'Uint16'),list=(n,get)=>Array.from({length:n},get);
+ const key=[real(),real(),real()].join();whole(); // the checksum is for build.py
+ for(let left=whole();left--;){const S=real(),n=whole(),h=list(n,real),count=list(n,whole),e=list(n,small);rings[S]=h.map((h,i)=>({h,n:count[i],e:e[i]}))}
+ const beams=list(whole(),()=>({h:real(),angle:list(64,()=>tiny()/1e4),part:list(64,()=>tiny()/1e4)}));
+ return {key,plan:Object.assign((d,single,ends,S)=>rings[S],{beams})}
+})();
 function layOut(){
  const {density,deflected,absorptance}=panelNow,key=[density,deflected,absorptance].join();if(key===layoutKey)return;
- layoutKey=key;setOrbits(packing(density/1000,deflected/100,absorptance/100))
+ layoutKey=key;setOrbits(key===prebuilt.key?prebuilt.plan:packing(density/1000,deflected/100,absorptance/100))
 }
 function bandAt(h){return h<1442?1:h<2434?0:h<3272?2:3}
 // The page opens with the design of the paper: BELT alone (mask 1) with panels of 1 km2.
@@ -2174,19 +2183,19 @@ function setPanel(key,v){
  if(Number.isFinite(v)){panelNow[key]=possible(key,v);efficiency=panelNow.efficiency/100}
  update()
 }
-// Orbits and panels of band c with the chosen area: number, altitudes, total, average.
+// Orbits and panels of band c with the chosen area: altitudes, orbits, panels, average per orbit.
 // Large numbers are shortened to fit one line. The tooltip has them in full.
-const compact=n=>n<1e4?fmt(n):n<1e6?dec(+(n/1e3).toPrecision(3)+'')+tr('k',' тыс.'):dec(+(n/1e6).toPrecision(3)+'')+tr('M',' млн');
-function bandOrbits(c,number=compact){
+const countBrief=n=>n<1e4?fmt(n):areaBrief(n);
+function bandOrbits(c,number=countBrief){
  const list=layouts[panelArea].orbits.filter(([h])=>bandAt(h)===c),n=layouts[panelArea].panels[c],many=list.length>1;
  if(!n)return [];
  const h=list.map(t=>Math.round(t[0])),low=fmt(min(...h)),high=fmt(max(...h));
  const each=number(Math.round(n/list.length)),total=number(n);
- return [fmt(list.length)+' '+orbitWord(list.length),(low===high?low:low+'–'+high)+tr(' km',' км'),total+' '+panelWord(total===fmt(n)?n:0),...many?[tr(each+'/orbit','по '+each)]:[]]
+ return [(low===high?low:low+'–'+high)+tr(' km',' км'),fmt(list.length)+' '+orbitWord(list.length),total+' '+panelWord(total===fmt(n)?n:0),...many?[tr(each+'/orbit','по '+each)]:[]]
 }
-const areaShort=S=>S<1e6?fmt(S):compact(S),areaText=S=>areaShort(S)+tr(' km²',' км²');
-// Shortest form, for the buttons and the axis.
-const areaBrief=S=>S<1e3?fmt(S):S<1e6?dec(+(S/1e3).toPrecision(3)+'')+tr('K','К'):dec(+(S/1e6).toPrecision(3)+'')+tr('M','М');
+const areaShort=S=>S<1e6?fmt(S):dec(+(S/1e6).toPrecision(3)+'')+tr('M',' млн'),areaText=S=>areaShort(S)+tr(' km²',' км²');
+// Shortest form, for the buttons, the axis and the rows of the belts.
+const areaBrief=S=>S<1e3?fmt(S):S<999500?dec(+(S/1e3).toPrecision(3)+'')+tr('K','К'):dec(+(S/1e6).toPrecision(3)+'')+tr('M','М');
 function describeSize(b){
  const S=+b.dataset.area,o=layouts[S],n=o.orbits.filter(([h])=>bandAt(h)===0).length,wide=o.root*panel.side;
  const about=S===1?tr('Baseline design, the recommended size. ','Основной вариант, рекомендуемый размер. '):S===litMax?tr('Largest panels that keep all of belt B free of shade all year. ','Самые большие панели, при которых весь пояс B круглый год без тени. '):S===largest?tr('Largest panels whose edges stay 800 km above the ground. ','Самые большие панели, края которых не опускаются ниже 800 км. '):'';
@@ -2237,7 +2246,14 @@ for(const key in panelNow){
  range.oninput=()=>{clearTimeout(timer);if(orbits)$(key).value=value();else setPanel(key,value())};
  range.onchange=()=>{clearTimeout(timer);timer=setTimeout(()=>setPanel(key,value()),orbits?150:0)}
 }
-$('panelToggle').onclick=()=>{panelOpen=!panelOpen;draw()};
+$('panelToggle').onclick=()=>{panelOpen=!panelOpen;draw();if(panelOpen)prepareOrbits()};
+// Other panels need new orbits. The part that does not depend on them takes about a second, so it starts when the panel
+// properties open, in short pieces between which the page responds.
+let preparing=0;
+function prepareOrbits(){
+ clearTimeout(preparing);const end=performance.now()+12;let share=0;while(share<1&&performance.now()<end)share=packing.step();
+ if(share<1)preparing=setTimeout(prepareOrbits)
+}
 $('panelReset').onclick=()=>{Object.assign(panelNow,panelDefaults);efficiency=panelNow.efficiency/100;update()};
 const sweep=$('sweep');
 function resizePanel(e){
@@ -2402,13 +2418,7 @@ function setLanguage(to){
 // Opens the page. The long calculation runs in short pieces, so that the bar moves and the links work meanwhile.
 // The pieces follow through a message channel, because timers in a hidden tab run only once a second.
 async function openPage(){
- const maps=Promise.all([load('data:image/jpeg;base64,'+embedded('day')),load('data:image/png;base64,'+embedded('night'))]);
- if(page){
-  const {port1,port2}=new MessageChannel(),pause=()=>new Promise(go=>{port1.onmessage=go;port2.postMessage(0)});
-  for(let share=0;share<1;){const end=performance.now()+16;while(share<1&&performance.now()<end)share=packing.step();moveBar(.5+.3*share,.1);await pause()}
-  // The rest is one piece. The bar moves on by itself, once the browser has drawn the start of the movement.
-  moveBar(.97,2.5);await new Promise(go=>{requestAnimationFrame(()=>setTimeout(go));setTimeout(go,150)})
- }
+ const maps=Promise.all([load('data:image/jpeg;base64,'+embedded('day')),load('data:image/webp;base64,'+embedded('night'))]);
  showMetric(metric);showEffect(effect);showUnit(unit);setLanguage(document.documentElement?.lang==='ru'?'ru':'en');
  $('language').onclick=()=>{setLanguage(tr('ru','en'));window.keepLanguage?.(lang)};
  const a=await maps;tex=a;draw();

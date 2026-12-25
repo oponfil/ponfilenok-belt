@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 os.chdir(Path(__file__).resolve().parent)
 from base64 import b64encode
-import struct
+import struct,zlib
 s=Path('simulator.src').read_text(encoding='utf-8')
 # Rebuild in model/ by running ./layout > ../data/layout.bin   The format is described in layout.cpp.
 layout=Path('../data/layout.bin').read_bytes()
@@ -31,23 +31,27 @@ assert len(warm)==4*(4+32*14)
 # Rebuild in model/ by running ./sparse ../data/layout.bin > ../data/sparse.bin   The format is described in sparse.cpp.
 sparse=Path('../data/sparse.bin').read_bytes()
 assert len(sparse)==4*4*3*4
+# Rebuild by running node tests/default_plan.js > plan.bin && mv plan.bin data/   The script describes the format.
+# It needs the built page. Without orbits for this layout.bin the page calculates them itself, and opens more slowly.
+plan=Path('../data/plan.bin');plan=plan.read_bytes() if plan.exists() else b''
+if plan[24:28]!=struct.pack('<I',zlib.crc32(layout)):
+    print('data/plan.bin does not belong to data/layout.bin. Run tests/default_plan.js and build again.');plan=bytes(36)
 # Deflected light that meets panels. The loop that writes it is in docs/development.md.
 fan=[[float(x) for x in l.split(',')] for l in Path('../data/fan.csv').read_text().split()]
 assert all(len(v)==21 for v in fan) and [v[0] for v in fan]==MAIN and all(fan[0][1:5])
 assert s.count('FANDATA')==1
 s=s.replace('FANDATA',str(fan).replace(' ','').replace('.0,',','))
 # The tables are stored as raw deflate and unpacked by inflate() in the page.
-import zlib
 def deflate(b):
     z=zlib.compressobj(9,zlib.DEFLATED,-15);out=z.compress(bytes(b))+z.flush()
     assert zlib.decompress(out,-15)==bytes(b)
     return out
-for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('LAYOUTSIZE',len(layout))]:
+for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('LAYOUTSIZE',len(layout)),('PLANSIZE',len(plan))]:
     assert s.count(tag)==1,tag
     s=s.replace(tag,str(n))
 # The tables and maps go into the page as base64 text in parts of equal length, which the page counts while it loads.
 PART=65536;parts=[]
-for name,f in [('surface',film),('bands',deflate(bands)),('heat',deflate(heat)),('sparse',sparse),('layout',deflate(layout)),('surfaceHeat',warm),('day',Path('../data/earth.jpg').read_bytes()),('night',Path('../data/night.png').read_bytes())]:
+for name,f in [('surface',film),('bands',deflate(bands)),('heat',deflate(heat)),('sparse',sparse),('layout',deflate(layout)),('surfaceHeat',warm),('plan',deflate(plan)),('day',Path('../data/earth.jpg').read_bytes()),('night',Path('../data/night.webp').read_bytes())]:
     assert s.count(f"embedded('{name}')")==1,name
     text=b64encode(f).decode()
     parts+=[f'<script type="text/plain" class="part {name}">{text[i:i+PART]}</script>\n' for i in range(0,len(text),PART)]

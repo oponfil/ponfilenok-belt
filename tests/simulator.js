@@ -247,7 +247,12 @@ if(part('extremes')){
   setPanel('efficiency',45);assert($('deflectedMax').textContent==='50'&&$('absorptanceMin').textContent==='65','ends follow the other properties');setPanel('efficiency',30);
   setPanel('density',500);assert(abs($('densityRange').value-50)<1e-9,'slider follows the number');$('panelReset').onclick();assert($('emissivityRange').value===85&&abs(fromSlider('density',$('densityRange').value)-300)<1e-9,'sliders reset')}
  // The curve is calculated one area at a time and then equals the direct one.
- {const direct=sizeTotals(1).slice();setOrbits(lay);let steps=1;while(!sizeTotals(1,0))steps++;assert(steps>3&&totalsOf[1].every((v,i)=>v===direct[i]),'curve in steps '+steps)}
+ // The orbits of the default panels are ready in data/plan.bin. The page would calculate the same.
+ {const was={...panelNow},{density,deflected,absorptance}=panelDefaults;Object.assign(panelNow,panelDefaults);layoutKey='';layOut();assert(lay===prebuilt.plan,'orbits ready');
+  const fresh=packing(density/1000,deflected/100,absorptance/100),old='data/plan.bin is out of date ';
+  for(const S of areas){const o=layouts[S],a=o.orbits,b=fresh(o.root,o.days?o.first.panels[0]:0,o.floor);assert(a.length===b.length&&b.every((q,i)=>abs(q.h-a[i][0])<1e-6&&q.n===a[i][1]&&abs(q.e-a[i][2])<1e-7),old+S)}
+  assert(lay.beams.length===fresh.beams.length&&fresh.beams.every((q,i)=>{const p=lay.beams[i];return p.h===q.h&&q.angle.every((v,j)=>abs(v-p.angle[j])<1e-4&&abs(q.part[j]-p.part[j])<1e-4)}),old+'beams');Object.assign(panelNow,was);layoutKey='';layOut()}
+ {setOrbits(lay);const direct=sizeTotals(1).slice();setOrbits(lay);let steps=1;while(!sizeTotals(1,0))steps++;assert(steps>3&&totalsOf[1].every((v,i)=>v===direct[i]),'curve in steps '+steps)}
  // The largest area with an orbit in every band.
  assert(mainAreas.filter(d=>!layouts[d].panels.includes(0)).at(-1)===10000,'10,000 km2 is the largest');
  usePressure(false);[mask,mode,panelArea]=save;update()}
@@ -330,7 +335,7 @@ if(part('core')){
  [az,el,phase,mask]=was;update();draw()}
 // The temperatures in Panel view follow the date, with the annual mean between the extremes.
 {const was=phase,on=k=>{phase=k;return sunlitNow()};const jan=on(0),jul=on(91);balance.temperature.forEach((t,c)=>{assert((t===null)===(jan[c]===null),'bands with a temperature');if(t!==null)assert(jan[c]>t+2&&jul[c]<t-2&&jan[c]-jul[c]<7,'season '+[jan[c],t,jul[c]])});phase=was}
-assert(compact(9999)==='9,999'&&compact(40259)==='40.3k'&&compact(15164219)==='15.2M','short numbers');
+assert(countBrief(9999)==='9,999'&&countBrief(40259)==='40.3K'&&countBrief(999900)==='1M'&&countBrief(15164219)==='15.2M','short numbers');
 // Dark side: hotter panels are brighter and more orange, and with the default panels the scene shows red there.
 {for(let t=-200;t<400;t+=5){const a=infraredColor(t),b=infraredColor(t+5);assert(a.every((v,i)=>b[i]>=v-1e-9)&&a[0]>a[1]&&a[0]<=255,'infrared scale '+t)}
  for(let t=36;t<53;t++){const a=infraredColor(t),b=infraredColor(t+1);assert(abs(b[0]-a[0])+abs(b[1]-a[1])>14,'one degree is visible at '+t)}
@@ -551,7 +556,7 @@ for(let d=0;d<365;d++)assert(dayAt(yearShare(yearDays[d]))===d&&dateText(yearDay
 {const was=phase,press=(key,n)=>{while(n--)chart.onkeydown({key,preventDefault(){}});return dateText(phase,'long')};phase=yearDays[363];assert(press('ArrowRight',1)==='31 December'&&press('ArrowRight',1)==='1 January'&&press('ArrowLeft',2)==='30 December','arrow keys');phase=was}
 // Between the calculated dates the values lie on straight lines, on them nothing changes.
 {const save=[mask,mode,panelArea];for(const [m,s,d] of [[15,1,10000],[1,1,largest],[15,0,1],[7,1,1]]){mask=m;mode=s;panelArea=d;update();for(const k of [0,41,83,179]){const a=powerRow(k),b=powerRow((k+1)%180),c=powerRow(k+.5);a.forEach((v,i)=>{assert(v===series[k][i],'same on the step');const w=(v/flux[k]+b[i]/flux[(k+1)%180])/2*fluxAt(k+.5);assert(abs(c[i]-w)<=1e-6+(s&&i>4?.02:1e-3)*abs(w),'halfway '+[m,s,d,k,i,c[i],w])})}assert(year.length===365&&abs(year.reduce((x,q)=>x+sum(q)/365,0)/sum(means)-1)<2e-4,'annual mean of the days')}[mask,mode,panelArea]=save;update()}
-{const save=[mask,mode,panelArea];mask=15;mode=1;for(const d of [1,100,10000]){panelArea=d;update();for(let c=0;c<4;c++){const l=activeTracks().filter(t=>t.band===c),n=l.reduce((a,t)=>a+t.n,0),x=bandOrbits(c,fmt).join(' · ');assert(n===layouts[d].panels[c]&&x.includes(fmt(n)+' panels')&&x.startsWith(fmt(l.length)+' orbit')&&(l.length<2||x.endsWith(fmt(Math.round(n/l.length))+'/orbit')),'orbits of the band '+x);console.log(d,codes[c],bandOrbits(c).join(' · '))}}[mask,mode,panelArea]=save;update()}
+{const save=[mask,mode,panelArea];mask=15;mode=1;for(const d of [1,100,10000]){panelArea=d;update();for(let c=0;c<4;c++){const l=activeTracks().filter(t=>t.band===c),n=l.reduce((a,t)=>a+t.n,0),x=bandOrbits(c,fmt).join(' · '),shown=bandOrbits(c).join(' · ');assert(/^[0-9,]+(–[0-9,]+)? km · [0-9,]+ orbits? · [0-9.,]+[KM]? panels( · [0-9.,]+K?[/]orbit)?$/.test(shown),'short row of the band '+shown);assert(n===layouts[d].panels[c]&&x.includes(' km · '+fmt(l.length)+' orbit')&&x.includes(fmt(n)+' panels')&&(l.length<2||x.endsWith(fmt(Math.round(n/l.length))+'/orbit')),'orbits of the band '+x);console.log(d,codes[c],bandOrbits(c).join(' · '))}}[mask,mode,panelArea]=save;update()}
 for(let k=1;k<180;k++)assert(phaseDate(k)>phaseDate(k-1)&&dateText(k,'long')!==dateText(k-1,'long'),'dates advance');
 // Maximum and minimum on the annual graph.
 chart.setPointerCapture=()=>{};chart.getBoundingClientRect=()=>({left:20,top:30});let captured=true;chart.hasPointerCapture=()=>captured;
