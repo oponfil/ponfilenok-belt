@@ -24,7 +24,7 @@ const collect=()=>{
  for(const b of buttons('bands'))texts.push(b.querySelector('output').textContent,b.querySelector('small').textContent,b.querySelector('.orbits').innerHTML,b.querySelector('.orbits').attributes['data-hint']);
  return texts.map(letters)
 };
-const cases=[[2,1,1,0],[2,15,1,1],[2,1,50,0],[2,3,10,1],[2,0,1,0],[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,10000,1],[1,15,largest,0],[1,1,litMax,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;
+const cases=[[2,1,1,0],[2,15,1,1],[2,1,57.5,0],[2,3,10,1],[2,0,1,0],[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,10000,1],[1,15,largest,0],[1,1,litMax,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;
 for(const [m,bands,area,what] of cases)for(const close of [false,true]){
  mode=m;mask=bands;if(m===2)ribbonArea=area;else panelArea=area;metric=what;effect=unit=0;setSunView(false);if(close)$('sideView').onclick();lensOn=close;lensAt=null;
  setLanguage('en');const en=collect();setLanguage('ru');const ru=collect();

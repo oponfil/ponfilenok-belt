@@ -836,7 +836,7 @@ function setRibbons(plan){ribbonLay=plan;for(const S of ribbonSizes)layouts[ribb
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
 let panelArea=1,ribbonArea=1,design=ribbonName(1),panelRoot=1,panelGrain=1,tracks=[];
-const mainRibbons=[1,2,5,10,20,30,50],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
+const mainRibbons=[1,2,5,10,30,57.5],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
 const orbitPlan=()=>mode===2?ribbonLay:lay,isRibbon=()=>mode===2;
 // Cosine of the angle between the Sun and the panels of band c on the date k. Rhombi always face the Sun.
 const facing=(d,c,k)=>layouts[d].facing?between(k,i=>layouts[d].facing[c][i]):1;
@@ -2240,7 +2240,7 @@ function sizeTotals(m,time=Infinity){
  while(list.length<all.length){list.push(sizeTotal(all[list.length],m));if(performance.now()>end)break}
  return list.length===all.length?list:null
 }
-const areaTicks=Array.from({length:8},(_,i)=>10**i),ribbonTicks=[1,2,5,10,20,50];
+const areaTicks=Array.from({length:8},(_,i)=>10**i);
 // The axis of the areas is logarithmic.
 const sizeValues=()=>isRibbon()?ribbonSizes:areas,sizeNow=()=>isRibbon()?ribbonArea:panelArea;
 const sweepX=(S,w)=>{const all=sizeValues();return 28+(w-50)*Math.log(S/all[0])/Math.log(all[all.length-1]/all[0])};
@@ -2285,12 +2285,12 @@ function drawSweep(){
  }
  // The largest area that is always sunlit is marked only when BELT is alone. Labels without room are left out, its own comes first.
  const taken=[],label=(S,ink)=>{
-  const text=isRibbon()?fmt(S):areaBrief(S),half=ctx.measureText(text).width/2,at=min(w-half-1,x(S));if(taken.some(([a,b])=>at+half+4>a&&at-half-4<b))return;
+  const text=isRibbon()?sizeText(S):areaBrief(S),half=ctx.measureText(text).width/2,at=min(w-half-1,x(S));if(taken.some(([a,b])=>at+half+4>a&&at-half-4<b))return;
   taken.push([at-half,at+half]);ctx.fillStyle=ink;ctx.fillText(text,at,h-6)
  };
  ctx.textAlign='center';
  if(alone&&!isRibbon()){ctx.setLineDash([2,3]);line(x(litMax),top,x(litMax),bottom,'#98a9be80');ctx.setLineDash([]);label(litMax,teal)}
- for(const S of isRibbon()?ribbonTicks:areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
+ for(const S of isRibbon()?mainRibbons:areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
  if(!totals.length)return;
  ctx.lineJoin='round';
  for(const [lo,hi,color] of alone?[[1,bright,teal],[bright,end,amber]]:[[1,end,amber]]){
@@ -2454,7 +2454,7 @@ function describeRibbon(b){
  const S=+b.dataset.area,o=layouts[ribbonName(S)],n=o.orbits.filter(([h])=>bandAt(h,o.top)===0).length,count=fmt(o.panels[0]);
  const about=S===1?tr('Baseline design. ','Основной вариант. '):'';
  const tip=about+tr('A ribbon of '+ribbonText(o)+'. Belt B holds '+count+' of them on '+n+' '+orbitWord(n)+'.','Лента '+ribbonText(o)+'. В поясе B '+count+' '+plural(o.panels[0],'лента','ленты','лент')+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
- b.textContent=fmt(S);b.setAttribute('data-tip',tip);b.setAttribute('aria-label',S+tr(' km². ',' км². ')+tip)
+ b.textContent=sizeText(S);b.setAttribute('data-tip',tip);b.setAttribute('aria-label',sizeText(S)+tr(' km². ',' км². ')+tip)
 }
 function update(){
  layOut();setGeometry();
@@ -2471,7 +2471,7 @@ function update(){
   }
   if(!isRibbon())buttons('sizeLabels').forEach(b=>{describeSize(b);press(b,+b.dataset.area===panelArea)});
   else buttons('ribbonLabels').forEach(b=>{describeRibbon(b);press(b,+b.dataset.area===ribbonArea)});
-  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 to 50 km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 до 50 км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
+  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 to 57.5 km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 до 57,5 км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
   $('counts').textContent=fmt(n)+' '+panelWord(n)+' · '+fmt(list.length)+' '+orbitWord(list.length);
   drawSweep()
  }else series=steps.map(surfaceRow);

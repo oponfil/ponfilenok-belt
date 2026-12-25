@@ -14,7 +14,7 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 
 ## What it shows
 
-- Flat ribbons, 100 m wide and 10 to 500 km long, in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.
+- Flat ribbons, 100 m wide and 10 to 575 km long, in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.
 - Rhombic panels that always face the Sun, of any area from 1 to 11.75 million km², in four altitude belts from 800 to 5,974 km: A (lower), B (BELT), C (upper) and D (outer).
 - Power through the year, day by day, and its annual mean, with the sunlight reflected by Earth.
 - Mutual influence of the belts and Earth: shading, heating and the net effect, in PW or °C.
@@ -25,7 +25,7 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 
 Annual means at 30% efficiency, with panels of 300 g/m² that deflect 30% of the light sideways and all electricity used on board:
 
-- Belt B alone, the Belt of Eternal Light, stays in full sunlight all year with ribbons of any length up to 500 km, and with rhombic panels up to 241,000 km².
+- Belt B alone, the Belt of Eternal Light, stays in full sunlight all year with ribbons of any length up to 575 km, and with rhombic panels up to 241,000 km².
 - With ribbons of 10 km × 100 m the BELT gives 5.27 PW of electric power, and all four belts give 28.21 PW. Light pressure is included in both.
 - With rhombic panels of 1 km² the BELT gives 4.01 PW of electric power, and all four belts give 25.22 PW. Light pressure is included in both.
 - The heat of the BELT adds about 2.9 W/m² to Earth's energy balance with ribbons of 10 km × 100 m and 2.4 W/m² with rhombic panels of 1 km². This corresponds to roughly 2.3 °C and 1.9 °C of warming.

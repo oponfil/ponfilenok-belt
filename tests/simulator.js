@@ -66,11 +66,11 @@ if(part('ribbon')){
  {const plan=packing.ribbon(panelDefaults.density/1000,panelDefaults.deflected/100,panelDefaults.absorptance/100);
   for(const L of mainRibbons.map(S=>10*S)){const a=plan(L,RIBBON,neededGap(300)),b=ribbonPlan.plan(L);assert(a.length===b.length&&a.top===b.top&&a.every((o,i)=>o.h===b[i].h&&abs(o.e-b[i].e)<1e-9),'ready orbits for '+L+' km')}}
  // Ribbons of one orbit keep their gap even where the orbit is slowest, and the rows of BELT are never closer than a length.
- for(const key of [1,2,5,10,50].map(ribbonName)){const o=layouts[key];for(const [h,n,e] of o.orbits){const a=(R+h)*(1-0)-o.long/2,step=T/n;assert(o.wide+.0005<=2*(a+(R+h)*e)*Math.tan(step/2)/(1-2*e)+1e-9&&n*(step*a/(1-2*e))>0,'room on the orbit '+[key,h])}
+ for(const key of [1,2,5,10,57.5].map(ribbonName)){const o=layouts[key];for(const [h,n,e] of o.orbits){const a=(R+h)*(1-0)-o.long/2,step=T/n;assert(o.wide+.0005<=2*(a+(R+h)*e)*Math.tan(step/2)/(1-2*e)+1e-9&&n*(step*a/(1-2*e))>0,'room on the orbit '+[key,h])}
   const b=o.orbits.filter(([h])=>bandAt(h,o.top)===0);assert(b.every(([h],i)=>!i||h-b[i-1][0]>o.long),'step of the rows '+key)}
  // BELT is sunlit all year. Real rays from the whole solar disk to random points of ribbons meet neither Earth nor a ring of another orbit.
  {let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647;let free=0;
-  for(const key of [1,5,10,30,50].map(ribbonName)){const o=layouts[key],list=o.orbits.filter(([h])=>bandAt(h,o.top)===0).map(([h])=>({h,...circleAt(h)}));
+  for(const key of [1,5,10,30,57.5].map(ribbonName)){const o=layouts[key],list=o.orbits.filter(([h])=>bandAt(h,o.top)===0).map(([h])=>({h,...circleAt(h)}));
    for(let i=0;i<4000;i++){const k=180*random(),S=season(k),f=panelFrame(S),w=T*random(),q=.26656*D/(1-.0167*cos(T*k/180)),v=S.map((s,c)=>s+q*(cos(w)*f[0][c]+sin(w)*f[1][c])),at=floor(list.length*random()),g=list[at],r=g.a+o.long*(random()-.5),u=T*random(),x=[r*g.si*sin(u),r*cos(u),r*g.co*sin(u)];
     const l=Math.hypot(...v),b=dot(x,v)/l;assert(b>=0||dot(x,x)-b*b>R*R,'shadow of Earth '+[key,g.h,k]);
     list.forEach((p,j)=>{if(j===at)return;const t=-(p.co*x[0]-p.si*x[2])/(p.co*v[0]-p.si*v[2]);if(t<=0)return;const d=Math.hypot(...x.map((c,i)=>c+t*v[i]));assert(d<p.a-o.long/2||d>p.a+o.long/2,'shade '+[key,g.h,p.h,k]);free++})}}
@@ -88,14 +88,14 @@ if(part('ribbon')){
  // Controls and the graph.
  {const click=i=>buttons('ribbonLabels')[i].click();click(3);assert(ribbonArea===10&&$('ribbonSize').textContent==='10 km² · 100 km × 100 m'&&$('counts').textContent==='1,548,178 ribbons · 3 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
   const list=sizeTotals(1);assert(list.length===ribbonSizes.length&&list.every(p=>p>9&&p<40)&&abs(list[ribbonSizes.indexOf(10)]-received(means))<1e-6,'graph by area');
-  assert(ribbonSizes[0]===1&&ribbonSizes.at(-1)===50&&mainRibbons.every(S=>ribbonSizes.includes(S)),'areas of ribbons');
-  sweep.getBoundingClientRect=()=>({left:0,top:0,width:296,height:184});sweep.setPointerCapture=()=>{};resizePanel({clientX:28});assert(ribbonArea===1,'left end of the graph');resizePanel({clientX:274});assert(ribbonArea===50,'right end of the graph');
+  assert(ribbonSizes[0]===1&&ribbonSizes.at(-1)===57.5&&mainRibbons.every(S=>ribbonSizes.includes(S)),'areas of ribbons');
+  sweep.getBoundingClientRect=()=>({left:0,top:0,width:296,height:184});sweep.setPointerCapture=()=>{};resizePanel({clientX:28});assert(ribbonArea===1,'left end of the graph');resizePanel({clientX:274});assert(ribbonArea===57.5,'right end of the graph');
   assert(!$('ribbonRow').hidden&&$('areaRow').hidden&&$('sizeLabels').hidden&&!$('ribbonLabels').hidden,'controls of the tab');
-  buttons('models')[1].click();assert(mode===1&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Satellites');buttons('models')[0].click();assert(mode===2&&ribbonArea===50,'the ribbon stays chosen')}
+  buttons('models')[1].click();assert(mode===1&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Satellites');buttons('models')[0].click();assert(mode===2&&ribbonArea===57.5,'the ribbon stays chosen')}
  // Drawing: single ribbons lie in the plane of their orbit and have the right size on the screen, seen along the normal.
  {ribbonArea=30;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
   let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=t.n*30*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
-  for(const [S,m] of [[1,1],[1,15],[10,15],[50,9]]){ribbonArea=S;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[S,m].join('-'))}}
+  for(const [S,m] of [[1,1],[1,15],[10,15],[57.5,9]]){ribbonArea=S;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[S,m].join('-'))}}
  // The deflected light: the brightest direction is near the line of the nodes, in the fans of all orbits. Behind the ribbons there is none.
  {ribbonArea=1;mask=1;phase=60;update();$('sideView').onclick();for(let i=0;i<60&&abs(sideGoal-sideTo)>.01;i++)draw();const level=view.flash.level,rose=beamRose(lightFrame());assert(level>20&&abs(sum(rose.map((_,i)=>0)))===0&&abs(rose.reduce((a,b)=>a+b)-1)<1e-9,'flash '+level);snapshot('ribbon-side');
   assert(!flashes(view&&frame(az,el)[2].map(v=>-v),panelFrame(sun)),'no flash from behind');setSunView(false)}

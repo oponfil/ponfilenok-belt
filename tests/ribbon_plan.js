@@ -10,9 +10,9 @@ const canvas=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},style:{},c
 const elements={hud:canvas(1,1),sky:canvas(900,700),chart:canvas(300,115),sweep:canvas(296,184),styles:group(2),models:group(3),measure:group(2),effect:group(3),unit:group(2)};
 const document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
 const {code}=require('./page.js');
-// The lengths for the seven main areas, 8 more for each factor of ten up to 40 km and 28 above, where every length changes the number of orbits.
-const main=[10,20,50,100,200,300,500],lengths=[...main];
-for(const [from,to,n] of [[10,40,8],[40,500,28]]){const steps=Math.round(n*Math.log10(to/from));for(let i=1;i<steps;i++){const v=+(from*(to/from)**(i/steps)).toPrecision(3);if(main.every(m=>Math.abs(v/m-1)>.03))lengths.push(v)}}
+// The lengths for the six main areas, 8 more for each factor of ten up to 40 km and 28 above, where every length changes the number of orbits.
+const main=[10,20,50,100,300,575],lengths=[...main];
+for(const [from,to,n] of [[10,40,8],[40,575,28]]){const steps=Math.round(n*Math.log10(to/from));for(let i=1;i<steps;i++){const v=+(from*(to/from)**(i/steps)).toPrecision(3);if(main.every(m=>Math.abs(v/m-1)>.03))lengths.push(v)}}
 lengths.sort((a,b)=>a-b);
 eval(code+`
 clearTimeout(sweepTimer);

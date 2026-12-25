@@ -99,10 +99,12 @@ A ribbon is a flat rectangle in the plane of its orbit, with the length L toward
 
 - **Along the orbit** the ribbons lie in one plane and cannot shade each other. They are closest at their lower ends, where neighbours keep a gap of 0.5 m at 300 g/m², explained [below](#gap-between-neighbours). On an eccentric orbit this holds at its slowest point. 0.06% of the step is added, because the flattening of Earth changes the distance between neighbours within a turn.
 - **Between the orbits** the strips that the ribbons sweep in the sky never overlap, on any date, at any position of the ribbons and for the whole disk of the Sun. The only extra room is the reserve for the errors of the control described [below](#light-pressure-and-deflected-light). The lower edge of every ribbon of the BELT stays outside the shadow of Earth.
-- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,475 km for 500 km. The lower edge decides, and it stays farthest from the shadow there.
+- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,481 km for 575 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 18.1 PW with 2 km², 13.5 PW with 20 km² and 33.2 PW with 50 km². At 20 km² and above it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 18.1 PW with 2 km², 20.1 PW with 30 km² and 38.0 PW with 57.5 km². From about 19.5 km² it has a single orbit.
+
+The longest ribbon is 575 km. Without light pressure this is, within 2 km, the largest length whose lower end never enters the shadow of Earth. Light pressure shifts the orbit and leaves a little more room: 18 km at 300 g/m² for this length, in a flight of three years.
 
 Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 5% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.6% at 300 g/m² and 3.6% at 100 g/m², and the layout keeps 5%.
 
@@ -110,7 +112,7 @@ Light pressure pushes a ribbon only partly along the plane of its orbit. The lig
 
 In the other belts, at 100 and 300 g/m², orbits of A do not shade each other either, and in C and D neighbouring rows stay at least twice as far apart along the radius as when they touch. But the beam cannot hold all planes there. At 300 g/m² they are off by up to 8 km in A, 0.4 km in C and 42 km in D, and neighbours sway together.
 
-Gravity keeps a ribbon upright. `ribbon_swing.cpp` calculates this for a stiff ribbon. On an orbit with the eccentricity 0.0043 it swings by 0.24° about the vertical in the plane of the orbit, or up to 0.5° with the free swing. The precession of the orbit slowly twists it about its long axis, by 0.08° per orbit at first and up to 9° without control. A weak damping keeps this twist at 0.3°, with a torque of about 0.1 N·m for 10 km and less than 20 N·m for 500 km. If the light does not push exactly at the centre of mass, the twist is larger, see below. The simulator does not show the swing and the twist.
+Gravity keeps a ribbon upright. `ribbon_swing.cpp` calculates this for a stiff ribbon. On an orbit with the eccentricity 0.0043 it swings by 0.24° about the vertical in the plane of the orbit, or up to 0.5° with the free swing. The precession of the orbit slowly twists it about its long axis, by 0.08° per orbit at first and up to 9° without control. A weak damping keeps this twist at 0.3°, with a torque of about 0.1 N·m for 10 km and less than 20 N·m for 575 km. If the light does not push exactly at the centre of mass, the twist is larger, see below. The simulator does not show the swing and the twist.
 
 ### Gap between neighbours
 
