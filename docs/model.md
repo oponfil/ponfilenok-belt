@@ -61,7 +61,7 @@ This section describes the layouts without light pressure, which the tables use.
 
 `layout.cpp` packs orbits inwards from 2,429 km. No further orbit fits between it and the end of BELT at 2,434 km. It reserves room for every relative phase, the whole solar disk and all dates, plus 0.1% of √S. The method is conservative: it always gives a layout without shading, but may miss a few percent of capacity.
 
-- The angle between the Sun and the normal of an orbit never exceeds its tilt plus 23.72°, the envelope for the whole year.
+- The angle between the Sun and the normal of an orbit never exceeds its tilt plus 23.72°, the envelope for the whole year. The exact value is 23.704° with the disk of the Sun, on 20 June. The length of the longest ribbon uses it, because the rounding would take 5 km from it.
 - Every orbit sweeps a strip in the sky, as wide as its turned panels plus an allowance for curvature and for the solar disk. For eleven of these angles and 31 directions the strips of neighbouring orbits must stay apart.
 - Along an orbit the panels are as close as the turn allows on all dates.
 
@@ -99,25 +99,25 @@ A ribbon is a flat rectangle in the plane of its orbit, with the length L toward
 
 - **Along the orbit** the ribbons lie in one plane and cannot shade each other. They are closest at their lower ends, where neighbours keep a gap of 0.5 m at 300 g/m², explained [below](#gap-between-neighbours). On an eccentric orbit this holds at its slowest point. 0.06% of the step is added, because the flattening of Earth changes the distance between neighbours within a turn.
 - **Between the orbits** the strips that the ribbons sweep in the sky never overlap, on any date, at any position of the ribbons and for the whole disk of the Sun. The only extra room is the reserve for the errors of the control described [below](#light-pressure-and-deflected-light). The lower edge of every ribbon of the BELT stays outside the shadow of Earth.
-- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,484 km for 619 km. The lower edge decides, and it stays farthest from the shadow there.
+- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,485 km for 623 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 17.5 PW with 3 km², 19.5 PW with 10 km² and 40.8 PW with 61.9 km². From about 19.5 km² it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 17.5 PW with 3 km², 19.5 PW with 10 km² and 41.1 PW with 62.3 km². From about 19.5 km² it has a single orbit.
 
 Long ribbons leave no room for some belts. At 300 g/m² C has an orbit up to 329 km and A up to 480 km. D always has at least two. With 32.5 km² all four belts are there, with one orbit each in A, B and C and three in D, and receive 104.7 PW of direct light.
 
-**The longest ribbon** is the one whose lower end stays out of the half-shadow of Earth all year on the best orbit for its length, 2,470 to 2,510 km high. The page finds it again for every density, absorptance and share of deflected light. Light pressure shifts the orbit away from the shadow, so lighter ribbons can be longer. The width does not matter.
+**The longest ribbon** is the one whose lower end stays out of the half-shadow of Earth all year on the orbit that suits its length best without light pressure, 2,470 to 2,510 km high. The page finds it again for every density, absorptance and share of deflected light. Light pressure shifts the orbit away from the shadow, so lighter ribbons can be longer. The width does not matter.
 
 | Density, g/m² | Deflected light | Longest ribbon, km | Shift of the orbit, km | Direct light of the BELT, PW |
 |---:|---:|---:|---:|---:|
-| no light pressure | – | 573 | 0 | 38.2 |
-| 500 | 30% | 601 | 22 | 39.8 |
-| 300 | 30% | 619 | 37 | 40.8 |
-| 200 | 30% | 642 | 56 | 42.0 |
-| 100 | 30% | 711 | 113 | 45.3 |
-| 300 | 0% | 471 | 135 | 30.9 |
+| no light pressure | – | 577 | 0 | 38.4 |
+| 500 | 30% | 605 | 22 | 40.1 |
+| 300 | 30% | 623 | 37 | 41.1 |
+| 200 | 30% | 646 | 56 | 42.3 |
+| 100 | 30% | 715 | 113 | 45.6 |
+| 300 | 0% | 477 | 135 | 31.3 |
 
-`pressure_check.cpp` flew these ribbons for three years. With steering, and without light pressure, they kept 1.6 to 2.1 km between their lower end and the half-shadow. Without the deflected light nothing holds the plane of the orbit. It drifted by 50 km, and the lower end entered the half-shadow by 1.1 km.
+`pressure_check.cpp` flew these ribbons for three years. With steering, and without light pressure, they kept 0.1 to 0.6 km between their lower end and the half-shadow, so the limit has almost no reserve. Without the deflected light nothing holds the plane of the orbit. It drifted by 50 km, and the lower end entered the half-shadow by 2.8 km. On higher orbits, which this rule leaves to the next belts, a ribbon without steering could be longer, because light pressure shifts them less.
 
 Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 5% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.6% at 300 g/m² and 3.6% at 100 g/m², and the layout keeps 5%.
 

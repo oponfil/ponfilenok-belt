@@ -110,7 +110,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 }
 [hidden]{display:none!important}
 #models{margin-bottom:10px}#bands{margin-top:4px}#size,#ribbonSize{color:var(--cyan);font:600 15px system-ui}
-#ribbonRow{cursor:help}#ribbonRow[data-tip]:after{width:max-content;max-width:280px;white-space:normal;line-height:1.35}
+#ribbonRow{cursor:help;white-space:nowrap;gap:8px}#ribbonRow output{font-size:13px}#ribbonRow[data-tip]:after{width:max-content;max-width:280px;white-space:normal;line-height:1.35}
 #sweep{display:block;width:100%;margin-top:6px;height:clamp(172px,21dvh,212px);touch-action:none;cursor:crosshair}
 #packedBox{padding:12px 12px 10px;border-radius:9px;background:#09131f;border:1px solid #263c50}
 #panelToggle{position:absolute;padding:0;border:0;background:none;color:#9fb6ca;width:26px;height:26px;min-height:0;border-radius:6px}#panelToggle svg{width:15px;height:15px}
@@ -654,8 +654,10 @@ const packing=(()=>{
   const gapOf=(low,high,half)=>space(low,high,'out',half)-space(low,high,'plain',half)+min(axis(high,-half)-axis(low,half),high.a-low.a-2*half)-reserve(low,high);
   // The highest useful orbit of BELT for ribbons of the length 2 half: above it the lower edge comes closer to the shadow of Earth again.
   const lift=(h,half)=>axis(circle(h),-half),peakOf=half=>{let h=2434-1e-6;while(lift(h+1,half)>lift(h,half))h++;return h};
-  // Distance of the lower edge from the shadow of Earth.
-  const clear=(o,half)=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lift(o.h,half)-flat-R};
+  // Distance of the lower edge from the shadow of Earth. DEL is rounded up, and here that would cost 5 km of length. The largest angle
+  // between the Sun and the normal, less the tilt, is 23.704 degrees with the disk of the Sun, on 20 June.
+  const lowest=(h,half)=>{const o=circle(h);return (o.a-half)*cos(asin(o.si)+23.704*D)};
+  const clear=(o,half)=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lowest(o.h,half)-flat-R};
   // The longest ribbon in whole km whose lower edge stays out of the shadow all year on that orbit. Lower orbits near the resonance
   // could take longer ones without steering, because light pressure shifts them by hundreds of km, but they do not count.
   let longest=10,over=3000;while(over-longest>1){const L=(longest+over)>>1;if(clear(at(peakOf(L/2)),L/2)>=0)longest=L;else over=L}
