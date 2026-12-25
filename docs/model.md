@@ -99,14 +99,25 @@ A ribbon is a flat rectangle in the plane of its orbit, with the length L toward
 
 - **Along the orbit** the ribbons lie in one plane and cannot shade each other. They are closest at their lower ends, where neighbours keep a gap of 0.5 m at 300 g/m², explained [below](#gap-between-neighbours). On an eccentric orbit this holds at its slowest point. 0.06% of the step is added, because the flattening of Earth changes the distance between neighbours within a turn.
 - **Between the orbits** the strips that the ribbons sweep in the sky never overlap, on any date, at any position of the ribbons and for the whole disk of the Sun. The only extra room is the reserve for the errors of the control described [below](#light-pressure-and-deflected-light). The lower edge of every ribbon of the BELT stays outside the shadow of Earth.
-- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,481 km for 575 km. The lower edge decides, and it stays farthest from the shadow there.
+- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,484 km for 619 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 17.5 PW with 3 km², 19.5 PW with 10 km² and 38.0 PW with 57.5 km². From about 19.5 km² it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 17.5 PW with 3 km², 19.5 PW with 10 km² and 40.8 PW with 61.9 km². From about 19.5 km² it has a single orbit.
 
 Long ribbons leave no room for some belts. At 300 g/m² C has an orbit up to 329 km and A up to 480 km. D always has at least two. With 32.5 km² all four belts are there, with one orbit each in A, B and C and three in D, and receive 104.7 PW of direct light.
 
-The longest ribbon is 575 km. Without light pressure this is, within 2 km, the largest length whose lower end never enters the shadow of Earth. Light pressure shifts the orbit and leaves a little more room: 18 km at 300 g/m² for this length, in a flight of three years.
+**The longest ribbon** is the one whose lower end stays out of the half-shadow of Earth all year on the best orbit for its length, 2,470 to 2,510 km high. The page finds it again for every density, absorptance and share of deflected light. Light pressure shifts the orbit away from the shadow, so lighter ribbons can be longer. The width does not matter.
+
+| Density, g/m² | Deflected light | Longest ribbon, km | Shift of the orbit, km | Direct light of the BELT, PW |
+|---:|---:|---:|---:|---:|
+| no light pressure | – | 573 | 0 | 38.2 |
+| 500 | 30% | 601 | 22 | 39.8 |
+| 300 | 30% | 619 | 37 | 40.8 |
+| 200 | 30% | 642 | 56 | 42.0 |
+| 100 | 30% | 711 | 113 | 45.3 |
+| 300 | 0% | 471 | 135 | 30.9 |
+
+`pressure_check.cpp` flew these ribbons for three years. With steering, and without light pressure, they kept 1.6 to 2.1 km between their lower end and the half-shadow. Without the deflected light nothing holds the plane of the orbit. It drifted by 50 km, and the lower end entered the half-shadow by 1.1 km.
 
 Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 5% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.6% at 300 g/m² and 3.6% at 100 g/m², and the layout keeps 5%.
 
@@ -138,7 +149,7 @@ The 1% differences and the damping are assumptions, everything else follows from
 
 ### Accuracy for ribbons
 
-`ribbon.cpp` calculates the light, the shade and the heat for the default properties. For other properties the page adjusts these tables to the new number of ribbons. For ribbons of 10, 50 and 100 km from 100 g/m² up to no light pressure this agrees with `ribbon.cpp` within 2%.
+`ribbon.cpp` calculates the light, the shade and the heat for the default properties. For other properties the page adjusts these tables to the new number of ribbons. For ribbons of 10, 50 and 100 km from 100 g/m² up to no light pressure this agrees with `ribbon.cpp` within 2%, and for the longest ribbons of each design within about 3%.
 
 ## Light pressure and deflected light
 

@@ -166,7 +166,7 @@ While the page opens, only the line with the name and a bar are visible (class `
 | Sunlight and seasons | `season`, `flux` |
 | Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
 | Orbits under light pressure | `fan`, `fanShare` (deflected light), `packing` (orbits), `prebuilt` (orbits of the default panels), `prepareOrbits`, `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
-| Ribbons | `mode` is 2 for Ribbon, 1 for Rhombi, 0 for Surface. `ribbonPlan`, `setRibbons`, `packing.ribbon` (orbits), `neededGap` (gap between neighbours), `facing` (angle to the Sun), `stripMesh`, `ribbonPlane`, `ribbonBeams`, `ribbonFlashes`, `ribbonFrame` (drawing). `design` is the key of the chosen entry of `layouts`: the area of a rhombus, or for a ribbon its name with the area, such as `ribbon 1` |
+| Ribbons | `mode` is 2 for Ribbons, 1 for Rhombi, 0 for Surface. `ribbonPlan`, `setRibbons`, `packing.ribbon` (orbits), `neededGap` (gap between neighbours), `facing` (angle to the Sun), `stripMesh`, `ribbonPlane`, `ribbonBeams`, `ribbonFlashes`, `ribbonFrame` (drawing). `design` is the key of the chosen entry of `layouts`: the area of a rhombus, or for a ribbon its name with the area, such as `ribbon 1` |
 | Sunlight reflected by Earth | `reflected`, `waves`, `received` |
 | Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `surfaceShares`, `heatBalance`, `updateHeat` |
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |

@@ -189,7 +189,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="panel">
 <section>
 <div class="pair"><h2>Orbital belts</h2><small id="ltan" tabindex="0" data-tip="Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.">Sun-synchronous, 18:00 LTAN</small></div>
-<div id="models" class="tab" role="group" aria-label="Kind of belt"><button type="button" class="active" data-hint="Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.">Ribbon</button><button type="button" data-hint="Rhombic panels that always face the Sun">Rhombi</button><button type="button" data-hint="A continuous surface that all the orbits form together">Surface</button></div>
+<div id="models" class="tab" role="group" aria-label="Kind of belt"><button type="button" class="active" data-hint="Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.">Ribbons</button><button type="button" data-hint="Rhombic panels that always face the Sun">Rhombi</button><button type="button" data-hint="A continuous surface that all the orbits form together">Surface</button></div>
 <div id="packedBox">
 <div class="pair" id="areaRow" hidden><span>Panel area</span><output id="size"></output></div>
 <div class="pair" id="ribbonRow"><span>Ribbon area</span><output id="ribbonSize"></output></div>
@@ -652,15 +652,19 @@ const packing=(()=>{
   };
   // Without a shift the smallest space is on one of the axes of the ellipses, on the date when the Sun is farthest from the normal.
   const gapOf=(low,high,half)=>space(low,high,'out',half)-space(low,high,'plain',half)+min(axis(high,-half)-axis(low,half),high.a-low.a-2*half)-reserve(low,high);
+  // The highest useful orbit of BELT for ribbons of the length 2 half: above it the lower edge comes closer to the shadow of Earth again.
+  const lift=(h,half)=>axis(circle(h),-half),peakOf=half=>{let h=2434-1e-6;while(lift(h+1,half)>lift(h,half))h++;return h};
+  // Distance of the lower edge from the shadow of Earth.
+  const clear=(o,half)=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lift(o.h,half)-flat-R};
+  // The longest ribbon in whole km whose lower edge stays out of the shadow all year on that orbit. Lower orbits near the resonance
+  // could take longer ones without steering, because light pressure shifts them by hundreds of km, but they do not count.
+  let longest=10,over=3000;while(over-longest>1){const L=(longest+over)>>1;if(clear(at(peakOf(L/2)),L/2)>=0)longest=L;else over=L}
   let bare=null,rises=null; // between the altitudes of the calculation
   return Object.assign((long,wide,gap)=>{
    const half=long/2,corner=wide*wide/8/(R+LOW),count=ribbonCount(long,wide,gap);
-   // The highest useful orbit of BELT: above it the lower edge comes closer to the shadow of Earth again.
-   const lift=h=>axis(circle(h),-half);let peak=2434-1e-6;while(lift(peak+1)>lift(peak))peak++;
+   const peak=peakOf(half);
    const least=min(1,cos(asin(circle(peak).si)+DEL))*long;
-   // Distance of the lower edge from the shadow of Earth.
-   const clear=o=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lift(o.h)-flat-R};
-   const open=new Map,free=o=>{if(!open.has(o))open.set(o,clear(o));return open.get(o)},apart=(o,last)=>last?gapOf(o,last,half)-corner:1;
+   const open=new Map,free=o=>{if(!open.has(o))open.set(o,clear(o,half));return open.get(o)},apart=(o,last)=>last?gapOf(o,last,half)-corner:1;
    // The next orbit below: the highest one between two altitudes that keeps "good" at or above zero. It is looked for between
    // the altitudes of the calculation, then the last step is refined.
    const below=(good,top,bottom,guess)=>{
@@ -690,8 +694,8 @@ const packing=(()=>{
    }
    rises??=upper.map((_,i)=>upper.map((_,j)=>j>i?rise(upper[i],upper[j]):0));
    const above=upperBands(step,count,h=>light(h),upper,rises,belt[0]);
-   return Object.assign([...lower.reverse(),...[...belt].reverse(),...above].map(o=>({...o,n:count(o)})),{top:belt[0]?.h??2434,step})
-  },{beams})
+   return Object.assign([...lower.reverse(),...[...belt].reverse(),...above].map(o=>({...o,n:count(o)})),{top:belt[0]?.h??2434-1e-6,step})
+  },{beams,longest})
  }
  return Object.assign((mass,deflected,absorptance)=>{
   while(step()<1);
@@ -808,35 +812,55 @@ const RIBBON=.1,ribbonName=S=>'ribbon '+S,ribbonPlan=(()=>{
  const key=[real(),real(),real()].join();
  for(let left=whole();left--;){const long=real(),gap=real(),top=real(),n=whole(),h=list(n,real),e=list(n,small);lengths.push(long);orbits[long]=Object.assign(h.map((h,i)=>({...circleAt(h),h,e:e[i]})),{top,gap})}
  const beams=list(whole(),()=>({h:real(),angle:list(64,()=>tiny()/1e4),part:list(64,()=>tiny()/1e4)}));
- return {key,lengths,plan:Object.assign(long=>orbits[long],{beams})}
+ return {key,lengths,plan:Object.assign(long=>orbits[long],{beams,longest:real()})}
 })();
 // The gap between neighbouring ribbons of one orbit in km: the smallest one with which they never touch or shade each other. It comes
 // from flights with pressure_check.cpp, in which light holds the places of the ribbons and makes them swing and twist. It depends
 // on the density, but not on the length.
 const neededGap=density=>{const q=300/density;return (.12+.18*q+.22*q*q)/1000};
 function circleAt(h){const a=R+h,si=(a/TOP)**3.5;return {a,si,co:sqrt(1-si*si)}}
-let ribbonKey='',ribbonLay=null;const ribbonSizes=ribbonPlan.lengths.map(L=>+(L*RIBBON).toPrecision(6));
+const ribbonSize=long=>+(long*RIBBON).toPrecision(6),ribbonSizes=ribbonPlan.lengths.map(ribbonSize);let ribbonKey='',ribbonLay=null,ribbonEnd=ribbonSize(ribbonPlan.plan.longest);
 {
  const light=unpack(embedded('ribbonBands'),RIBBONBANDSSIZE).buffer,view=new DataView(light);let at=0;
  const list=n=>Array.from({length:n},()=>{at+=4;return view.getFloat32(at-4,true)});
  ribbonPlan.lengths.forEach((long,i)=>{
-  const wide=RIBBON,S=ribbonSizes[i],night=list(24),own=list(24),fan=list(16),table=new Uint16Array(light.slice(at,at+DATES*78)),plan=ribbonPlan.plan(long),n=packing.ribbonCount(long,wide,plan.gap);at+=DATES*78;
-  const o=layouts[ribbonName(S)]={ribbon:true,long,wide,area:S,root:sqrt(S),night,own,fan,table,days:null,first:settled(plan.map(q=>({...q,n:n(q)})),null,plan.top)};
-  const settle=()=>{
-   const rings=ribbonLay(long,wide,neededGap(panelNow.density)),now=settled(rings[0]?.n?rings:rings.map(q=>({...q,n:n(q)})),o.first,rings.top),sums=[0,1,2,3].map(()=>new Float64Array(180));
-   // "facing" is the mean cosine for the ribbons of each band on the 180 dates.
-   for(const [h,n] of now.orbits){const {si,co}=circleAt(h),sum=sums[bandAt(h,now.top)];for(let k=0;k<180;k++)sum[k]+=n*abs(co*seasons[k][0]-si*seasons[k][2])}
-   return {...now,facing:sums.map((sum,c)=>sum.map(v=>now.panels[c]?v/now.panels[c]:0))}
-  };
-  o.now=null;for(const key of ['orbits','panels','ratio','swing','gain','top','facing'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
+  const night=list(24),own=list(24),fan=list(16),table=new Uint16Array(light.slice(at,at+DATES*78)),plan=ribbonPlan.plan(long),n=packing.ribbonCount(long,RIBBON,plan.gap);at+=DATES*78;
+  addRibbon(long,{night,own,fan,table,first:settled(plan.map(q=>({...q,n:n(q)})),null,plan.top)})
  })
 }
-function setRibbons(plan){ribbonLay=plan;for(const S of ribbonSizes)layouts[ribbonName(S)].now=null;dropTotals()}
+// An entry of "layouts" for ribbons of a length. "first" and the tables belong to the default properties, the rest follows the chosen ones.
+function addRibbon(long,data){
+ const area=ribbonSize(long),o=layouts[ribbonName(area)]={ribbon:true,long,wide:RIBBON,area,root:sqrt(area),days:null,...data};
+ const settle=()=>{
+  const gap=neededGap(panelNow.density),rings=ribbonLay(long,RIBBON,gap),n=packing.ribbonCount(long,RIBBON,gap),now=settled(rings[0]?.n?rings:rings.map(q=>({...q,n:n(q)})),o.first,rings.top),sums=[0,1,2,3].map(()=>new Float64Array(180));
+  // "facing" is the mean cosine for the ribbons of each band on the 180 dates.
+  for(const [h,n] of now.orbits){const {si,co}=circleAt(h),sum=sums[bandAt(h,now.top)];for(let k=0;k<180;k++)sum[k]+=n*abs(co*seasons[k][0]-si*seasons[k][2])}
+  return {...now,facing:sums.map((sum,c)=>sum.map(v=>now.panels[c]?v/now.panels[c]:0))}
+ };
+ o.now=null;for(const key of ['orbits','panels','ratio','swing','gain','top','facing'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
+}
+// The longest ribbon depends on the properties, see "longest" in "packing". Its area is the last one of the graph and of the buttons,
+// and it stays chosen when it changes. It also stands in for a chosen area, "ribbonWish", while that is too large. Its tables lie between those of the two nearest
+// lengths. Areas just below it are left out. Without steering very light ribbons fit only on lower orbits, so the graph goes to 10 km2 at least.
+function setRibbons(plan){
+ const last=ribbonEnd;ribbonLay=plan;ribbonEnd=ribbonSize(max(100,plan.longest));
+ if(ribbonEnd!==last){
+  if(!ribbonSizes.includes(last))delete layouts[ribbonName(last)];
+  if(!ribbonSizes.includes(ribbonEnd)){
+   const i=min(ribbonSizes.length-1,max(1,ribbonSizes.findIndex(S=>S>ribbonEnd)>>>0)),near=[i-1,i].map(i=>ribbonName(ribbonSizes[i])),[A,B]=near.map(d=>layouts[d]),same=A.first.panels.every((n,c)=>!n===!B.first.panels[c]);
+   const w=min(1,max(0,Math.log(ribbonEnd/A.area)/Math.log(B.area/A.area))),part=same?w:Math.round(w),mix=(p,q)=>p.map((v,i)=>v+part*(q[i]-v)),both=key=>mix(A[key],B[key]);
+   addRibbon(+(ribbonEnd/RIBBON).toPrecision(6),{night:both('night'),own:both('own'),fan:both('fan'),table:both('table'),first:{panels:mix(A.first.panels,B.first.panels)},blend:[...near,part]})
+  }
+ }
+ ribbonArea=ribbonWish<ribbonEnd*.98?ribbonWish:ribbonEnd;
+ for(const S of ribbonList())layouts[ribbonName(S)].now=null;dropTotals()
+}
+const ribbonList=()=>[...ribbonSizes.filter(S=>S<ribbonEnd*.98),ribbonEnd],mainRibbons=()=>[...[1,3,10,32.5].filter(S=>S<ribbonEnd*.98),ribbonEnd];
 // The page opens with the design of the paper: BELT alone (mask 1) with ribbons of 10 km x 100 m. "design" is the key of the chosen
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
-let panelArea=1,ribbonArea=1,design=ribbonName(1),panelRoot=1,panelGrain=1,tracks=[];
-const mainRibbons=[1,3,10,32.5,57.5],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
+let panelArea=1,ribbonArea=1,ribbonWish=1,design=ribbonName(1),panelRoot=1,panelGrain=1,tracks=[];
+const sizes=()=>mode===2?ribbonList().map(ribbonName):areas;
 const orbitPlan=()=>mode===2?ribbonLay:lay,isRibbon=()=>mode===2;
 // Cosine of the angle between the Sun and the panels of band c on the date k. Rhombi always face the Sun.
 const facing=(d,c,k)=>layouts[d].facing?between(k,i=>layouts[d].facing[c][i]):1;
@@ -860,7 +884,11 @@ const heatShares=(()=>{
  }
  if(at!==table.length)throw Error('Corrupt heat table')
  }
- return (d,m,c)=>{const {row,table,signed16}=start[d],i=row[m]+13*bits(m).indexOf(c),v=Array.from(table.subarray(i,i+6),v=>v/65535);return {to:v.slice(0,5),earth:v[4],lit:v[5],front:Array.from(signed16.subarray(i+6,i+13),v=>v/65535)}}
+ const read=(d,m,c)=>{const {row,table,signed16}=start[d],i=row[m]+13*bits(m).indexOf(c),v=Array.from(table.subarray(i,i+6),v=>v/65535);return {to:v.slice(0,5),earth:v[4],lit:v[5],front:Array.from(signed16.subarray(i+6,i+13),v=>v/65535)}};
+ return (d,m,c)=>{
+  if(!layouts[d].blend)return read(d,m,c);
+  const [a,b,w]=layouts[d].blend,p=read(a,m,c),q=read(b,m,c),mix=(x,y)=>x+w*(y-x);return {to:p.to.map((v,i)=>mix(v,q.to[i])),earth:mix(p.earth,q.earth),lit:mix(p.lit,q.lit),front:p.front.map((v,i)=>mix(v,q.front[i]))}
+ }
 })();
 // The same for the Surface, from surface_heat.cpp, with the areas of the bands in km2.
 const surfaceTable=new Float32Array(bytes(embedded('surfaceHeat')).buffer);
@@ -2245,7 +2273,7 @@ function sizeTotals(m,time=Infinity){
 }
 const areaTicks=Array.from({length:8},(_,i)=>10**i);
 // The axis of the areas is logarithmic.
-const sizeValues=()=>isRibbon()?ribbonSizes:areas,sizeNow=()=>isRibbon()?ribbonArea:panelArea;
+const sizeValues=()=>isRibbon()?ribbonList():areas,sizeNow=()=>isRibbon()?ribbonArea:panelArea;
 const sweepX=(S,w)=>{const all=sizeValues();return 28+(w-50)*Math.log(S/all[0])/Math.log(all[all.length-1]/all[0])};
 const sizeAt=(x,w)=>sizeValues().reduce((a,b)=>abs(sweepX(b,w)-x)<abs(sweepX(a,w)-x)?b:a);
 // The power axis fits the curve. Up to the power of the smallest panels it is logarithmic. Above it every doubling takes half the room
@@ -2293,7 +2321,7 @@ function drawSweep(){
  };
  ctx.textAlign='center';
  if(alone&&!isRibbon()){ctx.setLineDash([2,3]);line(x(litMax),top,x(litMax),bottom,'#98a9be80');ctx.setLineDash([]);label(litMax,teal)}
- for(const S of isRibbon()?mainRibbons:areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
+ for(const S of isRibbon()?mainRibbons():areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
  if(!totals.length)return;
  ctx.lineJoin='round';
  for(const [lo,hi,color] of alone?[[1,bright,teal],[bright,end,amber]]:[[1,end,amber]]){
@@ -2473,8 +2501,11 @@ function update(){
    $('ribbonRow').setAttribute('data-tip',tr('The long side points to the middle of Earth, the width of 100 m lies along the orbit. Neighbours on one orbit are '+gap+' m apart at their lower ends. With a smaller gap they would touch or shade each other as they swing.','Длинная сторона направлена к центру Земли, ширина 100 м идёт вдоль орбиты. Между соседними лентами одной орбиты у нижнего края '+gap+' м. При меньшем зазоре они, качаясь, задевали или затеняли бы друг друга.'))
   }
   if(!isRibbon())buttons('sizeLabels').forEach(b=>{describeSize(b);press(b,+b.dataset.area===panelArea)});
-  else buttons('ribbonLabels').forEach(b=>{describeRibbon(b);press(b,+b.dataset.area===ribbonArea)});
-  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 to 57.5 km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 до 57,5 км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
+  else buttons('ribbonLabels').forEach((b,i,all)=>{
+   // The last button is the longest ribbon, whatever its number is.
+   const main=mainRibbons();b.hidden=i<all.length-1&&i>=main.length-1;if(b.hidden)return;
+   b.dataset.area=i<all.length-1?main[i]:ribbonEnd;describeRibbon(b);press(b,+b.dataset.area===ribbonArea)});
+  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 to '+sizeText(ribbonEnd)+' km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 до '+sizeText(ribbonEnd)+' км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
   $('counts').textContent=fmt(n)+' '+panelWord(n)+' · '+fmt(list.length)+' '+orbitWord(list.length);
   drawSweep()
  }else series=steps.map(surfaceRow);
@@ -2496,13 +2527,13 @@ for(const i of order){
  b.innerHTML='<span class="badge" style="color:'+colors[i]+'">'+codes[i]+'</span><div class="name"><span style="color:'+colors[i]+'">'+names[i]+'</span><small></small></div><output></output><span class="switch"></span><span class="orbits"></span>';
  b.onclick=()=>{mask^=1<<i;update()};$('bands').appendChild(b)
 }
-// Ribbon, Rhombi, Surface: the modes 2, 1 and 0.
+// Ribbons, Rhombi, Surface: the modes 2, 1 and 0.
 buttons('models').forEach((b,i)=>b.onclick=()=>{mode=2-i;update()});
 function chooseArea(S){if(layouts[S]&&S!==panelArea){panelArea=S;update()}}
-function chooseRibbon(S){if(ribbonSizes.includes(S)&&S!==ribbonArea){ribbonArea=S;update()}}
+function chooseRibbon(S){if(ribbonList().includes(S)&&S!==ribbonArea){ribbonArea=S;ribbonWish=S===ribbonEnd?Infinity:S;update()}}
 const chooseSize=v=>isRibbon()?chooseRibbon(v):chooseArea(v);
-for(const S of mainRibbons){
- const b=document.createElement('button');b.type='button';b.dataset.area=S;b.onclick=()=>chooseRibbon(S);$('ribbonLabels').appendChild(b)
+for(let i=0;i<5;i++){
+ const b=document.createElement('button');b.type='button';b.onclick=()=>chooseRibbon(+b.dataset.area);$('ribbonLabels').appendChild(b)
 }
 for(const S of mainAreas){
  const b=document.createElement('button');b.type='button';b.dataset.area=S;b.onclick=()=>chooseArea(S);$('sizeLabels').appendChild(b)
@@ -2650,7 +2681,7 @@ const russian={
  'Loading imagery':'Загружаются снимки','Calculating the graph':'График рассчитывается','Ponfilenok Belt':'Пояс Понфилёнка','Source code on GitHub':'Исходный код на GitHub','Entropianism, the website of the author':'Энтропианство, сайт автора',
  'Magnifier':'Лупа','Magnifier (M). Move over the belt to see individual satellites.':'Лупа (M). Наведите на пояс, чтобы увидеть отдельные спутники.','Magnification':'Увеличение','Auto':'Авто','Match the magnification to the panel size':'Подобрать увеличение под размер панели',
  'Orbital belts':'Пояса','Sun-synchronous, 18:00 LTAN':'Солнечно-синхронные, 18:00 LTAN','Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.':'Каждая орбита пересекает экватор с юга на север в 18:00 по местному среднему солнечному времени (LTAN, местное время восходящего узла). Весь год она идёт вдоль границы дня и ночи.',
- 'Kind of belt':'Вид пояса','Ribbon':'Лента','Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.':'Плоские ленты в плоскости своей орбиты. Гравитация держит их вертикально, к Солнцу они не поворачиваются.','Rhombic panels that always face the Sun':'Ромбические панели, всегда повёрнутые к Солнцу','A continuous surface that all the orbits form together':'Сплошная поверхность, которую вместе образуют все орбиты',
+ 'Kind of belt':'Вид пояса','Ribbons':'Ленты','Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.':'Плоские ленты в плоскости своей орбиты. Гравитация держит их вертикально, к Солнцу они не поворачиваются.','Rhombic panels that always face the Sun':'Ромбические панели, всегда повёрнутые к Солнцу','A continuous surface that all the orbits form together':'Сплошная поверхность, которую вместе образуют все орбиты',
  'Ribbon area':'Площадь ленты','Ribbon area in square kilometres':'Площадь ленты в квадратных километрах',
  'Surface':'Поверхность','Rhombi':'Ромбы','Panel area':'Площадь панели','Panel area in square kilometres':'Площадь панели в квадратных километрах',
  'Belt of Eternal Light':'Пояс вечного света','Lower belt':'Нижний пояс','Upper belt':'Верхний пояс','Outer belt':'Внешний пояс',
