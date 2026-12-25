@@ -20,17 +20,19 @@ The numbers, the bits and the file names have not changed with the letters, beca
 ## From model to page
 
 ```
-model/core_A.py  ->  data/core_A.csv   (BELT, 1-141 km)
-model/large.cpp  ->  data/large.bin    (BELT, 142-3,035 km)
-both tables      ->  model/bands.cpp  ->  data/bands.bin   (all bands: layout and shading)
-data/bands.bin   ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
-data/bands.bin   ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
+model/layout.cpp ->  data/layout.bin   (orbits of all bands for 229 areas)
+data/layout.bin  ->  model/bands.cpp  ->  data/bands.bin   (light and shading)
+data/layout.bin  ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat goes)
+data/layout.bin  ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
 built page       ->  model/pressure_check.cpp -> data/fan.csv  (deflected light that meets panels)
 model/annual.cpp ->  data/surface.bin  (Surface mode)
 model/surface_heat.cpp -> data/surface_heat.bin  (heat and light from Earth in Surface mode)
+model/layout.cpp ->  data/shapes.csv, model/core_A.py -> data/core_A.csv  (only for the figure of panel shapes)
 
 src/simulator.src + data/ + model/  ->  src/build.py  ->  ponfilenok-belt.html
 ```
+
+`model/panel.hpp` holds the shape of the panel, its turn and the room that it needs, for all C++ programs. The acute angle of the rhombus is one number there, `ANGLE`. `MAIN` lists the seven areas with a button. `allAreas` in `layout.cpp` adds those of the graph, which `bands` and `heat` calculate with fewer samples. The page reads the angle and the step between orbits from `layout.bin`. A new angle needs new tables.
 
 `ponfilenok-belt.html` is generated. Edit `src/simulator.src` and rebuild, because the build overwrites any change made in the HTML.
 
@@ -39,65 +41,74 @@ src/simulator.src + data/ + model/  ->  src/build.py  ->  ponfilenok-belt.html
 This is needed only after a change in `model/`. It takes a C++17 compiler and Python 3. Run in `model/`, in this order:
 
 ```bash
-python3 core_A.py > ../data/core_A.csv
-clang++ -std=c++17 -O3 -pthread large.cpp -o large && ./large > ../data/large.bin
-clang++ -std=c++17 -O3 -ffast-math -pthread bands.cpp -o bands && ./bands ../data/core_A.csv ../data/large.bin > ../data/bands.bin
-clang++ -std=c++17 -O3 -ffast-math -pthread heat.cpp -o heat && ./heat ../data/bands.bin > ../data/heat.bin
-clang++ -std=c++17 -O3 -ffast-math -pthread sparse.cpp -o sparse && ./sparse ../data/bands.bin > ../data/sparse.bin
+clang++ -std=c++17 -O3 -pthread layout.cpp -o layout && ./layout > ../data/layout.bin
+clang++ -std=c++17 -O3 -ffast-math -pthread bands.cpp -o bands && ./bands ../data/layout.bin > ../data/bands.bin
+clang++ -std=c++17 -O3 -ffast-math -pthread heat.cpp -o heat && ./heat ../data/layout.bin > ../data/heat.bin
+clang++ -std=c++17 -O3 -ffast-math -pthread sparse.cpp -o sparse && ./sparse ../data/layout.bin > ../data/sparse.bin
 clang++ -std=c++17 -O3 -ffast-math annual.cpp -o annual && ./annual 0 > ../data/surface.bin
 clang++ -std=c++17 -O3 -ffast-math surface_heat.cpp -o surface_heat && ./surface_heat > ../data/surface_heat.bin
 ```
 
-If `core_A.csv` changes, redraw the figure in `model.md` with `python3 docs/panel_shapes.py` from the project root.
+The figure in `model.md` needs `core_A.csv` and `shapes.csv`. The last number is the largest area without shade:
 
-On a 10-core Mac `bands` takes about 10 minutes, and `heat` about 5. The others take less than half a minute. With the same compiler and flags the tables come out byte for byte the same. Other flags can change the last digits.
+```bash
+python3 core_A.py > ../data/core_A.csv
+echo shape,area_km2,orbits,panels,direct_light_PW > ../data/shapes.csv
+./layout curve 50 1 1 241000 | awk -F, 'NR>1{print "rhombus,"$1","$2","$3","$5}' >> ../data/shapes.csv
+./layout curve 50 0.3333333333333 1 81000 | awk -F, 'NR>1{print "parallelogram,"$1","$2","$3","$5}' >> ../data/shapes.csv
+python3 ../docs/panel_shapes.py
+```
+
+On a 10-core Mac `heat` takes about an hour and a half of processor time, 10 to 30 minutes in all, and `sparse` a few minutes. `layout` takes up to two minutes and `bands` five to ten. With the same compiler and flags the tables come out byte for byte the same. Other flags can change the last digits.
 
 Useful checks:
 
 ```bash
-./large check
-./bands ../data/core_A.csv ../data/large.bin print 331
-./bands ../data/core_A.csv ../data/large.bin check 331 83
-./heat ../data/bands.bin print 331
+./layout limits
+./layout check
+./bands ../data/layout.bin print 100
+./bands ../data/layout.bin check 10000 85
+./heat ../data/layout.bin print 100
 ./surface_heat print ../data/surface.bin
-./sparse ../data/bands.bin print
+./sparse ../data/layout.bin print
 ```
 
-The `check` of `bands` compares the model with individual squares on date 83 of 180.
+`limits` finds the last two main areas again. The `check` of `bands` compares the model with individual panels on date 85 of 180.
 
 `fan.csv` needs the orbits that the built page calculates. After a change of the orbits or the beam, build the page, run this in `model/` for about a minute and build again. The orbits do not depend on `fan.csv`:
 
 ```bash
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
-for d in 1 2 3 5 10 20 30 50 70 100 141 142 200 239 331 379 430 800 1327 2000 3000 3035; do
+for d in 1 10 100 1000 10000 241000 11750000; do
   node ../tests/pressure_layout.js 300 30 $d > layout.txt && ./pressure_check layout.txt row
 done > ../data/fan.csv
 ```
 
-Its sums for 1 km are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`. The orbits depend on them slightly, so the values follow from repeated runs. They now agree within 0.4 percentage points.
+Its sums for 1 km² are also the values of `fanLost` in `simulator.src` and `LOST` in `pressure_check.cpp`. The orbits depend on them slightly, so the values follow from repeated runs.
 
-The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and a side. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `light` takes about 20 seconds. `bands layout` finds the light of these orbits, to compare with the estimate of the page:
+The page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
 ./pressure_check layout.txt orbits B 3
+./pressure_check layout.txt neighbours B 3
 ./pressure_check layout.txt light
-./bands ../data/core_A.csv ../data/large.bin layout 1 layout.txt
+./bands ../data/layout.bin orbits layout.txt
 ```
 
 ## Table formats
 
-All binary tables are little-endian, without headers.
+All binary tables are little-endian. Only `layout.bin` has a header.
 
 | File | Content |
 |---|---|
-| `core_A.csv` | One row per size and panel shape. The build uses the squares from 1 to 141 km |
-| `large.bin` | For each side from 142 to 3,035 km: int32 panel count, then 180 pairs of float32 in km²: panel area in Earth's shadow, sunlight area taken from Earth |
-| `bands.bin` | For each side from 1 to 3,035 km: int32 number of orbits; for each orbit float64 altitude and int32 panel count; 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
-| `heat.bin` | For each side, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches B, A, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
+| `layout.bin` | float64 angle of the rhombus, float64 step between orbits per √S, int32 number of areas. For each area: float64 km², float64 lowest altitude in A; int32 number of orbits, for each float64 altitude and int32 panels; int32 number of dates, 0 or 180 if BELT has one orbit, for each 3 float32: turn of the panels, their area in Earth's shadow, sunlight taken from Earth |
+| `bands.bin` | For each area: 4 float32 annual shadow losses, 24 float32 shares regained without Earth's shadow and 24 float32 without self-shading, all weighted by sunlight; 45 dates of 39 uint16 shares, scaled by 65,535 |
+| `core_A.csv`, `shapes.csv` | Only for `docs/panel_shapes.py`: light of BELT by panel area for several shapes |
+| `heat.bin` | For each area, for each band selection 1–15 without empty bands, for each band in it: 6 uint16 shares, scaled by 65,535: heat that reaches B, A, C, D and Earth, and the part for Earth weighted by the cosine of the solar zenith angle. Then 7 int16 with the same scale: the last share for the side towards the Sun, as a mean and three harmonics of the date |
 | `sparse.bin` | 4 bands × 3 shares of the orbits (0, 0.5, 1) × 4 float32 shares of heat, described in `sparse.cpp` |
-| `fan.csv` | For the default panels and some sides: side in km, area of the panels in B, A, C and D in km², then 16 shares of the deflected light of B that meets B, A, C and D, the same for A, C and D |
+| `fan.csv` | For the default panels and the seven main areas: area of one panel, area of all panels in B, A, C and D in km², then 16 shares of the deflected light of B that meets B, A, C and D, the same for A, C and D |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
 | `surface_heat.bin` | 4 float32 areas of B, A, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
@@ -107,9 +118,9 @@ The tables contain geometry only. The page multiplies them by the sunlight of ea
 
 ## The build
 
-`build.py` replaces placeholders in the template with the tables and Earth maps. It also checks the tables: complete size range, orbits equal to `core_A.csv` and `large.bin`, altitude limits and spacing between orbits. It stops on any mismatch.
+`build.py` replaces placeholders in the template with the tables and Earth maps. It also checks the tables: the areas, altitude limits, spacing between orbits and the size of every table. It stops on any mismatch.
 
-`bands.bin`, `heat.bin` and the shadow part of `large.bin` are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 5 MB that works without a server or a connection. The tables and maps stand in it before the main script, as base64 text in parts of 64 KB (`<script type="text/plain" class="part …">`).
+The tables are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 2 MB that works without a server or a connection. The tables and maps stand in it before the main script, as base64 text in parts of 64 KB (`<script type="text/plain" class="part …">`).
 
 ## The page
 
@@ -131,11 +142,12 @@ While the page opens, only the line with the name and a bar are visible (class `
 | Warming of Earth | `warmingPerWatt`, `roughFrom`, `degrees` |
 | The Sun in the background | `sunPoint`, `drawSun` |
 | Panel shading | `openLight`, `surfacePower`, `cycleMetric` |
+| Shape and turn of the panels | `panel` (the rules of `panel.hpp`), `turnOf`, `spin` |
 | 3D scene: a software renderer that draws every pixel | `mesh`, `panelMesh`, `ribbonMesh`, `paint` |
 | Shadows in the scene | `makeLight`, `veil`, `cast` |
 | Magnifier | `drawLens` |
 | Satellite imagery | `planTiles`, `loadTile`, `useImagery` |
-| Graphs | `curve` (year), `drawSweep` (size) |
+| Graphs | `curve` (year), `drawSweep` (area) |
 | Languages, link to the website | `tr`, `dec`, `plural`, `russian`, `setLanguage` |
 
 The scene draws shadows for one moment and one central ray. The power figures come from the tables, not from the picture. The tests compare the two.
@@ -156,16 +168,12 @@ Some values are repeated, because each model file can be used on its own. Change
 
 | Value | Files |
 |---|---|
-| Band limits 800, 1,442, 2,434, 3,272 km | `simulator.src`, `annual.cpp`, `bands.cpp`, `surface_heat.cpp`; without the lowest also `heat.cpp`, `sparse.cpp`, `pressure_check.cpp`; those of B also in `core_A.py`, `build.py` and the tests |
-| Lowest altitude of a panel edge, 800 km, the same as the lower limit of A | `large.cpp`, `bands.cpp`, `simulator.src` (`packing`: `FLOOR`, `lowest`), `build.py` and the tests |
-| BELT orbit at 2,429 km | `core_A.py`, `large.cpp`, `bands.cpp`, `simulator.src` (`packing`) |
-| Packing rules of BELT: 23.72°, 0.272°, 0.1%, orbits below 2,430 km (`HI`) | `core_A.py`, `bands.cpp`, `simulator.src` (`packing`) |
-| Gaps of A, C and D: 24% and 113% of the side | `bands.cpp`, `simulator.src` (`packing`) |
+| Band limits 800, 1,442, 2,434, 3,272 km | `simulator.src`, `annual.cpp`, `bands.cpp`, `surface_heat.cpp`; without the lowest also `heat.cpp`, `sparse.cpp`, `pressure_check.cpp`; those of B also in `panel.hpp`, `core_A.py`, `build.py` and the tests |
+| Lowest altitude of a panel edge, 800 km, the same as the lower limit of A | `panel.hpp`, `simulator.src` (`packing`: `FLOOR`, `lowest`), `build.py` and the tests |
+| BELT orbit at 2,429 km | `panel.hpp`, `core_A.py`, `simulator.src` (`packing`) |
+| Packing rules: 23.72°, 0.272°, 0.1%, orbits below 2,430 km, turn of the panels, 1.01 bases | `panel.hpp`, `simulator.src` (`panel`, `packing`); the first four also in `core_A.py` |
 | Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`) |
-| Gap at which shading begins, 1.0065 sides | `pressure_check.cpp` (`NEED`), `tests/simulator.js`, `tests/motion.js` |
-| First size with one orbit, 142 km | `large.cpp`, `bands.cpp`, `build.py`, `simulator.src` (`beltMax`) |
-| Largest side, 3,035 km | `bands.cpp`, `heat.cpp`, `build.py`, `simulator.src` (`sizeMax`, the number field, texts). `large.cpp` calculates it |
-| Largest sunlit side, 430 km | `build.py`, `simulator.src` (`litMax`, preset, texts). `large.cpp` calculates it |
+| Largest areas, 241,000 and 11,750,000 km² | `panel.hpp` (`LIT`, `LARGEST`; the mode `limits` of `layout.cpp` calculates them), `build.py` (`MAIN`), this documentation. The page takes them from `layout.bin` |
 | Solar constants, 1,361 W/m² | all model files and `simulator.src` |
 | Default efficiency, 30% | `core_A.py`, `simulator.src` (`panelDefaults`, `efficiency`, the field, texts) |
 
@@ -187,7 +195,7 @@ npm test
 | `tests/magnifier.js` | `controls`, `panels`, `limits`, `bands`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
 | `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute. If the orbits, the program and the compiler are the same as when the test last passed on this computer, that result counts. `npm test fresh` flies again in any case |
 
-Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure. It draws the planned orbits of all neighbours at 100 and 300 g/m². `motion.js` then flies them.
+Most checks of `simulator.js` use the orbits without light pressure and panels that deflect nothing (`usePressure(false)`), so they compare directly with the tables. A separate block covers light pressure. It draws the planned orbits and the turned panels of all neighbours at 100 and 300 g/m². `motion.js` then flies them.
 
 `tests/page.js` takes the script and the tables out of the built page for the other tests. `tests/frame.js` puts the scene, its overlay and the lens into one picture for the snapshots.
 

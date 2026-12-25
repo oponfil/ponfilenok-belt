@@ -5,10 +5,9 @@ if(only&&!['controls','panels','limits','bands','imagery','night','zoom'].includ
 const fs=require('fs'),path=require('path'),snapDir=fs.mkdtempSync(path.join(require('os').tmpdir(),'ponfilenok-lens-'));
 const requestAnimationFrame=f=>queueMicrotask(f);
 const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=2;
-const box=()=>({contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(){},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
+const box=()=>({dataset:{},contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(){},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},classList:{toggle(){}},style:{},setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h}),clientWidth:w,clientHeight:h});
 const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),styles:{children:[box(),box()]},models:{children:[box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
-elements.sizeLabels={children:[1,3,10,30,100,430].map(n=>({...box(),textContent:String(n)}))};
 eval(require('./page.js').code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
 function test(){
 const assert=(v,s)=>{if(!v)throw Error(s)},near=(a,b,e,s)=>assert(abs(a-b)<=e,s+' '+a+' '+b);
@@ -20,7 +19,7 @@ loadTile=()=>()=>{};
 if(only&&only!=='controls')moveLens=()=>{};
 // Controls. The scene and the overlay must not depend on the lens.
 if(part('controls')){
-mask=1;chooseSide(200);const scene0=cv.toBuffer('image/png'),hud0=hud.toBuffer('image/png'),power0=JSON.stringify(powerReadings(phase));
+mask=1;chooseArea(10000);const scene0=cv.toBuffer('image/png'),hud0=hud.toBuffer('image/png'),power0=JSON.stringify(powerReadings(phase));
 assert(!lensOn,'off by default');
 key('KeyM');assert(lensOn&&!$('lens').hidden,'M opens');
 key('KeyM',{repeat:true});key('KeyM',{metaKey:true});assert(lensOn,'ignored keys');
@@ -35,9 +34,9 @@ assert(lensMoving,'moving');drawLens();const movingLevel=dayTiles.level;assert(l
 clearTimeout(lensMoving);lensMoving=0;drawLens();assert(lensView.w===2*lensSize(1024,861)&&dayTiles.level===movingLevel,'sharp at rest, same imagery level');
 assert(!lensAuto&&abs($('lensRange').value-100*Math.log(lensMag/4)/Math.log(300))<1e-9,'wheel selects manual and moves the slider');
 for(const [v,x] of [[0,4],[50,sqrt(4800)],[100,1200]]){$('lensRange').value=v;$('lensRange').oninput();drawLens();near(lensZoom(shot.r),x,1e-9,'slider');assert($('lensValue').textContent===Math.round(x)+'×','value')}
-$('lensRange').value=50;$('lensRange').oninput();chooseSide(30);near(lensZoom(shot.r),sqrt(4800),1e-9,'manual value kept when the size changes');
-$('lensAuto').click();near(lensZoom(shot.r),24*R/(30*shot.r),1e-9,'auto');chooseSide(10);near(lensZoom(shot.r),24*R/(10*shot.r),1e-9,'auto follows the size');
-drawLens();$('lensAuto').click();const held=lensMag;assert(!lensAuto,'auto off');chooseSide(200);near(lensZoom(shot.r),held,1e-9,'auto off keeps the value');
+$('lensRange').value=50;$('lensRange').oninput();chooseArea(1000);near(lensZoom(shot.r),sqrt(4800),1e-9,'manual value kept when the area changes');
+$('lensAuto').click();near(lensZoom(shot.r),24*R/(sqrt(1000)*shot.r),1e-9,'auto');chooseArea(100);near(lensZoom(shot.r),24*R/(10*shot.r),1e-9,'auto follows the area');
+drawLens();$('lensAuto').click();const held=lensMag;assert(!lensAuto,'auto off');chooseArea(10000);near(lensZoom(shot.r),held,1e-9,'auto off keeps the value');
 $('lensAuto').click();{const at=lensAt.join();$('lensBox').contains=()=>true;$('stage').onpointerleave({pointerType:'mouse'});drawLens();assert(!$('lens').hidden&&lensAt.join()===at,'the lens stays while adjusting');$('lensBox').contains=()=>false;$('lensBox').onpointerleave({pointerType:'mouse'});assert($('lens').hidden,'and leaves with the pointer');outside=false;showLens()}
 lensAuto=true;draw();
 assert(scene0.equals(cv.toBuffer('image/png'))&&hud0.equals(hud.toBuffer('image/png'))&&power0===JSON.stringify(powerReadings(phase)),'scene unchanged');
@@ -66,7 +65,7 @@ function compare(x,y){
  // For the smallest panels test a spread of rows, otherwise all of them.
  const list=activeTracks(),rows=list.filter((_,i)=>list.length<30||i%53===0);
  for(const t of rows){
-  const seen=new Set,n=t.n,du=T/n,phi=panelPhase(t),m=1.5*SQ*r+1;
+  const seen=new Set,n=t.n,du=T/n,phi=panelPhase(t),m=panel.radius*panelRoot/R*r+1;
   eachPanel(b,f,r,t,u=>seen.add(Math.round((u-phi)/du)));
   let hit=0;
   for(let i=0;i<n;i++){
@@ -77,27 +76,27 @@ function compare(x,y){
  }
 }
 const spots=()=>[beltPoint(),[512,430],[350,150],[620,700],[0,0]];
-mask=1;coreSide=200;update();
+mask=1;panelArea=10000;update();
 lensOn=true;outside=false;
 if(part('panels')){
-for(const d of [1,3,10,19,20,30,100,200,430,700]){
- chooseSide(d);
+for(const d of mainAreas){
+ chooseArea(d);
  for(const view of [0,1]){
   setSunView(!!view);phase=view?129:83;draw();
   for(const [x,y] of spots())compare(x,y)
  }
  setSunView(false);phase=83;draw();
  const began=Date.now();lensAt=beltPoint();drawLens();const ms=Date.now()-began;
- const px=panelSide*shot.r/R*lensZoom(shot.r);
+ const px=panelRoot*shot.r/R*lensZoom(shot.r);
  const zoomNow=lensZoom(shot.r);assert(zoomNow>=4&&zoomNow<=1200,'range');assert(px>=23.9||zoomNow===1200,'panel too small '+d);
  assert(lensView.z.some((z,k)=>z>-9),'empty lens '+d);
- console.log(d+' km: '+lensZoom(shot.r).toFixed(1)+'x, panel '+px.toFixed(1)+' px, '+ms+' ms');
- if([1,3,10,30,430].includes(d))save('lens'+d)
+ console.log(d+' km2: '+lensZoom(shot.r).toFixed(1)+'x, panel '+px.toFixed(1)+' px, '+ms+' ms');
+ save('lens'+d)
 }
 assert(found>1000,'coverage');console.log('compared',checked,'panels,',found,'near the lens');
 
 // The lens is an exact enlargement: a rasterized tile equals the unclipped mesh.
-chooseSide(30);draw();lensAt=beltPoint();drawLens();
+chooseArea(1000);draw();lensAt=beltPoint();drawLens();
 const k=shot.r*lensZoom(shot.r)*lensView.w/lensSize(shot.W,shot.H),full=Object.assign(target(lensView.w,lensView.h),{ox:lensView.ox,oy:lensView.oy});
 mesh(full,shot.f,k);
 assert(Buffer.from(full.z.buffer).equals(Buffer.from(lensView.z.buffer)),'exact geometry');
@@ -106,34 +105,34 @@ assert(Buffer.from(full.z.buffer).equals(Buffer.from(lensView.z.buffer)),'exact 
 if(part('limits')){
 draw();
 // Limits for every size, scale bar and worst-case cost for the smallest panels.
-for(const d of [1,3,19,20,100,430,1000,2000,3035]){
- chooseSide(d);
+for(const d of mainAreas){
+ chooseArea(d);
  setMagnification(1e-9);drawLens();near(lensZoom(shot.r),4,1e-9,'minimum');
  setMagnification(1e9);drawLens();near(lensZoom(shot.r),1200,1e-9,'maximum');
 }
 lensAuto=true;let worst=0;
-for(const [d,q] of [[1,4],[1,66],[1,68],[1,300],[1,1200],[3,4],[3,23],[3,1200],[10,7],[20,4],[430,300],[430,1200]]){
- chooseSide(d);setMagnification(q);drawLens();near(lensZoom(shot.r),q,1e-6,'set '+q);
- assert(lensView.ribbons===(d<20&&panelSide*shot.r*q/R<3),'ribbon threshold');
+for(const [d,q] of [[1,4],[1,66],[1,68],[1,300],[1,1200],[10,4],[10,23],[10,1200],[100,7],[1000,4],[litMax,300],[litMax,1200]]){
+ chooseArea(d);setMagnification(q);drawLens();near(lensZoom(shot.r),q,1e-6,'set '+q);
+ assert(lensView.ribbons===(d<400&&panelRoot*shot.r*q/R<3),'ribbon threshold');
  for(const e of [0,.32,1.2]){el=e;draw();for(const [x,y] of spots()){lensAt=[x,y];const a=Date.now();drawLens();worst=max(worst,Date.now()-a)}}
 }
-el=.32;lensAuto=true;console.log('slowest lens',worst,'ms');chooseSide(1);draw();lensAt=beltPoint();setMagnification(20);drawLens();assert(lensView.ribbons,'ribbons');save('lens1-20x');lensAuto=true;
+el=.32;lensAuto=true;console.log('slowest lens',worst,'ms');chooseArea(1);draw();lensAt=beltPoint();setMagnification(20);drawLens();assert(lensView.ribbons,'ribbons');save('lens1-20x');lensAuto=true;
 for(const v of [.0007,.013,.2,1,3.7,44]){const q=lensBar(v);near(q.px*v,q.km,1e-9,'bar');assert(q.px<=78.001&&q.px>31,'bar length')}
 
 }
 if(part('bands')){
 // Surface, other bands, no bands and small windows.
-chooseSide(1);draw();
+chooseArea(1);draw();
 assert(!$('legend').innerHTML,'no legend under Panel View');buttons('models')[0].click();draw();drawLens();save('film');for(const q of [4,1200]){setMagnification(q);drawLens()}lensAuto=true;
 buttons('models')[1].click();
-for(const [m,d] of [[15,200],[15,20],[12,3],[2,1]]){
- mask=m;coreSide=d;update();for(const [x,y] of spots())compare(x,y);lensAt=beltPoint();lensMoving=0;const a=Date.now();drawLens();console.log('bands',m,d+' km',Date.now()-a,'ms');save('bands'+m+'-'+d);
+for(const [m,d] of [[15,10000],[15,1000],[12,10],[2,1]]){
+ mask=m;panelArea=d;update();for(const [x,y] of spots())compare(x,y);lensAt=beltPoint();lensMoving=0;const a=Date.now();drawLens();console.log('bands',m,d+' km2',Date.now()-a,'ms');save('bands'+m+'-'+d);
  // The lens has its own shadow map and leaves the one of the scene in place.
  assert(light===lightCache.scene&&nearLight(lensView,shot.f,shot.r*lensZoom(shot.r)*lensView.w/lensSize(shot.W,shot.H),shot.lf,'still',1024).buf.r>light.buf.r,'sharper shadows')
 }
-mask=4;coreSide=1000;update();lensAt=null;drawLens();assert(lensAt.join()==='512,430.5','empty band');coreSide=200;
+mask=4;panelArea=litMax;update();lensAt=null;drawLens();assert(lensAt.join()==='512,430.5','empty band');panelArea=10000;
 mask=0;update();lensAt=null;drawLens();assert(lensAt.join()==='512,430.5','no bands');mask=1;
-chooseSide(3);
+chooseArea(10);
 for(const [w,h] of [[390,604],[785,700]]){
  cv.clientWidth=w;cv.clientHeight=h;draw();
  for(const p of [[0,0],[w,h],[w/2,h/2]]){lensAt=p;drawLens();const s=lensSize(w,h),x=parseFloat($('lens').style.left),y=parseFloat($('lens').style.top);assert(x>=5&&y>=5&&x+s<=w-5&&y+s<=h-5,'inside the scene')}
@@ -165,7 +164,7 @@ function checkPositions(){
   }
  }
 }
-chooseSide(430);setSunView(true);phase=83;draw();lensOn=true;outside=false;
+chooseArea(litMax);setSunView(true);phase=83;draw();lensOn=true;outside=false;
 if(part('imagery')){
 lensAt=[512,430];setMagnification(30);drawLens();const offline=image();assert(used()==='00','no tiles yet');
 loadTile=(url,done)=>{asked.push(url);done(null);return ()=>{}};requestTiles();drawLens();
@@ -187,7 +186,10 @@ for(const [sunView,turn,tilt] of [[1,0,0],[0,1.19,.32],[0,1.5,1.45],[0,4,-1.5]])
  sources.forEach((o,i)=>most[i]=max(most[i],o.wanted.length));
  assert(new Set(asked).size===asked.length,'no duplicates');
  if(!asked.length)continue;
- drawLens();assert(used()!=='00','imagery shown');seen.add(used());
+ drawLens();
+  // A panel can cover the whole lens. Then the imagery appears without the belt.
+  if(used()==='00'){const m=mask;mask=0;draw();drawLens();assert(used()!=='00','imagery shown '+[sunView,turn,tilt,q,p]);mask=m;draw();drawLens();continue}
+ seen.add(used());
  if(p[1]===430&&p[0]===512&&sunView)levels.push(dayTiles.level);
  checkPositions()
 }}
@@ -239,7 +241,7 @@ if(part('zoom')){
 // The enlarged scene: smooth map offline, imagery online, the same geometry.
 setLens(false);loadTile=synthetic;redraw=draw;const show=z=>{zoom=z;fast=false;draw()},picture=()=>pixels(cv);
 const wheelBy=y=>cv.onwheel({preventDefault(){},deltaMode:0,deltaY:y});
-mode=1;mask=7;coreSide=331;setSunView(false);az=1.19;el=.32;phase=83;update();
+mode=1;mask=7;panelArea=10000;setSunView(false);az=1.19;el=.32;phase=83;update();
 clean();show(1);requestTiles();assert(!asked.length&&!sceneWanted.length&&used()==='00','no requests at the start');
 // Only the last step of each turn of the wheel is drawn.
 redraw=()=>{};for(let i=0;i<60;i++)wheelBy(-300);draw();assert(zoom===20&&fast,'maximum');clearTimeout(zoomTimer);for(let i=0;i<60;i++)wheelBy(300);redraw=draw;draw();assert(zoom===.45,'minimum');clearTimeout(zoomTimer);
@@ -264,11 +266,11 @@ clean();loadTile=(url,done)=>{asked.push(url);done(null);return ()=>{}};show(20)
 {const spin=$('lensSpin');clean();const late=[];loadTile=(url,done)=>{late.push(done);return ()=>{}};show(5);requestTiles();assert(late.length&&!spin.hidden,'wheel for the scene');late.forEach(f=>f(null));assert(spin.hidden,'wheel stops')}
 clearTimeout(tileRetry);loadTile=()=>()=>{};
 // The closed-form selection of visible panels matches an unclipped view.
-for(const [m,d,z] of [[7,331,20],[15,30,8],[15,60,3],[15,5,20],[1,1,20]]){
- mask=m;coreSide=d;setSunView(false);az=1.19;el=.32;const a=Date.now();update();show(z);const ms=Date.now()-a;
+for(const [m,d,z] of [[7,10000,20],[15,1000,8],[15,litMax,3],[15,10,20],[1,1,20]]){
+ mask=m;panelArea=d;setSunView(false);az=1.19;el=.32;const a=Date.now();update();show(z);const ms=Date.now()-a;
  const full=target(view.w,view.h);full.ribbons=view.ribbons;const r=shot.r*view.w/shot.W;
  if(view.ribbons===dense()||!dense()){mesh(full,shot.f,r);let bad=0;for(let i=0;i<full.z.length;i++)if(full.z[i]!==view.z[i])bad++;assert(bad<=full.z.length*1e-4,'same panels '+bad)}
- console.log('scene',m,d+' km, zoom',z,view.ribbons?'ribbons':'panels',ms,'ms');save('zoom'+m+'-'+d+'-'+z)
+ console.log('scene',m,d+' km2, zoom',z,view.ribbons?'ribbons':'panels',ms,'ms');save('zoom'+m+'-'+d+'-'+z)
 }
 buttons('models')[0].click();mask=7;show(8);save('zoom-surface');
 console.log('levels',sharpest.join(),'· most tiles at once',sceneMost.join())

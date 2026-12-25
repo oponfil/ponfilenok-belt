@@ -37,57 +37,61 @@ Bands are the belts of the simulator. Bands are defined by the altitude of the p
 | C, Upper | 2,434–3,272 | Centres stay sunlit, but projected orbits cross each other |
 | D, Outer | 3,272–5,974.36 | Seasonal eclipses, shading of Earth and mutual shading |
 
-BELT stands for Belt of Eternal Light, after the peaks of eternal light at the lunar poles. The name is justified for band B alone with squares up to 430 km: nothing shades them at any time of the year. Adding C or D shades it.
+BELT stands for Belt of Eternal Light, after the peaks of eternal light at the lunar poles. The name is justified for band B alone with panels up to 241,000 km²: nothing shades them at any time of the year. Adding C or D shades it.
 
 BELT ends at 2,434 km. Up to there the orbits, as seen from the edge of the solar disk, get wider with altitude, so they stay nested. Higher up they get narrower and cross each other.
 
 **The lower limit, 800 km.** The panels carry no fuel. Only the light that they [deflect](#light-pressure-and-deflected-light), 30% of sunlight, holds them against the drag of the air. The paper compares the two forces. In years of high solar activity they are equal at about 800 km, and lower down the light is not enough. Both forces grow with the area, so the limit depends neither on the size nor on the mass of the panels. If the density of the air is wrong by a factor of 1.5, it moves by about 40 km.
 
-The same limit holds for the edges, because the air acts on every part of a panel: no panel edge in any band comes closer than 800 km to the surface. This limits the largest side to 3,035 km and leaves A empty above 401 km without light pressure.
+The same limit holds for the edges, because the air acts on every part of a panel: no panel edge in any band comes closer than 800 km to the surface. This limits the area of a panel to 11.75 million km². A and C are empty at 241,000 km².
 
 ## Panels
 
-Every panel is a flat square that faces the Sun. One edge follows the orbital tangent as seen from the Sun. All enabled bands use the same size, from 1 to 3,035 km in steps of 1 km.
+Every panel is a flat rhombus that faces the Sun. Its size is given by its area S, and lengths follow from √S. The acute angle is 50°, one side is 1.143·√S and the height is 0.875·√S. All enabled bands use the same area, from 1 to 11,750,000 km². Seven areas have a button: 1, 10, 100, 1,000 and 10,000 km², then 241,000 km², the largest with which all of BELT stays without shade, and 11,750,000 km², the largest whose edges stay above 800 km. These two limits are searched from below in steps of 1,000 and 10,000 km². The graph has 229 areas, 2 to 60 for each factor of ten. The areas without a button are calculated in the same way, only with 40% of the rays for light and an eighth for heat.
+
+Above the second limit the number of panels falls in large steps, so the most light does not always come from the largest panels: 8 panels of 11 million km² would receive 118 PW, 7 of 11.75 million 111 PW.
+
+**Orientation.** One side of the rhombus, the base, lies along the orbit as seen from the Sun. The other side leans by 40°. Seen from the Sun an orbit is an ellipse, and its panels come closest at the ends of the long axis. There every panel also turns about the line to the Sun by the angle A, so that the slanted sides of neighbours move apart. Elsewhere the turn is A·cos²u, where u is counted along the orbit from the end of the long axis. For every date and orbit A is the smallest angle with which neighbours on the orbit do not shade each other. In BELT it is largest in June, 34.9° at 1 km², and falls to 0.6° around the days when the orbits face the Sun. In orbits of C and D that are seen almost from the edge, neighbours cannot avoid each other. There A is 40°, which leaves the least shade.
+
+**The angle of 50°.** `layout.cpp` and the page were run for all whole angles from 40° to 60°, and the power was averaged over five areas from 0.9 to 1.1 km², because the whole number of orbits makes it jump by about 0.5%. The maximum is flat: at 300 g/m² angles from 43° to 51° differ by less than 0.4%, and 60° gives 9% less. The highest value is at 49°. 50° gives 0.2% less at 300 g/m² and the same without light pressure. It was chosen because a panel of this shape needs a slightly lighter structure. The angle is one number in the model, `ANGLE` in `panel.hpp`.
 
 This section describes the layouts without light pressure, which the tables use. [Light pressure](#light-pressure-and-deflected-light) leaves room for fewer orbits.
 
-### BELT, 1–141 km: several orbits
+### BELT with several orbits
 
-`core_A.py` packs orbits inwards from 2,429 km. No further orbit fits between it and the end of BELT at 2,434 km. It reserves room for every relative phase, the whole solar disk and all dates, plus 0.1% of the side. The method is conservative: it always gives a layout without shading, but may miss a few percent of capacity.
+`layout.cpp` packs orbits inwards from 2,429 km. No further orbit fits between it and the end of BELT at 2,434 km. It reserves room for every relative phase, the whole solar disk and all dates, plus 0.1% of √S. The method is conservative: it always gives a layout without shading, but may miss a few percent of capacity.
 
-- The envelope for the whole year is 23.72°. A lower bound on the projected minor radius of an orbit is a·cos(i − 90° + 23.72°).
-- Neighbouring orbits are separated by the projected width of the panels plus an allowance for curvature.
-- Along an orbit, the smallest projected chord must clear both rotating squares.
+- The angle between the Sun and the normal of an orbit never exceeds its tilt plus 23.72°, the envelope for the whole year.
+- Every orbit sweeps a strip in the sky, as wide as its turned panels plus an allowance for curvature and for the solar disk. For eleven of these angles and 31 directions the strips of neighbouring orbits must stay apart.
+- Along an orbit the panels are as close as the turn allows on all dates.
 
-### BELT, 142–3,035 km: one orbit
+For an angle of 90° and no turn, the same formulas give the layout of the earlier version with squares: 196 orbits and 7,851,909 panels at 300 g/m².
 
-`large.cpp` finds the largest number of evenly spaced squares at 2,429 km that never shade each other. It compares the actual outlines of the squares for 360 dates and 720 orbit positions, including rays from the edge of the solar disk, with a margin of 0.1% of the side.
+### BELT with one orbit
 
-- Up to 430 km the whole orbit stays clear of Earth's shadow, with the same margin.
-- Above that, the overlap of the squares with Earth's silhouette is integrated for 180 dates, 360 orbit positions and 32 rays across the solar disk. The result is the mean over one revolution.
+`layout.cpp` finds the largest number of evenly spaced panels at 2,429 km that never shade each other. It compares their actual outlines for 180 dates and 360 orbit positions, including rays from the edge of the solar disk, with a margin of 0.1% of √S. This is used from about 25,500 km².
+
+- Up to 241,000 km² the whole orbit stays clear of Earth's shadow, with the same margin.
+- Above that, the overlap of the panels with Earth's silhouette is integrated over the orbit. The result is the mean over one revolution.
 
 ### Other bands
 
-A, C and D repeat the tightest gaps that occur in BELT: 24% of the side between neighbours on an orbit and 113% between neighbouring orbits. The altitude step is therefore √2 + 1.13 = 2.544 sides, counted from BELT even when it is switched off. C starts at 2,434 km or higher. Each orbit holds as many squares as the 24% gap allows.
+A, C and D repeat the tightest spacing that occurs in BELT at any of the areas: centres 1.01 bases apart along an orbit, and a step of 2.242·√S between orbits. The long diagonal of the rhombus is 2.071·√S, so panels of neighbouring orbits cannot touch, whatever their turns. A continues the packing of BELT and its orbits are never closer than this step, so A and B shade neither themselves nor each other. C starts at 2,434 km or higher. C and D cannot avoid shading, because their orbits cross each other in the sky.
 
-### How the gaps are calculated
+### Gaps
 
-L is the side, a the orbital radius and t = π/N for N evenly spaced panels.
+Smallest free gaps in A and B without light pressure, from the outlines of the panels at random dates and places, for rays from the whole solar disk:
 
-- **Neighbours on an orbit.** Their centres are 2a·sin t apart. One edge follows the projected tangent and the other is perpendicular to the true tangent, so the two squares together take up at most L(cos t + sin t) of this distance. The rest is the gap.
-- **Other panels on the same orbit.** The gap is at least 2a·sin 2t − L√2.
-- **Different orbits.** The gap is at least the altitude difference minus L√2, for any relative phase.
+| Area, km² | Neighbours on an orbit, seen from the Sun | In space | Neighbouring orbits, seen from the Sun | In space |
+|---|---|---|---|---|
+| 1 | 8.6 m | 8.7 m | 14 m | 0.68 km |
+| 10 | 27 m | 27 m | 44 m | 2.2 km |
+| 100 | 78 m | 79 m | 139 m | 6.9 km |
+| 1,000 | 192 m | 192 m | 435 m | 21.4 km |
+| 10,000 | 140 m | 142 m | 1.6 km | 67.2 km |
+| 241,000 | 507 m | 3.3 km | – | – |
 
-In BELT the gaps are at least 24% of the side along an orbit and 113% between orbits. With 1 km squares this is 241.7 m and 1.132 km, and the smallest altitude step is 2.546 km. With a single orbit, from 142 km, the gap is at least 34% of the side. The gap seen from the Sun can be much smaller.
-
-A and B shade neither themselves nor each other. C and D cannot avoid shading.
-
-| Band | Largest side with an orbit | With light pressure and the default panels |
-|---|---|---|
-| A | 401 km | 378 km |
-| B | 3,035 km | 3,035 km |
-| C | 331 km | 228 km |
-| D | 1,393 km | 1,323 km |
+The gaps between neighbours are much smaller than with squares, 242 m at 1 km². The price of the extra light is that every panel has to keep its place to a few metres. [Accuracy](#accuracy) describes how this was tested.
 
 ## Light pressure and deflected light
 
@@ -105,55 +109,55 @@ The component of light pressure that lies in the orbital plane shifts an orbit s
 
 Around the direction of the Sun the fan can point anywhere. Its recoil pushes the panel sideways, so it can balance the light pressure. The part that is not needed for this leaves in two equal beams in opposite directions and gives no sideways force. The deflected share is therefore the same all year. Where Earth is in the way, the fan turns until all of it passes 100 km above the surface, so no deflected light reaches Earth.
 
-**Light that meets other panels.** All panels face the Sun, so they are almost edge-on to the fan, and most of it passes between them. `pressure_check.cpp` follows it through the real orbits. With the default properties and all bands on, 9.4% of the deflected light of A meets a panel, 9.0% for B, 5.5% for C and 2.7% for D, most of it in the same band. For BELT alone it is 7.7% at 1 km, 7.3% at 10 km and 5.2% at 100 km. This light falls on the backs of the panels. They absorb the share α of it as heat. It also pushes them against their own steering, so this part of the recoil is not counted as useful.
+**Light that meets other panels.** All panels face the Sun, so they are almost edge-on to the fan, and most of it passes between them. `pressure_check.cpp` follows it through the real orbits. With the default properties and all bands on, 10.7% of the deflected light of A meets a panel, 10.7% for B, 7.1% for C and 3.1% for D, most of it in the same band. For BELT alone it is 9.2% at 1 km², 8.8% at 100 km² and 6.6% at 10,000 km². This light falls on the backs of the panels. They absorb the share α of it as heat. It also pushes them against their own steering, so this part of the recoil is not counted as useful.
 
-**The orbits.** With P the pressure of absorbed sunlight, the push away from the Sun is P·[(1 − d)(2 − α) + 1.081 d], because the fan leaves slightly towards the Sun. Sideways a full beam gives 0.996 P·d, less the part that meets panels. The share for all bands at 1 km, to within 0.4 percentage points, is used for every size and selection of bands. BELT alone loses less, so for it this is on the safe side.
+**The orbits.** With P the pressure of absorbed sunlight, the push away from the Sun is P·[(1 − d)(2 − α) + 1.081 d], because the fan leaves slightly towards the Sun. Sideways a full beam gives 0.996 P·d, less the part that meets panels. The share for all bands at 1 km² is used for every area and selection of bands. BELT alone loses less, so for it this is on the safe side.
 
 The same beam has three jobs: it holds the shift, and it keeps the altitude and the plane of the orbit. The plan of the shift uses 80% of the beam and leaves 20% for the rest. For each altitude the page finds the yearly path of the orbit, with J₂, the seasons and Earth's shadow, whose shift has the smallest mean square with this light. It then places the orbits:
 
-- **A and B** from the top down. The gap between neighbours on every date, as seen from the middle and from both edges of the solar disk, is the one that `core_A.py` requires, plus the reserve below. The orbits are exact ellipses with Earth in the focus. No orbit of B enters Earth's shadow. A also keeps the altitude step of 2.544 sides and its edges at least 800 km above the surface.
-- **C and D** with a step of 2.544 sides along the radius, on every date and at every point of the orbit.
+- **A and B** from the top down. The gap between neighbours on every date, as seen from the middle and from both edges of the solar disk, is the one that `layout.cpp` requires, plus the reserve below. The orbits are exact ellipses with Earth in the focus. No orbit of B enters Earth's shadow. A also keeps the step of 2.242·√S and its edges at least 800 km above the surface.
+- **C and D** with a step of 2.242·√S along the radius, on every date and at every point of the orbit, plus the same reserve.
 - Altitudes whose orbits would cross others stay empty.
 - **The reserve.** Light pushes the far half of an eccentric orbit longer than the near half, which slowly turns the plane of the orbit. When the Sun is almost perpendicular to the plane, the beam lies in the plane and cannot prevent this. So the planes sway over the year, by about 1 km at 300 g/m² and 27 km at 100 g/m². Neighbours sway almost equally. The gap is larger by 1.5 times the difference between them, estimated from the difference of their shifts, and by 0.015% of the shift for errors of the control. At 300 g/m² this is a few metres for most pairs.
-- **B from 142 km** has one orbit, and its number of panels is the same as without light pressure.
+- **B with one orbit** keeps the number of panels and the turns that it has without light pressure. The shift moves this orbit about 35 km away from Earth's shadow in June, when it is closest. But it also makes the spacing uneven by up to 0.75%. At 241,000 km² and 300 g/m² neighbours with these turns would cover each other's edges by up to 1.4 km of 561 on about half of the dates. The model does not count this. All 94 panels stay without shade if their turns are chosen for the shifted orbit, with a free gap of at least 0.6 km. With 93 panels the gap is 5.4 km.
 
-All bands with 1 km squares and 30% of the light deflected:
+All bands with 1 km² panels and 30% of the light deflected:
 
 | Density, g/m² | Orbits A / B / C / D | Panels, share of the layout without light pressure, A / B / C / D | Largest shift, km, A / B / C / D | Electricity of all bands, PW |
 |---|---|---|---|---|
-| 100 | 197 / 159 / 85 / 452 | 77 / 74 / 25 / 43% | 86 / 191 / 358 / 653 | 14.50 |
-| 200 | 218 / 187 / 165 / 646 | 86 / 88 / 49 / 61% | 47 / 95 / 237 / 424 | 19.32 |
-| 300 | 223 / 196 / 205 / 726 | 88 / 92 / 61 / 69% | 35 / 64 / 196 / 329 | 21.23 |
-| 500 | 231 / 203 / 246 / 800 | 91 / 95 / 74 / 76% | 23 / 39 / 154 / 244 | 23.03 |
-| 1,000 | 240 / 208 / 287 / 870 | 95 / 98 / 86 / 83% | 12 / 20 / 97 / 164 | 24.70 |
+| 100 | 222 / 178 / 87 / 479 | 77 / 73 / 22 / 40% | 87 / 185 / 355 / 644 | 16.79 |
+| 200 | 246 / 210 / 182 / 716 | 86 / 86 / 47 / 60% | 48 / 94 / 244 / 413 | 22.86 |
+| 300 | 254 / 221 / 228 / 810 | 88 / 91 / 60 / 68% | 35 / 65 / 194 / 330 | 25.22 |
+| 500 | 262 / 229 / 276 / 900 | 91 / 95 / 73 / 76% | 23 / 39 / 150 / 243 | 27.41 |
+| 1,000 | 272 / 236 / 325 / 984 | 95 / 98 / 86 / 83% | 12 / 20 / 100 / 156 | 29.46 |
 
-BELT alone with 1 km squares:
+BELT alone with 1 km² panels:
 
 | Density, g/m² | Deflected light | Orbits | Panels | Share of the layout without light pressure | Mass, billion t | Direct sunlight, PW | Electricity, PW |
 |---|---|---|---|---|---|---|---|
-| 100 | 30% | 159 | 6,311,763 | 74.0% | 0.63 | 8.59 | 2.59 |
-| 200 | 30% | 187 | 7,474,778 | 87.6% | 1.49 | 10.17 | 3.07 |
-| 300 | 30% | 196 | 7,851,909 | 92.0% | 2.36 | 10.69 | 3.22 |
-| 500 | 30% | 203 | 8,147,940 | 95.5% | 4.07 | 11.09 | 3.35 |
-| 1,000 | 30% | 208 | 8,359,754 | 98.0% | 8.36 | 11.38 | 3.43 |
-| 300 | 10% | 125 | 4,973,440 | 58.3% | 1.49 | 6.77 | 2.04 |
-| 300 | 0 | 82 | 3,261,664 | 38.2% | 0.98 | 4.44 | 1.34 |
+| 100 | 30% | 178 | 7,766,016 | 72.5% | 0.78 | 10.57 | 3.19 |
+| 200 | 30% | 210 | 9,245,483 | 86.3% | 1.85 | 12.58 | 3.80 |
+| 300 | 30% | 221 | 9,759,280 | 91.1% | 2.93 | 13.28 | 4.01 |
+| 500 | 30% | 229 | 10,135,547 | 94.7% | 5.07 | 13.80 | 4.16 |
+| 1,000 | 30% | 236 | 10,462,559 | 97.7% | 10.46 | 14.24 | 4.30 |
+| 300 | 10% | 141 | 6,125,140 | 57.2% | 1.84 | 8.34 | 2.52 |
+| 300 | 0 | 93 | 4,044,428 | 37.8% | 1.21 | 5.51 | 1.66 |
 
-With the default properties B ends at 2,402 km with wide steps above 2,280 km, and the range between C and D, 3,165–3,676 km, is empty.
+With the default properties B ends at 2,410 km with wide steps above 2,280 km, and the range between C and D, 3,159–3,676 km, is empty.
 
 **Fewer panels.** The tables of light and heat are for the layouts without light pressure. When bands hold fewer panels, they shade and heat each other less. The page interpolates between the tables with and without each band. For the light that C and D lose to their own panels, and that D takes from Earth, it uses powers of the share of panels, fitted to `bands.cpp` with the real orbits. For heat it uses `sparse.cpp`, which follows heat rays with none, half and all of the orbits of a band.
 
 What is not included:
 
 - **The shift in the picture and in the shading.** The scene and the magnifier draw the orbits as circles at the calculated altitudes. The light and heat tables also use circles.
-- **Details of the deflected light that meets panels.** Its share is calculated for the default panels and scaled with the area of the panels that it meets. The orbits always use the share for all bands and 1 km squares. The 10% that the backs do not absorb is assumed to leave to space.
+- **Details of the deflected light that meets panels.** Its share is calculated for the default panels and scaled with the area of the panels that it meets. The orbits always use the share for all bands and 1 km² panels. The 10% that the backs do not absorb is assumed to leave to space.
 - **Smaller forces**: pressure of the light and heat from Earth, gravity of the Moon and the Sun, and smaller terms of Earth's gravity. They act on neighbouring orbits almost equally.
 - The steering rule is workable but not proven to be the best. Orbits that all shift together could leave more room.
-- **Panels lighter than 100 g/m².** The simulator accepts them, but `pressure_check.cpp` finds five pairs of neighbours of B that shade each other at 50 g/m²: the beam cannot hold the planes well enough.
+- **Panels lighter than 100 g/m².** The simulator accepts them, but the motion was checked only from 100 g/m² up.
 
 ## Shading
 
-Orbits at different altitudes have different periods, so relative positions keep changing. `bands.cpp` calculates the average over these positions for 45 dates, about eight days apart. Between them the shares are interpolated linearly, and the annual graph shows each of the 365 days. The program follows 24,000 rays per band from points on the panels to points on the solar disk. An orbit that crosses a ray blocks it with the probability that one of its squares is there. Where an orbit bends sharply in projection, the squares are tested one by one.
+Orbits at different altitudes have different periods, so relative positions keep changing. `bands.cpp` calculates the average over these positions for 45 dates, about eight days apart. Between them the shares are interpolated linearly, and the annual graph shows each of the 365 days. The program follows 60,000 rays per band from points on the panels to points on the solar disk. An orbit that crosses a ray blocks it with the probability that one of its turned panels is there. Where an orbit bends sharply in projection, the outlines are integrated over the phase, and the neighbours on the panel's own orbit are tested one by one.
 
 The simulator shows these quantities:
 
@@ -165,16 +169,16 @@ For the Earth row, `bands.cpp` and `annual.cpp` also follow the rays that end in
 
 ## Sunlight reflected by Earth
 
-Earth reflects 29% of sunlight, evenly in all directions and with the same share everywhere on its day side. Part of it reaches the side of the panels that faces the Sun and becomes electricity with the same efficiency as direct sunlight. `heat.cpp` finds this part for every size and band selection: for 32,768 points per band it sends a ray towards a random point of Earth's disk and checks that no other panel is in the way. The change over the year is stored as a mean and three harmonics.
+Earth reflects 29% of sunlight, evenly in all directions and with the same share everywhere on its day side. Part of it reaches the side of the panels that faces the Sun and becomes electricity with the same efficiency as direct sunlight. `heat.cpp` finds this part for every area and band selection: for 32,768 points per band it sends a ray towards a random point of Earth's disk and checks that no other panel is in the way. The change over the year is stored as a mean and three harmonics.
 
-Annual means at 1 km, in percent of the direct sunlight that the band receives:
+Annual means at 1 km², in percent of the direct sunlight that the band receives:
 
 | Bands | A | B | C | D |
 |---|---|---|---|---|
-| B | – | 0.58 | – | – |
-| All | 0.73 | 0.60 | 0.44 | 0.22 |
+| B | – | 0.55 | – | – |
+| All | 0.71 | 0.58 | 0.43 | 0.21 |
 
-For BELT at 1 km this adds 0.02 PW of electricity. Over the year the share changes between 0.73% and 0.36%.
+For BELT at 1 km² this adds 0.02 PW of electricity. Over the year the share changes between 0.70% and 0.36%.
 
 The gain is largest around December, when the orbits lie close to the line between day and night. Around June they are tilted by up to 41° from it. Half of each orbit is then over the night side, where the working side faces dark ground, and half over the day side, where Earth is behind the panels. The back of the panels produces no electricity. Light from Earth that falls on it only becomes heat.
 
@@ -198,14 +202,14 @@ A panel that receives the solar power P must radiate P·[α(1 − d) − η(1 �
 
 The side towards the Sun also deflects the share d of the light that Earth reflects onto it. The back absorbs such light with α.
 
-`heat.cpp` finds where this radiation goes. For every size and band selection it follows 65,536 rays per band from both faces, with random dates and orbital phases, until they meet Earth, a panel or space. The table holds annual mean shares. Heat that reaches other panels is radiated again, and the page solves this exchange for the active bands.
+`heat.cpp` finds where this radiation goes. For every area and band selection it follows 262,144 rays per band from both faces, with random dates and orbital phases, until they meet Earth, a panel or space. The table holds annual mean shares. Heat that reaches other panels is radiated again, and the page solves this exchange for the active bands.
 
 Earth reflects 29% of sunlight and radiates the remaining 71% evenly, 242 W/m² on average. The panels intercept some of both, on both sides, and return part to Earth. This is included.
 
 Two results follow from the balance:
 
 - Emissivity sets the panel temperature but not the heat that reaches Earth. All the heat has to leave in any case.
-- The panels are nearly edge-on to Earth. In BELT 11–13% of the radiation reaches it directly.
+- The panels are nearly edge-on to Earth. In BELT 11–12% of the radiation reaches it directly.
 
 The simulator shows the **temperature in sunlight**: a panel in full sunlight, averaged over the band, for the sunlight of the selected date. The table below gives annual means. Radiation from Earth and other panels enters as its annual mean. Both faces have the same temperature. The effect on Earth is in the Earth column of the [influence table](#mutual-influence):
 
@@ -215,16 +219,17 @@ The simulator shows the **temperature in sunlight**: a panel in full sunlight, a
 
 Annual means with the default properties:
 
-| Side, km | Bands | Temperature in sunlight, °C | Heat from panels, W/m² | Shading of Earth, W/m² | Net effect, W/m² |
+| Area, km² | Bands | Temperature in sunlight, °C | Heat from panels, W/m² | Shading of Earth, W/m² | Net effect, W/m² |
 |---|---|---|---|---|---|
-| 1 | B | 46 | +1.98 | 0.00 | +1.98 |
-| 1 | A+B+C | 47–49 | +6.39 | −0.16 | +6.22 |
-| 1 | All | 48–51 | +11.16 | −4.42 | +6.74 |
-| 228 | A+B+C | 43–46 | +6.33 | −0.03 | +6.30 |
-| 430 | B | 41 | +3.57 | 0.00 | +3.57 |
-| 3,035 | B | 41 | +19.97 | −2.36 | +17.61 |
+| 1 | B | 49 | +2.42 | 0.00 | +2.42 |
+| 1 | A+B | 50–51 | +5.89 | −0.20 | +5.69 |
+| 1 | A+B+C | 50–52 | +7.72 | −0.20 | +7.52 |
+| 1 | All | 50–53 | +13.42 | −5.35 | +8.07 |
+| 10,000 | A+B+C | 48–50 | +7.64 | −0.16 | +7.48 |
+| 241,000 | B | 43 | +4.75 | 0.00 | +4.75 |
+| 11,750,000 | B | 40 | +17.26 | −1.84 | +15.42 |
 
-For B at 1 km, sending all electricity away from Earth lowers the temperature to 4 °C and the net effect to +1.13 W/m². An absorptance of 75% with on-board use gives 33 °C and +1.51 W/m².
+For B at 1 km², sending all electricity away from Earth lowers the temperature to 7 °C and the net effect to +1.38 W/m². An absorptance of 75% with on-board use gives 35 °C and +1.84 W/m². Panels that deflect nothing would be at 73 °C.
 
 For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W/m² ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). The table is for Satellites. For Surface see [Surface mode](#surface-mode).
 
@@ -241,12 +246,13 @@ The simulator converts the net effect ΔF into degrees with the simplest climate
 
 The likely range is the wider one, from CO₂.
 
-| Side, km | Bands | Net effect, W/m² | Temperature change, °C | Range, °C |
+| Area, km² | Bands | Net effect, W/m² | Temperature change, °C | Range, °C |
 |---|---|---|---|---|
-| 1 | B | +1.98 | +1.6 | 1.2–2.0 |
-| 1 | A+B+C | +6.22 | +5.0 | 3.7–6.2 |
-| 228 | A+B+C | +6.30 | +5.0 | 3.8–6.3 |
-| 3,035 | B | +17.61 | +14 | 11–18 |
+| 1 | B | +2.42 | +1.9 | 1.5–2.4 |
+| 1 | A+B+C | +7.52 | +6.0 | 4.5–7.5 |
+| 1 | All | +8.07 | +6.5 | 4.8–8.1 |
+| 241,000 | B | +4.75 | +3.8 | 2.9–4.8 |
+| 11,750,000 | B | +15.42 | +12 | 9–15 |
 
 Limits of this estimate:
 
@@ -264,7 +270,7 @@ A table of A, B, C, D and Earth shows how each row acts on each column. All valu
 | Heating | Radiation of the row that the column absorbs, including heat passed on from others, and the deflected sunlight of the row that meets the column. Earth's row is thermal radiation and reflected sunlight. | Warming from this heat |
 | Net | Heating minus the part of the blocked sunlight that would have become heat: α(1 − d) − η(1 − b) in panels, 71% on Earth | Both together |
 
-- **Total** is the effect of all rows together. For panels, its shading is the difference between full sunlight and the light received. Light blocked by two rows at once would not return if only one of them were removed, so it is in no single cell and the total can exceed their sum. With A+B+C at 100 km the difference is 0.09 PW for C, with all bands at 228 km up to 0.30 PW. Heating cells add up exactly.
+- **Total** is the effect of all rows together. For panels, its shading is the difference between full sunlight and the light received. Light blocked by two rows at once would not return if only one of them were removed, so it is in no single cell and the total can exceed their sum. With A+B+C at 1 km² the difference is 0.03 PW for C, with all bands at 10,000 km² up to 0.38 PW. Heating cells add up exactly.
 - Total °C for panels compares them with a lone panel in constant full sunlight that receives nothing from Earth.
 - For panels, °C is the change in the temperature that matches the average heat load over sunlight and shade. It is lower than the temperature in sunlight.
 - For Earth, °C uses the climate estimate above, with the same limits.
@@ -279,17 +285,17 @@ A table of A, B, C, D and Earth shows how each row acts on each column. All valu
 - **The Sun is reflected in the panels.** All of them face the Sun, so together they are one large flat mirror made of pieces, and the image of the Sun is exactly opposite to the Sun in the sky. It is as large as the Sun itself, 0.53°. The scene draws it for the same camera as the Sun in the background. At 1× zoom with BELT alone this camera is 22,600 km from the middle of Earth, so the image covers about 210 km of the belt. In **Sun view** it falls on Earth, where BELT has no panels. When the camera turns about 19° away from the Sun towards an end of the belt, the image lies on BELT and slides along it. The magnifier shows the disk made of single panels.
 - **Around the image** there is a weak sheen in the colour of the band, about 9° wide, because real panels are not perfectly flat and parallel. Its width and strength are chosen for the picture, not calculated.
 - **Brightness.** The image is as bright as the share 1 − α of the disk of the Sun. A screen cannot show this, so its strength grows with the square root of 1 − α and is full from 10%. With α = 100% there is no image.
-- **From far away**, beyond about 2 million km, the image is larger than the belt, and the whole belt flashes at once. BELT with the default panels would then be about 700 times as bright as the fully lit Earth, for a geometric albedo of 0.4. The scene does not show this.
+- **From far away**, beyond about 2 million km, the image is larger than the belt, and the whole belt flashes at once. BELT with the default panels would then be about 870 times as bright as the fully lit Earth, for a geometric albedo of 0.4. The scene does not show this.
 - **In Surface mode** the sheet is curved and works like a mirror ball. The image of the Sun is smaller than a pixel, so it is drawn about 7 pixels wide. It appears where the sheet is square to the middle between the Sun and the camera. BELT alone is a narrow strip with few such places, so in June the image is seen from only about 10% of all directions, with all bands from about 70%.
 
-The reflected light of BELT alone meets no other panel up to 430 km, because nothing stands between its panels and the Sun. If the panels scattered this light evenly instead, BELT at 1 km would be 0.5 °C warmer and its net effect on Earth would be +2.12 instead of +1.98 W/m². Where panels shade each other, a part of the reflected light meets the backs of other panels. This is not counted. Not shown are the reflections of Earth and of other panels, and the dust and wiring that scatter a little light.
+The reflected light of BELT alone meets no other panel up to 241,000 km², because nothing stands between its panels and the Sun. If the panels scattered this light evenly instead, BELT at 1 km² would be about 0.5 °C warmer and its net effect on Earth about 7% larger. Where panels shade each other, a part of the reflected light meets the backs of other panels. This is not counted. Not shown are the reflections of Earth and of other panels, and the dust and wiring that scatter a little light.
 
 **Deflected light.** It is visible only from inside the [fan](#light-pressure-and-deflected-light), so the camera has to be 0° to 6.94° above the panels, towards the Sun. The directions of the beams around the Sun are those of the calculation of the orbits, for each altitude and date:
 
 - One beam steers. It has nearly the same direction in neighbouring orbits, except where it has to turn away from Earth. From there the whole belt flashes.
 - The rest of the light leaves in two opposite beams along the edge of Earth. From any other direction only the two ends of the belt flash.
 
-So each panel sends at most three narrow beams, but all panels together shine in every direction around the Sun. For BELT with the default panels 69–80% of the light steers on the dates checked. **Panel view** shows the shares of the directions for all panels of the selected belts. Its rays follow the share to the power of 0.4, otherwise the weak directions would be invisible.
+So each panel sends at most three narrow beams, but all panels together shine in every direction around the Sun. For BELT with the default panels 56–80% of the light steers on the dates checked. **Panel view** shows the shares of the directions for all panels of the selected belts. Its rays follow the share to the power of 0.4, otherwise the weak directions would be invisible.
 
 No beam is brighter than its source. With 30% of the light deflected, a panel inside a beam is up to 0.3 times as bright as the disk of the Sun. The scene cannot show this, so a panel in a beam has one full brightness, and the glare around it grows with the square root of the total brightness. A beam is 0.53° wide around the Sun and is drawn 5° wide with soft edges.
 
@@ -297,9 +303,9 @@ The line at the top of the scene compares the light of all panels with Earth lit
 
 | Direction of the observer | Brightness, × Earth | Flashes, days |
 |---|---|---|
-| in the plane of Earth's orbit | 1.4 | 7, twice a year |
-| 30° from it | 1.8 | 8, twice a year |
-| 60° from it | 4.3 | 14, twice a year |
+| in the plane of Earth's orbit | 1.7 | 7, twice a year |
+| 30° from it | 2.1 | 8, twice a year |
+| 60° from it | 5.2 | 14, twice a year |
 
 A few directions lie in the main beams, and there the flash can be over 100 times as bright as Earth. **Side view** looks from such a direction. The colour is false.
 
@@ -307,7 +313,7 @@ A few directions lie in the main beams, and there the flash can be over 100 time
 
 ## Dark side of the panels in the scene
 
-The side away from the Sun is coloured by its temperature, from dark red to amber. The scale is steepest from 36 to 53 °C: with the default properties the temperature in sunlight is 41–51 °C as an annual mean and 38–53 °C over the seasons, depending on side, bands and date. This is false colour: thermal radiation at these temperatures is invisible. The temperature follows from the sunlight of the date at each point and the annual mean radiation from Earth and other panels.
+The side away from the Sun is coloured by its temperature, from dark red to amber. The scale is steepest from 36 to 53 °C: with the default properties the temperature in sunlight is 40–53 °C as an annual mean and 38–55 °C over the seasons, depending on area, bands and date. This is false colour: thermal radiation at these temperatures is invisible. The temperature follows from the sunlight of the date at each point and the annual mean radiation from Earth and other panels.
 
 ## Surface mode
 
@@ -330,56 +336,59 @@ Light from Earth adds 2.1% to the direct sunlight of B alone, 0.37 PW of electri
 
 Annual mean electric power in PW, Satellites mode, with the light reflected by Earth and the default panel properties. Light pressure is included:
 
-| Side, km | Panels in BELT | B | A+B | A+B+C | All bands |
+| Area, km² | Panels in BELT | B | A+B | A+B+C | All bands |
 |---|---|---|---|---|---|
-| 1 | 7,851,909 | 3.22 | 6.66 | 10.15 | 21.23 |
-| 10 | 80,088 | 3.29 | 6.83 | 10.41 | 21.68 |
-| 100 | 798 | 3.28 | 7.91 | 11.34 | 23.76 |
-| 228 | 177 | 3.78 | 7.36 | 11.36 | 22.31 |
-| 430 | 92 | 6.98 | 6.98 | 6.98 | 21.19 |
-| 1,000 | 37 | 15.16 | 15.16 | 15.16 | 33.21 |
-| 3,035 | 10 | 37.30 | 37.30 | 37.30 | 37.30 |
+| 1 | 9,759,280 | 4.01 | 8.21 | 12.35 | 25.22 |
+| 10 | 992,017 | 4.07 | 8.26 | 12.50 | 25.48 |
+| 100 | 101,689 | 4.18 | 8.48 | 12.65 | 25.81 |
+| 1,000 | 11,177 | 4.59 | 8.78 | 12.79 | 26.42 |
+| 10,000 | 899 | 3.69 | 8.73 | 12.38 | 27.06 |
+| 241,000 | 94 | 9.30 | 9.30 | 9.30 | 26.71 |
+| 11,750,000 | 7 | 33.36 | 33.36 | 33.36 | 33.36 |
 
-Equal values in a row mean that the added band is empty at that size. At 1 km all bands hold 66,591,747 panels on 1,350 orbits. The panels of A at 1 km lose 1.0% of their sunlight to the shadow of Earth, and lose none to other panels unless D is on.
+Equal values in a row mean that the added band is empty at that size. At 1 km² all bands hold 80,367,084 panels on 1,513 orbits. The panels of A at 1 km² lose 1.1% of their sunlight to the shadow of Earth, and lose none to other panels unless D is on.
 
 Surface mode gives 17.60 PW for B, 28.72 for A+B, 42.27 for A+B+C and 97.54 for all bands.
 
-`core_A.py` also compares panel shapes of equal area in band B. Squares give more power than circles, hexagons or triangles at every size from 1 to 424 km. This is why the model uses squares. The comparison uses the conservative packing at all sizes and leaves out light pressure.
+### Panel shapes
 
-![Electric power of BELT for four panel shapes of equal area](panel_shapes.svg)
+![Direct sunlight on BELT by panel area for six panel shapes](panel_shapes.svg)
+
+The figure compares shapes of equal area in band B alone, without light pressure. `layout.cpp` gives the rhombus and a parallelogram whose side along the orbit is a third of the other one, both with the acute angle of 50° and with the turn described [above](#panels). `core_A.py` gives the square, circle, hexagon and triangle, without a turn. The last four use the conservative packing at every size.
+
+- At 1 km² rhombi receive 14.57 PW, 25% more than squares, 11.62 PW.
+- The parallelogram 1:3 receives almost the same as the rhombus at small areas, 0.1% less at 1 km². It reaches further across the orbit, so it stays without shade only up to 81,000 km².
+- The lines jump where one orbit fewer fits. Rhombi have a single orbit from 25,500 km².
 
 ## Accuracy
 
 | Check | Result |
 |---|---|
-| Satellite shading against individual squares at random positions | within about 0.4 percentage points of received light |
+| Satellite shading against the outlines of individual panels at random positions, 1,000 and 10,000 km² | within about 0.3 percentage points of received light |
+| The same formulas for squares, with an angle of 90° and no turn, 1 km², 100, 300 and 1,000 g/m² | the orbits and panels of the earlier version with squares |
+| Gaps in A and B without light pressure, real outlines, all areas | no shade, see the [table](#gaps) |
 | Surface table against separate ray tracing | within 0.4 PW of intercepted sunlight per band |
 | Sunlight in `surface_heat.cpp` against the Surface table | within 0.07 PW of 244 for D, 0.002 PW for the other bands |
 | Surface heat that reaches Earth against rays followed through every reflection and re-emission | within 1% for B, A+B and A+B+C, up to 6% low with D |
 | Surface table of B alone against its projected area | within 0.001% |
-| Earth row and diagonal of the shading table against individual squares, 100 and 331 km, three dates | within about 0.4 percentage points of received light |
-| Mutual shading of A and B, individual squares, sizes from 30 to 566 km, with a lower limit of 400 km | none found |
-| Heat shares against rays through every single square, 30 to 3,709 km, with a lower limit of 400 km | within about 0.2 percentage points |
-| Light reflected by Earth onto BELT at 331 km against rays through every single square, 12 parts of the year | within 0.012% of direct sunlight |
-| Earth shadow of the single orbit, finer sampling | within 0.00005 of the panel area |
-| Layout with negligible light pressure against `bands.bin`, all sizes and bands | same orbits, altitudes within 0.01 km, number of panels within 1 |
-| Motion of BELT under light pressure and real beams, 1 km, all pairs of neighbouring orbits, three years | no pair shades another. Smallest gap seen from the whole solar disk 1.019, 1.009, 1.010, 1.009 and 1.009 km at 100, 200, 300, 500 and 1,000 g/m². Shading would begin at 1.0065 km. At 300 g/m² the shift stays within 70 m of the plan and the altitude within 50 m. B stays at least 5.8 km clear of Earth's half-shadow |
-| The same for A, 16 months | no pair shades another. Smallest gap 1.029, 1.044, 1.055, 1.060 and 1.013 km at 100, 200, 300, 500 and 1,000 g/m² |
-| The same for C and D, distance along the radius, planned 2.54 km | at least 2.40 km at 300 g/m², 2.34 km at 200 g/m² and 1.84 km at 100 g/m². The panels need 1.41 km |
-| The motion at 300 g/m² with steps of 15 or 60 s instead of 30 s, or with twice as many directions, rays and parts of the orbit | the smallest gaps of B change by less than 1 m |
-| BELT with 10 km squares, or with 10, 20 and 50% of the light deflected | no pair shades another in 16 months |
-| Deflected light followed through all the shifted orbits, 1 km, 100 to 1,000 g/m², all bands on | meets a panel: 8–10% of the light of A and B, about 6% of C, 2–3% of D. No ray meets Earth |
-| Light with fewer orbits against `bands.cpp` with the real orbits, 1 and 100 km, 100 to 500 g/m² | within about 2 percentage points |
-| Heat with fewer orbits against rays through the real orbits, 1 and 100 km, 100 and 300 g/m² | shares within about 2 percentage points |
+| Layout with negligible light pressure against `layout.bin`, all areas and bands | same orbits, altitudes within 0.01 km, number of panels within 1 |
+| Motion of BELT under light pressure and real beams, 1 km², all pairs of neighbouring orbits, three years | no pair shades another. Smallest free gap seen from the whole solar disk 24, 14, 13 and 13 m at 100, 200, 300 and 500 g/m². At 300 g/m² the shift stays within 70 m of the plan and the altitude within 50 m. B stays at least 12 km clear of Earth's half-shadow |
+| Two neighbours on every orbit of BELT, one 1% heavier, three years, the same densities | no shade. Smallest free gap 8 m of the planned 8.6 m, at most 1.1 m off the place. This takes up to 2.7% of the sunlight |
+| Motion of A, three years, 100 and 300 g/m² | no pair shades another. Smallest free gap 33 and 58 m |
+| Motion of C and D, three years, 100 and 300 g/m² | panels of neighbouring orbits never touch: for every place and day their centres stay at least 1.8 and 1.3 times as far apart as at contact in C, 1.16 and 1.12 times in D |
+| Deflected light followed through all the shifted orbits, 1 km², 300 g/m², all bands on | meets a panel: 11% of the light of A and B, 7% of C, 3% of D. No ray meets Earth |
+| Light with fewer orbits against `bands.cpp` with the real orbits, 1 km², 100 and 300 g/m² | within about 2 percentage points |
 
-The first check is built into `bands.cpp` (`check`). `pressure_check.cpp` runs the checks of motion and of deflected light, and `bands.cpp` (`layout`) the one of light with fewer orbits. In the motion check the program measures every orbit once a day and finds the beam for the next day from one supply of light. This beam corrects the shift, the altitude and the plane together, passes 100 km above Earth and is off in Earth's shadow. If the light is not enough, the plane waits. In B this never happens from 100 g/m². In A it happens on about 2% of the days, when the orbits cross Earth's shadow in summer. Their planes then move by several kilometres, all together, and return. In C and D it happens only at 100 g/m², on 30% and 10% of the days.
+The first check is built into `bands.cpp` (`check`). `pressure_check.cpp` runs the checks of motion and of deflected light, `bands.cpp` (`orbits`) the one of light with fewer orbits, and `layout.cpp` (`check`) the one of the gaps. In the motion check the program measures every orbit once a day and finds the beam for the next day from one supply of light. This beam corrects the shift, the altitude and the plane together, passes 100 km above Earth and is off in Earth's shadow. If the light is not enough, the plane waits. In B this never happens from 100 g/m². In A it happens on 1–3% of the days, when the orbits cross Earth's shadow in summer. Their planes then move by several kilometres, all together, and return. In C and D it happens at 100 g/m², on 14% and 9% of the days, but not at 300 g/m².
 
-An earlier version of this check tested only ten pairs per band, looked only from the centre of the Sun and did not control the plane. It also kept the altitude with a force that was not counted in the light of the beam. The tests repeat the heat check at 331 km. The projected-area and single-orbit geometry are also covered by the tests. The other checks were one-off programs run from 22 to 25 December 2026 and are not kept in the project.
+A panel keeps its place next to its neighbour by the smallest push that corrects the error over a whole turn (a Riccati equation in `pressure_check.cpp`). Light cannot push it along the line to the Sun, so a control that corrects every error at once needs more light, up to 6% of the sunlight, and can lose the panel.
+
+The projected-area and single-orbit geometry are also covered by the tests. The checks of the Surface tables were one-off programs run in December 2026 and are not kept in the project.
 
 ## Simplifications
 
 - Satellites move at constant speed on their orbits. The orbits start 137.508° apart in phase.
-- Earth is an opaque sphere without an atmosphere. Atmospheric refraction and absorption are ignored. Drag sets only the [lower limit](#bands) of the belts. The plan of the orbits does not reserve light against it, although at 800 km in years of high solar activity it takes almost all the deflected light. The light that BELT loses at 1 km because its rays pass through the air near Earth's edge is about 0.002% over the year, for A it is 0.1%.
+- Earth is an opaque sphere without an atmosphere. Atmospheric refraction and absorption are ignored. Drag sets only the [lower limit](#bands) of the belts. The plan of the orbits does not reserve light against it, although at 800 km in years of high solar activity it takes almost all the deflected light. The light that BELT loses at 1 km² because its rays pass through the air near Earth's edge is about 0.002% over the year, for A it is 0.1%.
 - Orbits are ideal: J₂ sets the precession, and other perturbations and orbital errors are ignored. Light pressure is [included](#light-pressure-and-deflected-light).
 - Panels are flat and rigid, and point at the Sun perfectly. Forces that bend or turn such large bodies are ignored.
 - Every panel deflects exactly the light that its cells cannot use, into the narrowest possible [fan](#light-pressure-and-deflected-light) and without loss.
@@ -389,4 +398,4 @@ An earlier version of this check tested only ten pairs per band, looked only fro
 - Earth reflects 29% of sunlight everywhere, evenly in all directions. Shade of the panels on Earth does not reduce it.
 - Panel heat uses annual mean shares and powers. Combining them date by date would lower the heat that reaches Earth by less than 1%.
 - The gaps are geometric. Navigation errors and collision avoidance need a separate study.
-- The 24% and 113% gaps in A, C and D are a design choice, not a physical limit.
+- The spacing in A, C and D is a design choice, not a physical limit.
