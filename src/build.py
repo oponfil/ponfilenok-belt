@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 os.chdir(Path(__file__).resolve().parent)
 from base64 import b64encode
-import struct,zlib
+import re,struct,zlib
 s=Path('simulator.src').read_text(encoding='utf-8')
 # Rebuild in model/ by running ./layout > ../data/layout.bin   The format is described in layout.cpp.
 layout=Path('../data/layout.bin').read_bytes()
@@ -36,6 +36,10 @@ assert len(sparse)==4*4*3*4
 plan=Path('../data/plan.bin');plan=plan.read_bytes() if plan.exists() else b''
 if plan[24:28]!=struct.pack('<I',zlib.crc32(layout)):
     print('data/plan.bin does not belong to data/layout.bin. Run tests/default_plan.js and build again.');plan=bytes(36)
+# Rebuild by running node tests/ribbon_plan.js, then model/ribbon.cpp with "bands" and "heat". They describe their formats.
+ribbon={name:Path('../data',f'ribbon_{file}.bin').read_bytes() for name,file in [('ribbonPlan','plan'),('ribbonBands','bands'),('ribbonHeat','heat')]}
+lengths,=struct.unpack_from('<i',ribbon['ribbonPlan'],24)
+assert len(ribbon['ribbonBands'])==4*lengths*(256+45*78)
 # Deflected light that meets panels. The loop that writes it is in docs/development.md.
 fan=[[float(x) for x in l.split(',')] for l in Path('../data/fan.csv').read_text().split()]
 assert all(len(v)==21 for v in fan) and [v[0] for v in fan]==MAIN and all(fan[0][1:5])
@@ -46,12 +50,11 @@ def deflate(b):
     z=zlib.compressobj(9,zlib.DEFLATED,-15);out=z.compress(bytes(b))+z.flush()
     assert zlib.decompress(out,-15)==bytes(b)
     return out
-for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('LAYOUTSIZE',len(layout)),('PLANSIZE',len(plan))]:
-    assert s.count(tag)==1,tag
-    s=s.replace(tag,str(n))
+for tag,n in [('BANDSSIZE',len(bands)),('HEATSIZE',len(heat)),('LAYOUTSIZE',len(layout)),('PLANSIZE',len(plan)),*((name.upper()+'SIZE',len(v)) for name,v in ribbon.items())]:
+    s,found=re.subn(rf'\b{tag}\b',str(n),s);assert found==1,tag
 # The tables and maps go into the page as base64 text in parts of equal length, which the page counts while it loads.
 PART=65536;parts=[]
-for name,f in [('surface',film),('bands',deflate(bands)),('heat',deflate(heat)),('sparse',sparse),('layout',deflate(layout)),('surfaceHeat',warm),('plan',deflate(plan)),('day',Path('../data/earth.jpg').read_bytes()),('night',Path('../data/night.webp').read_bytes())]:
+for name,f in [('surface',film),('bands',deflate(bands)),('heat',deflate(heat)),('sparse',sparse),('layout',deflate(layout)),('surfaceHeat',warm),('plan',deflate(plan)),*((name,deflate(v)) for name,v in ribbon.items()),('day',Path('../data/earth.jpg').read_bytes()),('night',Path('../data/night.webp').read_bytes())]:
     assert s.count(f"embedded('{name}')")==1,name
     text=b64encode(f).decode()
     parts+=[f'<script type="text/plain" class="part {name}">{text[i:i+PART]}</script>\n' for i in range(0,len(text),PART)]

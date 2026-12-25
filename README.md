@@ -1,12 +1,12 @@
 # Ponfilenok Belt
 
-An interactive 3D model of the Belt of Eternal Light (BELT): Sun-facing orbital panels for data centers, on dawn–dusk orbits around Earth. All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending node).
+An interactive 3D model of the Belt of Eternal Light (BELT): orbital solar panels for data centers, on dawn–dusk orbits around Earth. All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending node).
 
 ![The simulator: three belts of orbiting panels around Earth, with the power, the annual cycle and the mutual influence of the belts](docs/screenshot.jpg)
 
 ## Run it
 
-Open **[belt.entropianism.org](https://belt.entropianism.org)** in Chrome, in English or [in Russian](https://belt.entropianism.org/?lang=ru). The first visit loads about 2 MB.
+Open **[belt.entropianism.org](https://belt.entropianism.org)** in Chrome, in English or [in Russian](https://belt.entropianism.org/?lang=ru). The first visit loads about 3 MB.
 
 To use it offline, download [ponfilenok-belt.html](ponfilenok-belt.html) (the button "Download raw file" on its page) and open the file in Chrome. It is one file with the code, the tables and the Earth maps inside. It needs no server and no internet connection.
 
@@ -14,7 +14,8 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 
 ## What it shows
 
-- Rhombic panels of any area from 1 to 11.75 million km², in four altitude belts from 800 to 5,974 km: A (lower), B (BELT), C (upper) and D (outer).
+- Flat ribbons, 2 to 500 km long and 25 to 500 times narrower, in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.
+- Rhombic panels that always face the Sun, of any area from 1 to 11.75 million km², in four altitude belts from 800 to 5,974 km: A (lower), B (BELT), C (upper) and D (outer).
 - Power through the year, day by day, and its annual mean, with the sunlight reflected by Earth.
 - Mutual influence of the belts and Earth: shading, heating and the net effect, in PW or °C.
 - Panel temperature and the heating of Earth, with adjustable efficiency, absorptance, deflected light, emissivity and on-board use of electricity.
@@ -24,9 +25,10 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 
 Annual means at 30% efficiency, with panels of 300 g/m² that deflect 30% of the light sideways and all electricity used on board:
 
-- Belt B alone, the Belt of Eternal Light, stays in full sunlight all year with panels up to 241,000 km².
-- With panels of 1 km² the BELT gives 4.01 PW of electric power, and all four belts give 25.22 PW. Light pressure is included in both.
-- The heat of the BELT with panels of 1 km² adds about 2.4 W/m² to Earth's energy balance. This corresponds to roughly 1.9 °C of warming.
+- Belt B alone, the Belt of Eternal Light, stays in full sunlight all year with ribbons of any length up to 500 km, and with rhombic panels up to 241,000 km².
+- With ribbons of 5 × 0.2 km the BELT gives 5.03 PW of electric power, and all four belts give 27.61 PW. Light pressure is included in both.
+- With rhombic panels of 1 km² the BELT gives 4.01 PW of electric power, and all four belts give 25.22 PW. Light pressure is included in both.
+- The heat of the BELT adds about 2.8 W/m² to Earth's energy balance with ribbons of 5 × 0.2 km and 2.4 W/m² with rhombic panels of 1 km². This corresponds to roughly 2.2 °C and 1.9 °C of warming.
 - Rhombi with an acute angle of 50° let the BELT intercept 25% more light than squares of the same area.
 
 These are optical and thermal estimates for ideal orbits and panels. [docs/model.md](docs/model.md) describes the accuracy and the simplifications.
@@ -47,6 +49,8 @@ These are optical and thermal estimates for ideal orbits and panels. [docs/model
   - `bands.cpp`: light and shading of all belts.
   - `heat.cpp`: where the heat of the panels goes, and sunlight reflected by Earth.
   - `sparse.cpp`: heat of belts with fewer orbits.
+  - `ribbon.cpp`: light, shading and heat of ribbons.
+  - `ribbon_swing.cpp`: swing and twist of one ribbon.
   - `pressure_check.cpp`: independent check of the orbits under light pressure.
   - `annual.cpp`: sunlight in Surface mode.
   - `surface_heat.cpp`: heat and light from Earth in Surface mode.

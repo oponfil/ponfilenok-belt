@@ -10,6 +10,8 @@ model/heat
 model/layout
 model/sparse
 model/pressure_check
+model/ribbon
+model/ribbon_swing
 model/layout.txt
 # Results for the paper
 results_for_paper/

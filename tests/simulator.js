@@ -1,13 +1,13 @@
 // Model and interface checks. Run: node tests/simulator.js   Snapshots go to an OS temporary directory.
-// Independent parts can run in parallel: node tests/simulator.js core | pressure | panels | extremes | interface | bands
+// Independent parts can run in parallel: node tests/simulator.js core | pressure | panels | extremes | interface | bands | ribbon
 const only=process.argv[2],part=name=>!only||only===name;
-if(only&&!['core','pressure','panels','extremes','interface','bands'].includes(only))throw Error('unknown part '+only);
+if(only&&!['core','pressure','panels','extremes','interface','bands','ribbon'].includes(only))throw Error('unknown part '+only);
 const snapDir=require('fs').mkdtempSync(require('path').join(require('os').tmpdir(),'ponfilenok-'));
 const requestAnimationFrame=f=>queueMicrotask(f);
 const {createCanvas,Image}=require('@napi-rs/canvas'),fs=require('fs'),window={},devicePixelRatio=2;
 const box=()=>({dataset:{},contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(k,v){if(k==='data-tip')this.tip=v},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},style:{},clientWidth:w,clientHeight:h});
-const elements={hud:cc(1,1),sky:cc(1024,861),chart:cc(300,115),styles:{children:[box(),box()]},models:{children:[box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
+const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),styles:{children:[box(),box()]},models:{children:[box(),box(),box()]},shapes:{children:[box(),box(),box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
 elements.sweep=cc(296,184);const {html,code,tables}=require('./page.js');
 // The page adds one button for each area.
 eval(code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
@@ -54,13 +54,67 @@ function verifyPower(){
   assert(p.shareMean===(peak?(100*annual/peak).toFixed(2)+'%':'—'),'mean vs peak')
  }
 }
-// The page opens with the design of the paper: BELT alone, panels of 1 km2. The other checks start from three bands.
+// The page opens with BELT alone made of ribbons of 5 x 0.2 km.
+assert(mode===2&&mask===1&&design==='5/25'&&activeTracks().length===52&&panelCount()===13105809&&powerReadings(phase).electricMean==='5.03','ribbons at the start '+[design,mode,mask,panelCount(),powerReadings(phase).electricMean]);
+snapshot('initial');
+if(part('ribbon')){
+ // Surface opens straight from Ribbon, before any orbits of Satellites are laid out.
+ buttons('models')[2].click();draw();assert(mode===0&&sum(means)>0,'Surface right after the start');buttons('models')[0].click();assert(mode===2&&panelCount()===13105809,'back to Ribbon');
+// The tables are those of the files.
+ {const file=name=>fs.readFileSync(__dirname+'/../data/ribbon_'+name+'.bin');for(const [name,key] of [['plan','ribbonPlan'],['bands','ribbonBands'],['heat','ribbonHeat']]){const a=file(name);assert(unpack(tables[key],a.length).every((v,i)=>v===a[i]),'table '+key)}}
+ // The ready orbits are those that the page calculates for the default properties.
+ {const plan=packing.ribbon(panelDefaults.density/1000,panelDefaults.deflected/100,panelDefaults.absorptance/100);
+  for(const L of mainLengths){const a=plan(L,L/25),b=ribbonPlan.plan(L);assert(a.length===b.length&&a.top===b.top&&a.every((o,i)=>o.h===b[i].h&&abs(o.e-b[i].e)<1e-9),'ready orbits for '+L+' km')}}
+ // Ribbons of one orbit keep their gap even where the orbit is slowest, and the rows of BELT are never closer than a length.
+ for(const key of ['2/500','5/25','50/100','100/25','500/25']){const o=layouts[key];for(const [h,n,e] of o.orbits){const a=(R+h)*(1-0)-o.long/2,step=T/n;assert(o.wide+.003+1e-5*o.long<=2*(a+(R+h)*e)*Math.tan(step/2)/(1-2*e)+1e-9&&n*(step*a/(1-2*e))>0,'room on the orbit '+[key,h])}
+  const b=o.orbits.filter(([h])=>bandAt(h,o.top)===0);assert(b.every(([h],i)=>!i||h-b[i-1][0]>o.long),'step of the rows '+key)}
+ // BELT is sunlit all year. Real rays from the whole solar disk to random points of ribbons meet neither Earth nor a ring of another orbit.
+ {let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647;let free=0;
+  for(const key of ['5/25','50/50','100/25','300/25','500/25']){const o=layouts[key],list=o.orbits.filter(([h])=>bandAt(h,o.top)===0).map(([h])=>({h,...circleAt(h)}));
+   for(let i=0;i<4000;i++){const k=180*random(),S=season(k),f=panelFrame(S),w=T*random(),q=.26656*D/(1-.0167*cos(T*k/180)),v=S.map((s,c)=>s+q*(cos(w)*f[0][c]+sin(w)*f[1][c])),at=floor(list.length*random()),g=list[at],r=g.a+o.long*(random()-.5),u=T*random(),x=[r*g.si*sin(u),r*cos(u),r*g.co*sin(u)];
+    const l=Math.hypot(...v),b=dot(x,v)/l;assert(b>=0||dot(x,x)-b*b>R*R,'shadow of Earth '+[key,g.h,k]);
+    list.forEach((p,j)=>{if(j===at)return;const t=-(p.co*x[0]-p.si*x[2])/(p.co*v[0]-p.si*v[2]);if(t<=0)return;const d=Math.hypot(...x.map((c,i)=>c+t*v[i]));assert(d<p.a-o.long/2||d>p.a+o.long/2,'shade '+[key,g.h,p.h,k]);free++})}}
+  assert(free>1000,'rays past other orbits '+free)}
+ // Light: area times the cosine of the angle to the Sun, summed over the orbits.
+ {const o=layouts['5/25'];for(const k of [0,40,83,150]){const S=season(k);let p=0;for(const [h,n] of o.orbits)if(bandAt(h,o.top)===0){const {si,co}=circleAt(h);p+=n*o.area*1.361e-6*fluxAt(k)*abs(co*S[0]-si*S[2])}assert(abs(bandPower('5/25',0,1,k)/p-1)<1e-4,'light on the date '+k)}
+  assert(abs(sum(means)-16.605)<.002&&abs(received(means)-16.757)<.002,'annual mean '+[sum(means),received(means)]);assert(means[4]===0&&!selfShadow(0)&&!earthShadow(0),'no shade')}
+ // Every design works alone and with all belts. The balance of heat closes: Earth and open space get what the belts absorb.
+ for(const L of mainLengths)for(const s of shapes)for(const m of [1,15]){ribbonLong=L;ribbonShape=s;mask=m;update();const all=sum(means);assert(all>9&&all<130&&balance.temperature.every((t,c)=>t===null||t>-30&&t<70)&&balance.toEarth>.5&&balance.toEarth<9,'design '+[L,s,m,all,balance.toEarth])}
+ // Other properties: heavier ribbons need less room, and without the deflected light fewer orbits fit.
+ {ribbonLong=5;ribbonShape=25;mask=1;const at=q=>{Object.assign(panelNow,panelDefaults,q);update();return [panelCount(),sum(means)]},a=at({}),b=at({density:500}),c=at({density:100});assert(c[0]<a[0]&&a[0]<b[0]&&abs(c[1]-14.81)<.02&&abs(b[1]-17.03)<.02,'density '+[a,b,c]);
+  mask=8;const d=at({density:100});assert(abs(d[1]/31.52-1)<.02,'belt D at 100 g/m2 '+d[1]);mask=1;const e=at({deflected:0});assert(abs(e[1]-10.37)<.02,'without deflected light '+e[1]);
+  const wide=at({gap:.2}),tight=at({gap:.02});assert(abs(wide[1]-16.07)<.02&&abs(tight[1]-16.78)<.02&&wide[0]<a[0]&&a[0]<tight[0],'gap '+[wide,tight]);at({})}
+ // The gap: the field shows what the calculation requires until a value is set. Only Ribbon has it.
+ {const shown=()=>$('gap').value;assert(shown()===.061&&panelNow.gap===0&&$('panelReset').hidden&&!$('gapRow').hidden,'required gap '+shown());ribbonLong=100;update();assert(shown()===.004,'gap of 100 km '+shown());ribbonLong=5;Object.assign(panelNow,{density:100});update();assert(shown()===.18,'gap at 100 g/m2 '+shown());
+  Object.assign(panelNow,panelDefaults);setPanel('gap',.5);assert(panelNow.gap===.5&&shown()===.5&&!$('panelReset').hidden&&ribbonGap(5)===.025&&panelCount()<13105809,'gap set '+shown());setPanel('gap',7);assert(panelNow.gap===1,'largest gap '+panelNow.gap);$('panelReset').onclick();assert(panelNow.gap===0&&shown()===.061&&panelCount()===13105809,'gap reset')}
+ // Controls and the graph.
+ {const click=i=>buttons('lengthLabels')[i].click();click(5);assert(ribbonLong===100&&$('ribbonSize').textContent==='100 × 4 km · 400 km²'&&$('counts').textContent==='38,864 ribbons · 3 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
+  buttons('shapes')[3].click();assert(ribbonShape===500&&design==='100/500'&&$('ribbonSize').textContent==='100 × 0.2 km · 20 km²','shape button');
+  const list=sizeTotals(1);assert(list.length===ribbonSizes.length&&list.every(p=>p>9&&p<40)&&abs(list[ribbonSizes.indexOf(100)]-received(means))<1e-6,'graph by length');
+  assert(ribbonSizes[0]===2&&ribbonSizes.at(-1)===500&&mainLengths.every(L=>ribbonSizes.includes(L)),'lengths');
+  sweep.getBoundingClientRect=()=>({left:0,top:0,width:296,height:184});sweep.setPointerCapture=()=>{};resizePanel({clientX:28});assert(ribbonLong===2,'left end of the graph');resizePanel({clientX:274});assert(ribbonLong===500,'right end of the graph');
+  assert(!$('ribbonRow').hidden&&$('areaRow').hidden&&$('sizeLabels').hidden&&!$('lengthLabels').hidden,'controls of the tab');
+  buttons('models')[1].click();assert(mode===1&&$('gapRow').hidden&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Satellites');buttons('models')[0].click();assert(mode===2&&ribbonLong===500,'the ribbon stays chosen')}
+ // Drawing: single ribbons lie in the plane of their orbit and have the right size on the screen, seen along the normal.
+ {ribbonLong=300;ribbonShape=25;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
+  let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=t.n*300*12*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
+  for(const [L,s,m] of [[5,25,1],[5,500,15],[100,25,15],[500,25,9]]){ribbonLong=L;ribbonShape=s;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[L,s,m].join('-'))}}
+ // The deflected light: the brightest direction is near the line of the nodes, in the fans of all orbits. Behind the ribbons there is none.
+ {ribbonLong=5;ribbonShape=25;mask=1;phase=60;update();$('sideView').onclick();for(let i=0;i<60&&abs(sideGoal-sideTo)>.01;i++)draw();const level=view.flash.level,rose=beamRose(lightFrame());assert(level>20&&abs(sum(rose.map((_,i)=>0)))===0&&abs(rose.reduce((a,b)=>a+b)-1)<1e-9,'flash '+level);snapshot('ribbon-side');
+  assert(!flashes(view&&frame(az,el)[2].map(v=>-v),panelFrame(sun)),'no flash from behind');setSunView(false)}
+ // In the lens single ribbons can be seen.
+ {az=1.19;el=.32;lensOn=true;lensAt=null;draw();assert(!lensView.ribbons,'single ribbons in the lens');snapshot('ribbon-lens');lensOn=false}
+ phase=83;console.log('Checked ribbons');
+ mask=1;ribbonLong=5;ribbonShape=25;phase=83;setSunView(false);az=1.19;el=.32;update()
+}
+// The tab Satellites opens with the design of the paper: BELT alone, panels of 1 km2. The other checks start from three bands.
+buttons('models')[1].click();
 assert(panelArea===1&&mode===1&&mask===1&&activeTracks().every(t=>t.band===0)&&activeTracks().reduce((a,t)=>a+t.n,0)===layouts[1].panels[0]&&powerReadings(phase).electricMean==='4.01','start '+[panelArea,mode,mask,powerReadings(phase).electricMean]);
 // The rest starts from the layout without light pressure and from panels that deflect nothing.
 const defaults={...panelDefaults};
 const usePressure=on=>{Object.assign(panelDefaults,on?defaults:{...defaults,deflected:0});Object.assign(panelNow,panelDefaults);efficiency=.3;layoutKey='';layOut();if(!on)setOrbits(null);update()};
 assert($('size').textContent==='1 km²','area at the start '+$('size').textContent);
-snapshot('initial');usePressure(false);assert(panelCount()===10708326,'belt without light pressure '+panelCount());mask=7;chooseArea(10000);
+snapshot('satellites');usePressure(false);assert(panelCount()===10708326,'belt without light pressure '+panelCount());mask=7;chooseArea(10000);
 if(part('core')){
 // The embedded tables unpack to the exact calculated files.
 {const file=name=>fs.readFileSync(__dirname+'/../data/'+name+'.bin'),plan=file('layout'),light=file('bands');let p=20,q=0;
@@ -237,7 +291,7 @@ if(part('extremes')){
  setPanel('deflected',90);assert(panelNow.deflected===66,'deflection limit');$('panelReset').onclick();assert(panelNow.deflected===30,'defaults');
  setPanel('absorptance',10);assert(panelNow.absorptance===43,'absorptance limit');setPanel('density',1);assert(panelNow.density===50,'density limit');setPanel('density',9999);assert(panelNow.density===5000,'largest density');$('panelReset').onclick();
  // The box holds only the fields. Each row explains itself on hover.
- {const part=html.split('id="panelBox"')[1].split('class="viewTools"')[0];assert((part.match(/<div class="pair"[^>]* data-tip="/g)||[]).length===6&&(part.match(/<input type="number"/g)||[]).length===6&&(part.match(/<input type="range"/g)||[]).length===6&&!/<small (?!>)/.test(part),'panel box')}
+ {const part=html.split('id="panelBox"')[1].split('class="viewTools"')[0];assert((part.match(/<div class="pair"[^>]* data-tip="/g)||[]).length===7&&(part.match(/<input type="number"/g)||[]).length===7&&(part.match(/<input type="range"/g)||[]).length===7&&!/<small (?!>)/.test(part),'panel box')}
  // Sliders: heat follows at once, orbits after the release. The number beside the slider changes at once.
  {const slide=(key,x)=>{$(key+'Range').value=String(x);$(key+'Range').oninput()};
   slide('emissivity',70);assert(panelNow.emissivity===70&&$('emissivity').value===70,'emissivity slider');
@@ -296,14 +350,14 @@ if(part('core')){
  [mask,mode,panelArea]=save;update()}
 // Mutual shading with Earth.
 {const near=(a,b,e,name)=>assert(abs(a-b)<=e,name+" "+a+" "+b);const save=[mask,mode,panelArea],set=(m,d,s=1)=>{mask=m;mode=s;panelArea=d;update()},full=c=>layouts[panelArea].panels[c]*panelArea*1.361e-6;
- for(const o of Object.values(layouts))for(let c=0;c<4;c++)slots[c].forEach((s,i)=>{assert(o.night[s]>=0&&o.night[s]<=o.eclipse[c]+1e-6,'never above the time in shadow');for(const [j,t] of slots[c].entries())if((keep[c][i]&keep[c][j])===keep[c][i])assert(o.night[t]<=o.night[s]+1e-6,'more bands leave less to regain')});
+ for(const o of areas.map(S=>layouts[S]))for(let c=0;c<4;c++)slots[c].forEach((s,i)=>{assert(o.night[s]>=0&&o.night[s]<=o.eclipse[c]+1e-6,'never above the time in shadow');for(const [j,t] of slots[c].entries())if((keep[c][i]&keep[c][j])===keep[c][i])assert(o.night[t]<=o.night[s]+1e-6,'more bands leave less to regain')});
  for(const d of mainAreas.slice(0,5)){set(2,d);near(earthShadow(1)+means[1],full(1)*meanFlux,2e-4*full(1),'A loses light to Earth only')}
  set(1,largest);near(earthShadow(0)+means[0],full(0)*meanFlux,1e-3*full(0),'BELT loses light to Earth only');near(means[21],means[4],1e-9,'one band takes all');
  set(1,litMax);assert(!earthShadow(0)&&!means[21],'BELT without shade');
  for(const s of [0,1])for(const m of [3,7,15]){set(m,10000,s);const lone=[0,1,2,3].map(i=>means[21+i]);assert(lone.every(v=>v>=0)&&sum(lone)<=means[4]+.01,'light kept from Earth '+m);assert((m!==15)===!(lone[3]>1),'Outer shades Earth most');const cells=$('matrix').innerHTML.match(/<td/g).length;assert(cells===30,'5 x 5 and the total')}
  // A band alone: Earth's shadow, its own shading and the rest make up the full sunlight.
  for(const [m,c] of [[4,2],[8,3]])for(const d of [1,1000,10000]){set(m,d);near(selfShadow(c)+layouts[d].eclipse[c]*full(c)+means[c],full(c)*meanFlux,4e-4*full(c),'self-shading')}
- for(const o of Object.values(layouts))for(const c of [0,1])assert(slots[c].every(s=>o.own[s]===0),'A and B never shade themselves');
+ for(const o of areas.map(S=>layouts[S]))for(const c of [0,1])assert(slots[c].every(s=>o.own[s]===0),'A and B never shade themselves');
  // Heating: columns add up to all the radiation that arrives. Net combines both effects.
  for(const [m,d] of [[1,1],[7,10000],[15,100]]){set(m,d);const h=balance,heat=influence(2,0),shade=influence(1,0),net=influence(0,0),col=j=>heat.reduce((s,r)=>s+(r[j]??0),0);
   near(col(4),h.toEarth,1e-9,'heat to Earth');for(let c=0;c<4;c++)if(m>>c&1){near(col(c),h.load[c]-means[c]*h.kept,1e-9,'heat to band '+c);assert(heat[c][c]>0&&heat[4][c]>0,'every band receives heat')}
@@ -378,7 +432,7 @@ for(const w of [236,296,340,400]){
  sweep.clientWidth=w;
  sweep.getBoundingClientRect=()=>({left:5.5,width:w-.25});
  areas.forEach((S,i)=>{
-  const x=sweepX(S,w);assert(areaAt(x,w)===S&&(!i||areaAt((x+sweepX(areas[i-1],w))/2+.01,w)===S),'the nearest area');
+  const x=sweepX(S,w);assert(sizeAt(x,w)===S&&(!i||sizeAt((x+sweepX(areas[i-1],w))/2+.01,w)===S),'the nearest area');
   assert(abs(x-(28+(w-50)*Math.log(S)/Math.log(largest)))<1e-8,'x');
   const p=totals[i];if(p)assert(sweepY(p,184)<=161&&sweepY(p,184)>=32,'y inside the plot')
  });
@@ -588,7 +642,7 @@ for(const i of [1,2,3]){band[i].onclick();verifyPower();assert(mask===2**(i+1)-1
 assert(mask===15&&!$('influence').hidden&&influence(1,0)[3][0]<-.1,'all bands');
 console.log('All bands',$('counts').textContent,$('powerText').textContent,means[4]);
 snapshot('all10000');sharp();
-const before15=JSON.stringify(series);buttons('models')[0].click();assert(mode===0&&mask===15,'the selection is shared');buttons('models')[1].click();assert(JSON.stringify(series)===before15,'back');
+const before15=JSON.stringify(series);buttons('models')[2].click();assert(mode===0&&mask===15,'the selection is shared');buttons('models')[1].click();assert(JSON.stringify(series)===before15,'back');
 mask=3;update();assert(influence(1,0)[4][1]<0&&influence(1,0)[1][0]===0&&influence(1,0)[4][0]===0,'A and B are free of mutual shading');
 mask=8;update();assert(influence(1,0)[3][3]<-1&&influence(1,0)[3][4]<-1,'shading within D');
 mask=4;chooseArea(litMax);update();assert(!activeTracks().length&&sum(means)===0&&!bandOrbits(2).length,'empty band');verifyPower();
@@ -611,7 +665,7 @@ assert($('influence').hidden&&!$('matrix').innerHTML,'empty shading');
 mask=2;update();assert(!$('influenceTabs').hidden&&/Earth acts on belt A\\nHeating: \+[^"]*\\nShading: −/.test($('matrix').innerHTML),'single band');
 
 mask=prev;update();
-buttons('models')[0].click();verifyPower();sharp();assert(mode===0&&sum(means)>0,'film');
+buttons('models')[2].click();verifyPower();sharp();assert(mode===0&&sum(means)>0,'film');
 assert(!$('influence').hidden&&/Belt A acts on belt B\\nHeating: [^"]*\\nShading: /.test($('matrix').innerHTML),'film matrix');
 assert(totalDetails(4).includes('\\nShading: '+signed(-means[4],2)+' PW, '+pw(means[4]*100/(ref*meanFlux))+'% of its sunlight\\nNet: '),'film loss '+totalDetails(4));
 mask=1;buttons('models')[1].click();chooseArea(litMax);

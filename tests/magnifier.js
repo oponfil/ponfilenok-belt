@@ -7,7 +7,7 @@ const requestAnimationFrame=f=>queueMicrotask(f);
 const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=2;
 const box=()=>({dataset:{},contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},setAttribute(){},querySelector(){return this},appendChild(a){this.children.push(a)},selectedIndex:0});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{setAttribute(){},classList:{toggle(){}},style:{},setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:w,height:h}),clientWidth:w,clientHeight:h});
-const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),styles:{children:[box(),box()]},models:{children:[box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
+const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),styles:{children:[box(),box()]},models:{children:[box(),box(),box()]},measure:{children:[box(),box()]},effect:{children:[box(),box(),box()]},unit:{children:[box(),box()]}},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
 eval(require('./page.js').code.replace('tex=a;draw()','tex=a;draw();test()')+require('./frame.js')+`
 function test(){
 const assert=(v,s)=>{if(!v)throw Error(s)},near=(a,b,e,s)=>assert(abs(a-b)<=e,s+' '+a+' '+b);
@@ -17,6 +17,8 @@ const save=name=>{const a=createCanvas(1024,861);a.getContext('2d').drawImage(ex
 // No test may use the network.
 loadTile=()=>()=>{};
 if(only&&only!=='controls')moveLens=()=>{};
+// The page opens with ribbons. These checks use the panels of Satellites.
+buttons('models')[1].click();
 // Controls. The scene and the overlay must not depend on the lens.
 if(part('controls')){
 mask=1;chooseArea(10000);const scene0=cv.toBuffer('image/png'),hud0=hud.toBuffer('image/png'),power0=JSON.stringify(powerReadings(phase));
@@ -123,7 +125,7 @@ for(const v of [.0007,.013,.2,1,3.7,44]){const q=lensBar(v);near(q.px*v,q.km,1e-
 if(part('bands')){
 // Surface, other bands, no bands and small windows.
 chooseArea(1);draw();
-assert(!$('legend').innerHTML,'no legend under Panel View');buttons('models')[0].click();draw();drawLens();save('film');for(const q of [4,1200]){setMagnification(q);drawLens()}lensAuto=true;
+assert(!$('legend').innerHTML,'no legend under Panel View');buttons('models')[2].click();draw();drawLens();save('film');for(const q of [4,1200]){setMagnification(q);drawLens()}lensAuto=true;
 buttons('models')[1].click();
 for(const [m,d] of [[15,10000],[15,1000],[12,10],[2,1]]){
  mask=m;panelArea=d;update();for(const [x,y] of spots())compare(x,y);lensAt=beltPoint();lensMoving=0;const a=Date.now();drawLens();console.log('bands',m,d+' km2',Date.now()-a,'ms');save('bands'+m+'-'+d);
@@ -272,7 +274,7 @@ for(const [m,d,z] of [[7,10000,20],[15,1000,8],[15,litMax,3],[15,10,20],[1,1,20]
  if(view.ribbons===dense()||!dense()){mesh(full,shot.f,r);let bad=0;for(let i=0;i<full.z.length;i++)if(full.z[i]!==view.z[i])bad++;assert(bad<=full.z.length*1e-4,'same panels '+bad)}
  console.log('scene',m,d+' km2, zoom',z,view.ribbons?'ribbons':'panels',ms,'ms');save('zoom'+m+'-'+d+'-'+z)
 }
-buttons('models')[0].click();mask=7;show(8);save('zoom-surface');
+buttons('models')[2].click();mask=7;show(8);save('zoom-surface');
 console.log('levels',sharpest.join(),'· most tiles at once',sceneMost.join())
 }
 }

@@ -2,8 +2,11 @@
 // Build: clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
 // Run:   node ../tests/pressure_layout.js 300 30 1 > layout.txt
 //        ./pressure_check layout.txt orbits [bands] [years]   (motion of all orbits, by default ABCD and 3 years)
-//        ./pressure_check layout.txt neighbours [bands] [years] [difference in %]   (two panels next to each other on every orbit)
+//        ./pressure_check layout.txt neighbours [bands] [years] [difference in %] [free | plane | blind]   (two panels next to each other on every orbit.
+//          "free": no beam corrects the place of the second one. "plane": none corrects it across the plane of a ribbon.
+//          "blind": the beam does not know the difference of mass and answers only to errors of place and speed)
 //        ./pressure_check layout.txt light     (path of the deflected light)
+//        ./pressure_check layout.txt rise      (the same for ribbons of BELT whose beam also holds the plane of the orbit)
 //        ./pressure_check layout.txt row       (the same as a line of ../data/fan.csv)
 //
 // orbits: integrates the motion of a panel of every orbit step by step (Runge-Kutta, 30 s) in the gravity field of
@@ -49,7 +52,14 @@ constexpr double RHO=.26656*D;const double FAN=asin(sin(RHO)*sqrt(M_PI/RHO)),LEA
 constexpr double LOST[]={.107,.107,.071,.032}; // share of the light of B, A, C and D (0 to 3) that meets panels and pushes them, as in the page
 using V=Vec;
 struct Orbit{double h;int panels;Z shift[DATES],speed[DATES];double e;Turns turns;};
-const Panel panel;vector<Orbit> rings;double mass,deflected,absorptance,area,root; // root: square root of the area, km
+const Panel panel;
+// A ribbon is a flat rectangle in the plane of its orbit, with the sides "tall" towards the middle of Earth and "broad" along the motion, km.
+// It takes the cosine of the angle between the Sun and the normal of the orbit of sunlight. Its beam leaves along the plane, at 0 to FAN
+// above it on the side of the Sun. To hold the plane of the orbit the beam rises farther from the plane on one half of the orbit.
+bool ribbon=false;double tall=0,broad=0;constexpr double RIBBON_LOST=.05,RISE=20*D;
+double border=2434; // the highest altitude of B
+int beltOf(double h){return ribbon&&h>1441.9&&h<=border?0:bandOf(h);}
+vector<Orbit> rings;double mass,deflected,absorptance,area,root; // root: square root of the area, km
 Z between(const Z*v,double M){double j=fmod(M/T,1.)*DATES;const int i=j;j-=i;return v[i]*(1-j)+v[(i+1)%DATES]*j;}
 // Direction of the Sun in the frame of the stars, M is the mean anomaly.
 V sunOf(double M){const double l=M+282.9*D+.0334*sin(M),e=23.4393*D;return {cos(l),cos(e)*sin(l),sin(e)*sin(l)};}
@@ -61,6 +71,10 @@ Frame frame(double a,double M,V normal){
  Frame f;f.sun=sunOf(M);f.x=unit(f.sun-normal*dot(f.sun,normal));f.y=cross(normal,f.x);f.flat=unit(f.x-f.sun*dot(f.x,f.sun));
  const double edge=sqrt(1-R*R/(a*a))/dot(f.x,f.sun);f.night=edge<1?acos(edge):0;return f;
 }
+// Share of the deflected light that does not meet panels.
+double useful(double h){return ribbon?1-RIBBON_LOST:1-LOST[beltOf(h)];}
+// Pressure of sunlight on a ribbon, per unit of light. "n" is the normal of the orbit on the side of the Sun. Mirrored light keeps its speed along the plane.
+V pressure(V n,V sun){const double z=dot(n,sun);return (sun-n*z)*(-z*((1-deflected)*absorptance+deflected))-n*(z*z*((1-deflected)*(2-absorptance)+deflected)+z*deflected*LEAN);}
 // True if the ray from p along v stays 100 km above Earth.
 bool passes(V p,V v){const double t=dot(v,p);return t>=0||dot(p,p)-t*t>=(R+100)*(R+100);}
 // Direction of the beam across sunlight that starts at the angle b around the Sun. The whole fan is turned away from
@@ -70,7 +84,11 @@ V beam(const Frame&f,V p,double b,double&part){
  const V want=f.flat*-cos(b)-f.y*sin(b),out=unit(p-f.sun*dot(p,f.sun)),along=cross(f.sun,out);double q=atan2(dot(want,along),dot(want,out));
  for(const double step=(q>0?-1:1)*D/3;;q+=step){const V v=out*cos(q)+along*sin(q);if(passes(p,v)&&passes(p,v*cos(FAN/2)+f.sun*sin(FAN/2))&&passes(p,v*cos(FAN)+f.sun*sin(FAN)))return v;}
 }
-V recoil(const Frame&f,V p,double b){double part;const V v=beam(f,p,b,part);return v*-part;}
+V recoil(const Frame&f,V p,double b){
+ if(ribbon){
+  const V r=unit(p),n=unit(cross(f.x,f.y)),t=cross(n,r),want=f.x*-cos(b)-f.y*sin(b);const double most=T/2-asin((R+100)/sqrt(dot(p,p))),q=atan2(dot(want,t),dot(want,r)),w=max(-most,min(most,q));
+  return (r*cos(w)+t*sin(w))*-fabs(dot(n,f.sun));
+ }double part;const V v=beam(f,p,b,part);return v*-part;}
 // Steady force in the plane that changes the orbit as much as the force "at" does over one turn.
 template<class F> Z steady(double a,const Frame&f,F at){
  constexpr int N=120;Z sum=0;
@@ -84,10 +102,11 @@ Frame frameOf(double h,double M){
 // If the deflected light cannot give it, the nearest one.
 struct Aim{double use,angle;};
 Aim aimAt(const Orbit&r,const Frame&f,double M){
- const double a=R+r.h,q=tilt(r.h),push=(1-deflected)*(2-absorptance)+deflected*(1+LEAN),n=sqrt(MU/a)/a,turn=.75*n*J2*(R/a)*(R/a)*(5*sin(q)*sin(q)-1),light=P/mass*1e-3*sunlight(M),most=deflected*FLAT*(1-LOST[bandOf(r.h)]);
+ const double a=R+r.h,q=tilt(r.h),push=(1-deflected)*(2-absorptance)+deflected*(1+LEAN),n=sqrt(MU/a)/a,turn=.75*n*J2*(R/a)*(R/a)*(5*sin(q)*sin(q)-1),light=P/mass*1e-3*sunlight(M),most=deflected*FLAT*useful(r.h);
+ const V W=unit(cross(f.x,f.y)),lit=W*(dot(W,f.sun)<0?-1:1);
  // First in the frame of the node, then in that of the Sun.
  const Z z=between(r.shift,M),need=(between(r.speed,M)-Z(0,1)*turn*z)*Z(0,1)*(n*a/1.5)/light,axis(dot(f.x,V{cos(NODE+M),sin(NODE+M),0}),dot(f.y,V{cos(NODE+M),sin(NODE+M),0})*-1);
- const Z force=need*conj(axis/abs(axis))-steady(a,f,[&](V){return f.sun*-push;});
+ const Z force=need*conj(axis/abs(axis))-steady(a,f,[&](V){return ribbon?pressure(lit,f.sun):f.sun*-push;});
  constexpr int B=36;Z g[B];for(int i=0;i<B;i++)g[i]=steady(a,f,[&](V p){return recoil(f,p,T*i/B);});
  double miss=1e99;Aim out{0,0};
  for(int i=0;i<B;i++){
@@ -108,16 +127,17 @@ constexpr int PARTS=96;
 // The orbit of one day, in equal steps of the angle from the node. A recoil of one unit of sunlight outwards (away from
 // the Sun-Earth line) or along (around it) changes the elements by "out" and "side". "most" is the largest angle between
 // the beam and the direction outwards at which the whole fan passes Earth. "press" is the effect of the light pressure.
-struct Day{V sun,N,Q,W,outward[PARTS],along[PARTS];double light,lit[PARTS],most[PARTS];Five out[PARTS],side[PARTS],press;};
+struct Day{V sun,N,Q,W,outward[PARTS],along[PARTS];double light,lit[PARTS],most[PARTS];Five out[PARTS],side[PARTS],press;double cosine=1;V face;};
 void prepare(Day&d,double h,double M,Z e){
- const double inclination=T/4+tilt(h);d.sun=sunOf(M);d.light=sunlight(M);d.N={cos(NODE+M),sin(NODE+M),0};d.Q={-d.N.y*cos(inclination),d.N.x*cos(inclination),sin(inclination)};d.W=cross(d.N,d.Q);d.press={};
+ const double inclination=T/4+tilt(h);d.sun=sunOf(M);d.light=sunlight(M);d.N={cos(NODE+M),sin(NODE+M),0};d.Q={-d.N.y*cos(inclination),d.N.x*cos(inclination),sin(inclination)};d.W=cross(d.N,d.Q);d.press={};d.face=d.W*(dot(d.W,d.sun)<0?-1:1);d.cosine=ribbon?dot(d.face,d.sun):1;
  for(int k=0;k<PARTS;k++){
   const double u=T*(k+.5)/PARTS,c=cos(u),s=sin(u),a=(R+h)*(1-norm(e))/(1+e.real()*c+e.imag()*s),reach=sqrt(a*a-(R+100)*(R+100));const V r=d.N*c+d.Q*s,t=d.Q*c-d.N*s;
   int lit=0;for(int j=0;j<16;j++){const double v=T*(k+(j+.5)/16)/PARTS;lit+=!dark((d.N*cos(v)+d.Q*sin(v))*a,d.sun);}d.lit[k]=lit/16.;
   const double z=dot(r,d.sun);const V flat=r-d.sun*z;const double away=sqrt(dot(flat,flat));d.outward[k]=flat*(1/away);d.along[k]=cross(d.sun,d.outward[k]);
   double m=-1;for(double f:{0.,.5,1.})m=max(m,(max(0.,-a*z)*sin(f*FAN)-reach)/(a*away*cos(f*FAN)));d.most[k]=acos(max(-1.,min(1.,m)))-.05*D;
   d.out[k]=gauss(d.outward[k],r,t,d.W,c,s,e);d.side[k]=gauss(d.along[k],r,t,d.W,c,s,e);
-  const Five p=gauss(d.sun*-1,r,t,d.W,c,s,e);for(int j=0;j<5;j++)d.press[j]+=p[j]*d.lit[k]/PARTS;
+  if(ribbon){d.outward[k]=r;d.along[k]=t;d.most[k]=T/2-asin((R+100)/a)-.05*D;d.out[k]=gauss(r,r,t,d.W,c,s,e);d.side[k]=gauss(t,r,t,d.W,c,s,e);}
+  const Five p=gauss(ribbon?pressure(d.face,d.sun):d.sun*-1,r,t,d.W,c,s,e);for(int j=0;j<5;j++)d.press[j]+=p[j]*d.lit[k]/PARTS;
  }
 }
 // The recoil on every part of the orbit that changes the elements by "want" with the least light. It is never larger than
@@ -160,13 +180,17 @@ bool solve(const Day&d,const Five&want,double cap,Five&l,array<double,2>*f){
  }
  return false;
 }
+// Corners of a ribbon at the place r with the normal n of its orbit, turned by "pitch" from the vertical in the plane.
+array<V,4> corners(V r,V n,double pitch=0){const V up=unit(r),t=cross(n,up),x=t*cos(pitch)-up*sin(pitch),y=up*cos(pitch)+t*sin(pitch);array<V,4> v;int k=0;for(auto [p,q]:{pair{-.5,-.5},{.5,-.5},{.5,.5},{-.5,.5}})v[k++]=x*(broad*p)+y*(tall*q);return v;}
+// Swing of a ribbon in the plane of its orbit that the shift z forces: the pull of Earth holds it upright, but it turns evenly.
+double swing(Z z,double u){const double K=(tall*tall-broad*broad)/(tall*tall+broad*broad);return 2/(3*K-1)*(z.real()*sin(u)-z.imag()*cos(u));}
 // Corners of a panel with these sides, from its centre.
 array<V,4> corners(const Sides&s){array<V,4> v;int k=0;for(auto [p,q]:{pair{-.5,-.5},{.5,-.5},{.5,.5},{-.5,.5}})v[k++]=s.x*(root*panel.pointX(p,q))+s.y*(root*panel.pointY(q));return v;}
 constexpr int SKY=96,ACROSS=5,SPOTS=240;constexpr double STEP=30,DAY=86400,CORRECT=10*DAY;
 // One day of an orbit. A and B: edges of the ring in the sky. C and D: heights above the planned radius at equal angles from "node",
 // which with "ahead" spans the plane, and the direction to the Sun.
 struct Sample{vector<double> outer,inner;vector<float> height;V node,ahead,sun;};
-struct Path{vector<Sample> at;double off=0,height=0,plane=0,use=0,clear=1e9;int days=0,lack=0;};
+struct Path{double rise=0;int plain=0;vector<array<double,3>> lift;vector<Sample> at;double off=0,height=0,plane=0,use=0,clear=1e9;int days=0,lack=0;};
 // How a panel keeps its place next to its neighbour. Light cannot push it along the line to the Sun, so its offset there can be
 // reduced only through the pull of Earth, over a whole turn. "gain" gives the push across this line with the smallest sum of its square
 // and of FIRM times the square of the offset there, for the six numbers offset and speed * 1/n. "bias" is the answer to a steady push
@@ -174,7 +198,7 @@ struct Path{vector<Sample> at;double off=0,height=0,plane=0,use=0,clear=1e9;int 
 constexpr double FIRM=1;
 struct Hold{V e[2],sun;double P[6][6]={},s[6]={},gain[PARTS][2][6],bias[PARTS][2];};
 void prepare(Hold&h,const Day&d,int turns){
- h.sun=d.sun;h.e[0]=unit(cross(d.sun,V{0,0,1}));h.e[1]=cross(d.sun,h.e[0]);constexpr double H=T/PARTS;const double S[3]={h.sun.x,h.sun.y,h.sun.z},E[2][3]={{h.e[0].x,h.e[0].y,h.e[0].z},{h.e[1].x,h.e[1].y,h.e[1].z}};
+ h.sun=ribbon?d.W:d.sun;h.e[0]=unit(cross(h.sun,ribbon?d.N:V{0,0,1}));h.e[1]=cross(h.sun,h.e[0]);constexpr double H=T/PARTS;const double S[3]={h.sun.x,h.sun.y,h.sun.z},E[2][3]={{h.e[0].x,h.e[0].y,h.e[0].z},{h.e[1].x,h.e[1].y,h.e[1].z}};
  const auto rate=[&](const double P[6][6],const double s[6],double u,double dP[6][6],double ds[6]){
   const V r=d.N*cos(u)+d.Q*sin(u);const double q[3]={r.x,r.y,r.z};double A[3][3],C[6][6]={},g[2][6],b[2];
   for(int i=0;i<3;i++)for(int j=0;j<3;j++){A[i][j]=3*q[i]*q[j]-(i==j);C[i][j]=FIRM*((i==j)-S[i]*S[j]);}
@@ -194,15 +218,19 @@ void prepare(Hold&h,const Day&d,int turns){
 // The next panel on the same orbit: "heavier" by a share of its mass, "lag" seconds ahead. It returns to its place with up to
 // 5% of the light, and "extra" is the largest part used. "gap" is the smallest free gap in the sky, km, "error" the largest
 // distance from its place across the line to the Sun, "near" the smallest distance of the centres.
-struct Pair{double heavier=0;bool hold=true;double lag=0,gap=1e9,error=0,extra=0,near=1e9;V x,v;};
+struct Pair{double heavier=0;bool hold=true,across=true,known=true;double side=0,flat=1e9;double lag=0,gap=1e9,error=0,extra=0,near=1e9;V x,v;};
 // Free gap between two panels seen along a ray: the largest one across any of their sides, as "distance along the side normal".
 double apart(const array<V,4>&A,const array<V,4>&B,V ray){
  double best=-1e9;for(const auto*P:{&A,&B})for(int k:{0,1}){const V n=unit(cross((*P)[k+1]-(*P)[k],ray));double a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(V q:A){a0=min(a0,dot(q,n));a1=max(a1,dot(q,n));}for(V q:B){b0=min(b0,dot(q,n));b1=max(b1,dot(q,n));}best=max({best,a0-b1,b0-a1});}
  return best;
 }
+// Place and speed on the same orbit after the time t, with the change of the pull along the way: long ribbons are kilometres apart.
+V turnOf(V x,V v){const double q=dot(x,x);return (v-x*(3*dot(x,v)/q))*(-MU/(q*sqrt(q)));}
+V ahead(V x,V v,V g,double t){return x+v*t+g*(t*t/2)+turnOf(x,v)*(t*t*t/6);}
+V speedAfter(V v,V x,V g,double t){return v+g*t+turnOf(x,v)*(t*t/2);}
 // Motion of one panel. "start" and "later" are the errors of the node and the inclination in km, at the start and after a year.
 Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr){
- const double a0=R+r.h,q=tilt(r.h),inclination=T/4+q,n=sqrt(MU/a0)/a0,turn=.75*n*J2*(R/a0)*(R/a0)*(5*sin(q)*sin(q)-1),push=(1-deflected)*(2-absorptance)+deflected*(1+LEAN),cap=deflected*FLAT*(1-LOST[bandOf(r.h)]);
+ const double a0=R+r.h,q=tilt(r.h),inclination=T/4+q,n=sqrt(MU/a0)/a0,turn=.75*n*J2*(R/a0)*(R/a0)*(5*sin(q)*sin(q)-1),push=(1-deflected)*(2-absorptance)+deflected*(1+LEAN),cap=deflected*FLAT*useful(r.h);
  // Shift on a date and its rate of change, cubic between the 64 dates of the page.
  const auto plan=[&](double M,Z&rate){
   double j=fmod(M/T,1.)*DATES;const int i=j,k=(i+1)%DATES;const double s=j-i,H=YEAR/DATES;const Z a=r.shift[i],b=r.shift[k],p=r.speed[i]*H,q=r.speed[k]*H;
@@ -213,18 +241,20 @@ Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr){
  Hold hold;Day day;array<double,2> f[PARTS]={};vector<V> beam(PARTS,V{0,0,0});double light=0;bool forces=false;
  const auto pull=[](V x,V F){const double q=dot(x,x),k=-MU/(q*sqrt(q)),c=1.5*J2*R*R/q,z=5*x.z*x.z/q;return V{x.x*k*(1+c*(1-z)),x.y*k*(1+c*(1-z)),x.z*k*(1+c*(3-z))}+F;};
  const auto force=[&](V x){
-  if(!forces||dark(x,sun))return V{0,0,0};double u=atan2(dot(x,day.Q),dot(x,day.N))/T*PARTS-.5;if(u<0)u+=PARTS;const int i=u;const double w=u-i;return (sun*-push+beam[i%PARTS]*(1-w)+beam[(i+1)%PARTS]*w)*light;
+  if(!forces||dark(x,sun))return V{0,0,0};double u=atan2(dot(x,day.Q),dot(x,day.N))/T*PARTS-.5;if(u<0)u+=PARTS;const int i=u;const double w=u-i;return ((ribbon?pressure(day.face,sun):sun*-push)+beam[i%PARTS]*(1-w)+beam[(i+1)%PARTS]*w)*light;
  };
  const auto step=[&]{
   const V F=force(x);
   if(pair){
-   Pair&p=*pair;const V g=pull(x,F),off=p.x-(x+v*p.lag+g*(p.lag*p.lag/2)),slip=p.v-(v+g*p.lag);V G=force(p.x)*(1/(1+p.heavier));
+   Pair&p=*pair;const V g=pull(x,F),off=p.x-ahead(x,v,g,p.lag),slip=p.v-speedAfter(v,x,g,p.lag);V G=force(p.x)*(1/(1+p.heavier));
    const V more=G-force(x+v*p.lag);double u=atan2(dot(x,day.Q),dot(x,day.N))/T*PARTS-.5;if(u<0)u+=PARTS;const int part=int(u+.5)%PARTS;
-   const double along=dot(more,sun),state[6]={off.x,off.y,off.z,slip.x/n,slip.y/n,slip.z/n};V back=(more-sun*along)*-1;
+   const V free=ribbon?day.W:sun;const double along=dot(more,free),state[6]={off.x,off.y,off.z,slip.x/n,slip.y/n,slip.z/n};V back=p.known?(more-free*along)*-1:V{0,0,0};
    for(int m=0;m<2;m++){double w=hold.bias[part][m]*along/(n*n);for(int j=0;j<6;j++)w+=hold.gain[part][m][j]*state[j];back=back-hold.e[m]*(w*n*n);}
+   // The beam of a ribbon can also push across the plane of the orbit, where the pull of Earth alone would leave a swing undamped.
+   if(ribbon&&p.across)back=back-free*((p.known?along:0)+n*n*dot(off,free)*.5+n*dot(slip,free));
    const double size=sqrt(dot(back,back)),cap=.05*light;if(size>cap)back=back*(cap/size);
    if(p.hold&&light>0){G=G+back;p.extra=max(p.extra,min(size,cap)/light);}
-   const V flat=off-sun*dot(off,sun);if(t>DAY)p.error=max(p.error,sqrt(dot(flat,flat)));
+   const V flat=off-free*dot(off,free);if(t>DAY){p.error=max(p.error,sqrt(dot(flat,flat)));p.side=max(p.side,fabs(dot(off,free)));}
    V&x=p.x,&v=p.v;const V k1=pull(x,G),v2=v+k1*(STEP/2),k2=pull(x+v*(STEP/2),G),v3=v+k2*(STEP/2),k3=pull(x+v2*(STEP/2),G),v4=v+k3*STEP,k4=pull(x+v3*STEP,G);
    x=x+(v+v2*2+v3*2+v4)*(STEP/6);v=v+(k1+k2*2+k3*2+k4)*(STEP/6);
   }
@@ -253,7 +283,7 @@ Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr){
   const bool end=pass==3;for(int k=0;k<8;k++){place();const Mean m=measure(false);a+=a0-m.a;e+=z0-m.e;node+=(end?start.real()/a0/sin(inclination):0)-m.node;i0+=goal+(end?start.imag()/a0:0)-m.i;}
   place();if(end)break;const Mean m=measure(false);const double t0=t;while(t<10*DAY)step();goal-=(measure(false).node-m.node)*sin(inclination)/(t-t0)/react;
  }
- if(pair){pair->lag=T/r.panels/n;const V g=pull(x,V{0,0,0});pair->x=x+v*pair->lag+g*(pair->lag*pair->lag/2);pair->v=v+g*pair->lag;}
+ if(pair){pair->lag=T/r.panels/n;const V g=pull(x,V{0,0,0});pair->x=ahead(x,v,g,pair->lag);pair->v=speedAfter(v,x,g,pair->lag);}
  Five l{};double sumA=0;Z sumE=0,before=0;forces=true;
  for(int k=0;later||t<years*YEAR;k++){
   const double M=T*t/YEAR,middle=M+T*DAY/2/YEAR;Z rate;const Z z=plan(middle,rate);prepare(day,r.h,middle,z);if(pair)prepare(hold,day,k?2:12);sun=day.sun;light=P/mass*1e-3*day.light;
@@ -263,14 +293,14 @@ Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr){
   else if(k){
    out.height=max(out.height,fabs(ea*a0));out.off=max(out.off,abs(ee)*a0);out.plane=max(out.plane,hypot(en,m.i-goal)*a0);
    Sample s;const V S=sunOf(M),normal=unit(cross(track[0],track[5])),ex=unit(cross({0,0,1},S)),ey=cross(S,ex);const double disk=RHO/(1-.0167*cos(M));
-   if(bandOf(r.h)<2){s.outer.resize(SKY*ACROSS);s.inner.resize(SKY*ACROSS);}else s.height.resize(SPOTS);
-   if(bandOf(r.h)<2)for(int j=0;j<ACROSS;j++)for(int i=0;i<SKY;i++){
+   if(beltOf(r.h)<2){s.outer.resize(SKY*ACROSS);s.inner.resize(SKY*ACROSS);}else s.height.resize(SPOTS);
+   if(beltOf(r.h)<2)for(int j=0;j<ACROSS;j++)for(int i=0;i<SKY;i++){
     const double c=disk*(2.*j/(ACROSS-1)-1);const V w=(ex*cos(T*i/SKY)+ey*sin(T*i/SKY))*cos(c)+S*sin(c);size_t top=1;double best=-1e9;for(size_t q=1;q+1<track.size();q++){const double y=dot(track[q],w);if(y>best){best=y;top=q;}}
     const double l=dot(track[top-1],w),n=dot(track[top+1],w),bend=l-2*best+n;const double edge=bend<0?best-(l-n)*(l-n)/(8*bend):best,c0=dot(normal,S);
     // The corners of the panel at this place. Those before and behind it rise above the curved orbit.
     double most=0,least=0;const V tangent=unit((track[top+1]-track[top-1])*.5+(track[top+1]+track[top-1]-track[top]*2)*(bend<0?(l-n)/(2*bend):0));
-    for(V q:corners(sidesOf(tangent,normal,S,r.turns))){most=max(most,dot(q,w));least=min(least,dot(q,w));}
-    s.outer[j*SKY+i]=edge+most+pow(root*panel.radius(),2)/(2*a0*c0*c0);s.inner[j*SKY+i]=edge+least;
+    for(V q:ribbon?corners(track[top],normal):corners(sidesOf(tangent,normal,S,r.turns))){most=max(most,dot(q,w));least=min(least,dot(q,w));}
+    s.outer[j*SKY+i]=edge+most+pow(ribbon?broad/2:root*panel.radius(),2)/(2*a0*c0*c0);s.inner[j*SKY+i]=edge+least;
    }
    else{
     const V e0=unit(cross({0,0,1},normal)),e2=cross(normal,e0);double c=atan2(dot(track[0],e2),dot(track[0],e0));s.node=e0;s.ahead=e2;s.sun=S;
@@ -278,18 +308,26 @@ Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr){
      const double turn=remainder(atan2(dot(track[q+1],e2),dot(track[q+1],e0))-c,T),from=c/T*SPOTS,len=turn/T*SPOTS;for(double g=ceil(from);g<from+len;g++){const double w=(g-from)/len;s.height[((int(g)%SPOTS)+SPOTS)%SPOTS]=sqrt(dot(track[q],track[q]))*(1-w)+sqrt(dot(track[q+1],track[q+1]))*w-a0;}c+=turn;
     }
    }
-   out.at.push_back(std::move(s));for(V q:track){const double g=dot(q,S);if(g<0)out.clear=min(out.clear,sqrt(dot(q,q)-g*g)+g*tan(disk)-R);}
+   out.at.push_back(std::move(s));for(V q:track){if(ribbon)q=q*(1-tall/2/sqrt(dot(q,q)));const double g=dot(q,S);if(g<0)out.clear=min(out.clear,sqrt(dot(q,q)-g*g)+g*tan(disk)-R);}
   }
   // The rates of the elements that the recoil must give. An error disappears in about ten days, that of the plane in more.
   sumA+=ea*DAY/CORRECT;sumE+=ee*(DAY/CORRECT);
   const double unit1=n*a0/light;const Z we=rate-Z(0,1)*turn*z+(ee+sumE*.15)/CORRECT;Five want{(ea+sumA*.15)/CORRECT,we.real(),we.imag(),en/(react*CORRECT)*.25/CORRECT,en/CORRECT};
-  for(int j=0;j<5;j++)want[j]=want[j]*unit1-push*day.press[j];
-  if(!solve(day,want,cap,l,f))l={};
-  out.lack+=1e-3*hypot(l[1],l[2])>.015*cap;double sum=0;for(int j=0;j<PARTS;j++){beam[j]=day.outward[j]*f[j][0]+day.along[j]*f[j][1];sum+=hypot(f[j][0],f[j][1])/PARTS;}out.use+=sum/cap;out.days++;
+  for(int j=0;j<5;j++)want[j]=want[j]*unit1-(ribbon?1:push)*day.press[j];
+  // The plane of a ribbon: the beam rises more on one half of the orbit. The recoil across the plane is -(b + A cos u + B sin u), never less than 0.
+  double A=0,B=0,room=cap*day.cosine;
+  if(ribbon){
+   double m[3]={};for(int k=0;k<PARTS;k++){const double u=T*(k+.5)/PARTS,c=cos(u),s=sin(u),o=1/(1+z.real()*c+z.imag()*s),w=o*o*o*day.lit[k]/PARTS;m[0]+=w*c*c;m[1]+=w*c*s;m[2]+=w*s*s;}
+   const double q=m[0]*m[2]-m[1]*m[1];A=(want[3]*m[2]-want[4]*m[1])/q;B=(want[4]*m[0]-want[3]*m[1])/q;
+   const double size=hypot(A,B),limit=room*(sin(RISE)-LEAN)/2;if(size>limit){A*=limit/size;B*=limit/size;out.plain++;}
+   out.lift.push_back({hypot(A,B)/room,A/room,B/room});const double top=min(1.,LEAN+2*min(size,limit)/room);out.rise=max(out.rise,asin(top));room*=sqrt(1-top*top);want[3]=want[4]=0;
+  }
+  if(!solve(day,want,room,l,f))l={};
+  out.lack+=1e-3*hypot(l[1],l[2])>.015*room;double sum=0;for(int j=0;j<PARTS;j++){beam[j]=day.outward[j]*f[j][0]+day.along[j]*f[j][1];sum+=hypot(f[j][0],f[j][1])/PARTS;if(ribbon){const double u=T*(j+.5)/PARTS;beam[j]=beam[j]-day.W*((dot(day.W,day.face)<0?-1:1)*hypot(A,B)-A*cos(u)-B*sin(u));}}out.use+=sum/(cap*day.cosine);out.days++;
   while(t<(k+1)*DAY){
    step();if(!pair||t-k*DAY>6*3600)continue;
-   const V n=unit(cross(x,v));auto A=corners(sidesOf(v,n,sun,r.turns)),B=corners(sidesOf(pair->v,n,sun,r.turns));for(V&q:A)q=q+x;for(V&q:B)q=q+pair->x;const V d=pair->x-x;pair->near=min(pair->near,sqrt(dot(d,d)));
-   const V e=unit(cross(sun,{0,0,1})),w=cross(sun,e);const double s=sin(RHO/(1-.0167*cos(M)));pair->gap=min(pair->gap,apart(A,B,sun));for(int j=0;j<8;j++)pair->gap=min(pair->gap,apart(A,B,sun+e*(s*cos(T*j/8))+w*(s*sin(T*j/8))));
+   const V n=unit(cross(x,v));auto A=ribbon?corners(x,n,swing(z,atan2(dot(x,day.Q),dot(x,day.N)))):corners(sidesOf(v,n,sun,r.turns)),B=ribbon?corners(pair->x,n,swing(z,atan2(dot(pair->x,day.Q),dot(pair->x,day.N)))):corners(sidesOf(pair->v,n,sun,r.turns));for(V&q:A)q=q+x;for(V&q:B)q=q+pair->x;const V d=pair->x-x;pair->near=min(pair->near,sqrt(dot(d,d)));
+   const V e=unit(cross(sun,{0,0,1})),w=cross(sun,e);const double s=sin(RHO/(1-.0167*cos(M)));pair->gap=min(pair->gap,apart(A,B,sun));if(ribbon){const double q=apart(A,B,n);pair->flat=min(pair->flat,q);pair->gap=min(pair->gap,q);}for(int j=0;j<8;j++)pair->gap=min(pair->gap,apart(A,B,sun+e*(s*cos(T*j/8))+w*(s*sin(T*j/8))));
   }
  }
  return out;
@@ -311,7 +349,7 @@ template<class F> void everywhere(int n,F job){atomic<int> next{0};vector<thread
 vector<Z> starts(const vector<int>&list){
  vector<Z> start(list.size()),out=start;everywhere(list.size(),[&](int q){start[q]=settle(rings[list[q]]);});
  for(int q=0;q<int(list.size());q++){
-  vector<double> x,y;for(int i=max(0,q-4);i<=min<int>(list.size()-1,q+4);i++)if(bandOf(rings[list[i]].h)==bandOf(rings[list[q]].h)){x.push_back(start[i].real());y.push_back(start[i].imag());}
+  vector<double> x,y;for(int i=max(0,q-4);i<=min<int>(list.size()-1,q+4);i++)if(beltOf(rings[list[i]].h)==beltOf(rings[list[q]].h)){x.push_back(start[i].real());y.push_back(start[i].imag());}
   const auto middle=[](vector<double>&v){sort(v.begin(),v.end());return (v[(v.size()-1)/2]+v[v.size()/2])/2;};out[q]={middle(x),middle(y)};
  }
  return out;
@@ -334,13 +372,13 @@ double contact(const Sample&A,double a,const function<double(double)>&turns,cons
  return least;
 }
 void orbits(const string&bands,double years){
- vector<int> list;for(char b:string("ABCD"))if(bands.find(b)!=string::npos)for(size_t i=0;i<rings.size();i++)if("BACD"[bandOf(rings[i].h)]==b)list.push_back(i);
+ vector<int> list;for(char b:string("ABCD"))if(bands.find(b)!=string::npos)for(size_t i=0;i<rings.size();i++)if("BACD"[beltOf(rings[i].h)]==b)list.push_back(i);
  vector<Path> paths(list.size());const auto start=starts(list);everywhere(list.size(),[&](int q){paths[q]=fly(rings[list[q]],years,start[q]);});
  for(size_t from=0,to;from<list.size();from=to){
-  const int b=bandOf(rings[list[from]].h);for(to=from;to<list.size()&&bandOf(rings[list[to]].h)==b;)to++;
+  const int b=beltOf(rings[list[from]].h);for(to=from;to<list.size()&&beltOf(rings[list[to]].h)==b;)to++;
   struct Pair{double gap,middle;int day;size_t q;double touch=1e9;};vector<Pair> pairs(to-from-1);Path all;double use=0;
   for(size_t q=from;q<to;q++){
-   const Path&A=paths[q];all.off=max(all.off,A.off);all.height=max(all.height,A.height);all.plane=max(all.plane,A.plane);all.clear=min(all.clear,A.clear);all.lack+=A.lack;all.days+=A.days;use+=A.use;if(q+1==to)break;
+   const Path&A=paths[q];all.off=max(all.off,A.off);all.height=max(all.height,A.height);all.plane=max(all.plane,A.plane);all.clear=min(all.clear,A.clear);all.lack+=A.lack;all.rise=max(all.rise,A.rise);all.plain+=A.plain;all.days+=A.days;use+=A.use;if(q+1==to)break;
   }
   everywhere(to-from-1,[&](int n){
    const size_t q=from+n;const Path&A=paths[q],&B=paths[q+1];const double a=R+rings[list[q]].h,c=R+rings[list[q+1]].h;Pair p{1e9,1e9,0,q};
@@ -358,23 +396,25 @@ void orbits(const string&bands,double years){
   if(b<2)printf("  pairs that shade each other: %td\n",count_if(pairs.begin(),pairs.end(),[](const Pair&p){return p.gap<0;}));
   printf("  largest errors: altitude %.0f m, shift %.0f m, plane %.1f km. Light used for steering %.0f%% on average, not enough on %.1f%% of the days",1e3*all.height,1e3*all.off,all.plane,100*use/all.days,100.*all.lack/all.days);
   if(!b)printf(". Closest to the half-shadow of Earth %.1f km",all.clear);puts("");
+  if(ribbon)printf("  to hold the plane the beam rises up to %.1f degrees on average above it, not enough on %.1f%% of the days\n",all.rise/D,100.*all.plain/all.days);
  }
 }
-void neighbours(const string&bands,double years,double heavier,bool hold){
+void neighbours(const string&bands,double years,double heavier,bool hold,bool across,bool known){
  for(char b:string("ABCD"))if(bands.find(b)!=string::npos){
-  vector<int> list;for(size_t i=0;i<rings.size();i++)if("BACD"[bandOf(rings[i].h)]==b)list.push_back(i);if(list.empty())continue;
-  vector<Pair> pairs(list.size());const auto start=years>1?starts(list):vector<Z>(list.size());everywhere(list.size(),[&](int q){pairs[q].heavier=heavier;pairs[q].hold=hold;fly(rings[list[q]],years,start[q],nullptr,&pairs[q]);});
-  size_t worst=0;double error=0,extra=0,near=1e9;for(size_t q=0;q<pairs.size();q++){if(pairs[q].gap<pairs[worst].gap)worst=q;error=max(error,pairs[q].error);extra=max(extra,pairs[q].extra);near=min(near,pairs[q].near);}
-  printf("band %c, neighbours on each of %zu orbits, the second one heavier by %.1f%%: smallest free gap as seen from the whole Sun %.1f m at %.1f km, centres at least %.1f m apart, off its place by up to %.2f m, extra light for this up to %.2f%% of sunlight, orbits with shade %td\n",b,list.size(),100*heavier,1e3*pairs[worst].gap,rings[list[worst]].h,1e3*near,1e3*error,100*extra,count_if(pairs.begin(),pairs.end(),[](const Pair&p){return p.gap<0;}));
+  vector<int> list;for(size_t i=0;i<rings.size();i++)if("BACD"[beltOf(rings[i].h)]==b)list.push_back(i);if(list.empty())continue;
+  vector<Pair> pairs(list.size());const auto start=years>1?starts(list):vector<Z>(list.size());everywhere(list.size(),[&](int q){pairs[q].heavier=heavier;pairs[q].hold=hold;pairs[q].across=across;pairs[q].known=known;fly(rings[list[q]],years,start[q],nullptr,&pairs[q]);});
+  size_t worst=0;double error=0,side=0,flat=1e9,extra=0,near=1e9;for(size_t q=0;q<pairs.size();q++){side=max(side,pairs[q].side);flat=min(flat,pairs[q].flat);if(pairs[q].gap<pairs[worst].gap)worst=q;error=max(error,pairs[q].error);extra=max(extra,pairs[q].extra);near=min(near,pairs[q].near);}
+  printf("band %c, neighbours on each of %zu orbits, the second one heavier by %.1f%%: smallest free gap as seen from the whole Sun %.1f m at %.1f km, centres at least %.1f m apart, off its place by up to %.2f m along the panel and %.2f m across it, extra light for this up to %.2f%% of sunlight, orbits with shade %td\n",b,list.size(),100*heavier,1e3*pairs[worst].gap,rings[list[worst]].h,1e3*near,1e3*error,1e3*side,100*extra,count_if(pairs.begin(),pairs.end(),[](const Pair&p){return p.gap<0;}));
+  if(ribbon)printf("  in the plane of the orbit the gap is at least %.2f m\n",1e3*flat);
  }
 }
 // Works in the plane of each date, in the frame of the stars.
 void light(bool row){
- const int JOBS=64,RAYS=2000,SOURCES=12;const double reach=root*panel.radius();double panels[4]={},met[4][4]={},all[4]={};long earth=0;mutex lock;for(auto&r:rings)panels[bandOf(r.h)]+=r.panels;
+ const int JOBS=64,RAYS=2000,SOURCES=12;const double reach=root*panel.radius();double panels[4]={},met[4][4]={},all[4]={};long earth=0;mutex lock;for(auto&r:rings)panels[beltOf(r.h)]+=r.panels;
  everywhere(JOBS*4,[&](int job){
   const int band=job%4,date=job/4;if(!panels[band])return;
   Random random{0x9E3779B97F4A7C15ull*(job+77)};const double M=T*date/JOBS;const V sun=sunOf(M),N{cos(NODE+M),sin(NODE+M),0},E{-sin(NODE+M),cos(NODE+M),0};
-  struct Place{V e1,e2,shift;int n,band;double a;const Turns*turns;};vector<Place> at;for(auto&r:rings){const double a=R+r.h,i=T/4+tilt(r.h);const V Q=E*cos(i)+V{0,0,sin(i)};const Z z=between(r.shift,M)*-a;at.push_back({N*a,Q*a,N*z.real()+Q*z.imag(),r.panels,bandOf(r.h),a,&r.turns});}
+  struct Place{V e1,e2,shift;int n,band;double a;const Turns*turns;};vector<Place> at;for(auto&r:rings){const double a=R+r.h,i=T/4+tilt(r.h);const V Q=E*cos(i)+V{0,0,sin(i)};const Z z=between(r.shift,M)*-a;at.push_back({N*a,Q*a,N*z.real()+Q*z.imag(),r.panels,beltOf(r.h),a,&r.turns});}
   const auto sides=[&](const Place&g,double u){return sidesOf(g.e2*cos(u)-g.e1*sin(u),unit(cross(g.e1,g.e2)),sun,*g.turns);};
   // Orbits that the rays start from, with the beam of the date.
   struct Source{size_t ring;Frame f;Aim aim;};vector<Source> from;
@@ -408,15 +448,52 @@ void light(bool row){
  for(int b=0;b<4;b++)if(all[b]){double sum=0;printf("light of band %c that meets","BACD"[b]);for(int c=0;c<4;c++){sum+=met[b][c];printf(" %c %.2f%%","BACD"[c],100*met[b][c]/all[b]);}printf(", in all %.2f%%\n",100*sum/all[b]);}
  printf("rays that meet Earth: %ld\n",earth);
 }
+// The same for ribbons. A ray leaves the plane of its own orbit and cannot meet a panel there. It crosses the plane of every other
+// orbit once, and the panels cover the same share of a circle everywhere on the orbit.
+// With "rise" the fan is tilted away from the plane of the orbit as the flight of a year needs it to hold this plane.
+void ribbonLight(bool row,bool rise){
+ const int RAYS=6000;vector<Path> flown(rings.size());
+ if(rise){
+  vector<int> list;for(size_t i=0;i<rings.size();i++)if(beltOf(rings[i].h)==0)list.push_back(i);const auto start=starts(list);everywhere(list.size(),[&](int q){flown[list[q]]=fly(rings[list[q]],1,start[q]);flown[list[q]].at.clear();});
+  vector<double> all;double mean=0;for(int i:list)for(auto [b,A,B]:flown[i].lift){all.push_back(asin(min(1.,LEAN+2*b))/D);mean+=asin(min(1.,LEAN+b))/D;}
+  printf("the fan rises by %.1f degrees on average, its middle at the highest point of an orbit:",mean/all.size());for(double g:{5.,6.,7.,8.,9.,10.,12.,15.})printf(" above %g on %.0f%% of the days,",g,100.*count_if(all.begin(),all.end(),[&](double v){return v>g;})/all.size());printf(" at most %.1f\n",*max_element(all.begin(),all.end()));
+ }
+ double met[4][4]={},all[4]={},panels[4]={};long earth=0;mutex lock;for(auto&r:rings)panels[beltOf(r.h)]+=r.panels;
+ everywhere(DATES*4,[&](int job){
+  const int band=job%4,date=job/4;if(!panels[band])return;Random random{0x9E3779B97F4A7C15ull*(job+77)};const double M=T*date/DATES;const V sun=sunOf(M);
+  struct Place{Frame f;V n;Z z;double a;int panels,band;Aim aim{-1,0};V node{},ahead{};array<double,3> lift{};};vector<Place> at;
+  for(auto&r:rings){Place g;g.f=frameOf(r.h,M);g.n=unit(cross(g.f.x,g.f.y));if(dot(g.n,sun)<0)g.n=g.n*-1;const V N{cos(NODE+M),sin(NODE+M),0},Q=cross(unit(cross(g.f.x,g.f.y)),N);const Z z=between(r.shift,M);const V e=N*z.real()+Q*z.imag();g.z={dot(e,g.f.x),dot(e,g.f.y)};g.a=R+r.h;g.panels=r.panels;g.band=beltOf(r.h);g.node=N;g.ahead=Q;if(const auto&l=flown[&r-&rings[0]].lift;!l.empty())g.lift=l[min(l.size()-1,size_t(date*365./DATES))];at.push_back(g);}
+  double got[4]={},sent=0;long down=0;
+  for(int k=0;k<RAYS;k++){
+   double pick=panels[band]*(k+random())/RAYS;size_t self=0,last=0;for(;self<at.size();self++)if(at[self].band==band){last=self;if(pick<at[self].panels)break;pick-=at[self].panels;}self=last;Place&g=at[self];
+   if(g.aim.use<0)g.aim=aimAt(rings[self],g.f,M);
+   const double u=T*random();const V up=g.f.x*cos(u)+g.f.y*sin(u),t=cross(unit(cross(g.f.x,g.f.y)),up);const double a=g.a*(1-norm(g.z))/(1+g.z.real()*cos(u)+g.z.imag()*sin(u));if(dark(up*a,sun))continue;
+   const double Z0=dot(g.n,sun);sent+=Z0;const V x=up*(a+tall*(random()-.5))+t*(broad*(random()-.5));
+   V b;if(random()*deflected<g.aim.use/(FLAT*useful(rings[self].h)))b=recoil(g.f,up*a,g.aim.angle)*(-1/Z0);else b=t*(random()<.5?-1:1);
+   const double turn=RHO*(2*random()-1),tilted=asin(min(1.,LEAN+max(0.,g.lift[0]-g.lift[1]*dot(up,g.node)-g.lift[2]*dot(up,g.ahead))))-asin(LEAN),lift=tilted+asin(sin(FAN)*sqrt(Z0*random()));b=b*cos(turn)+cross(g.n,b)*sin(turn);const V v=b*cos(lift)+g.n*sin(lift);
+   const double t0=dot(v,x);if(t0<0&&dot(x,x)-t0*t0<R*R){down++;continue;}
+   double first=1e99;int target=-1;
+   for(size_t j=0;j<at.size();j++)if(j!=self){
+    const Place&o=at[j];const double q=-dot(x,o.n)/dot(v,o.n);if(!(q>1e-9&&q<first))continue;const V m=x+v*q;const double c=dot(m,o.f.x),s=dot(m,o.f.y),d=hypot(c,s);
+    if(fabs(d-o.a*(1-norm(o.z))/(1+(o.z.real()*c+o.z.imag()*s)/d))<tall/2&&random()<broad*o.panels/(T*d)){first=q;target=o.band;}
+   }
+   if(target>=0)got[target]+=Z0;
+  }
+  lock_guard<mutex> guard(lock);const double w=sunlight(M);for(int b=0;b<4;b++)met[band][b]+=w*got[b];all[band]+=w*sent;earth+=down;
+ });
+ if(row){printf("%g,%g",tall,broad);for(double n:panels)printf(",%.0f",n*tall*broad);for(int b=0;b<4;b++)for(int c=0;c<4;c++)printf(",%.5f",all[b]?met[b][c]/all[b]:0);puts("");return;}
+ for(int b=0;b<4;b++)if(all[b]){double sum=0;printf("light of band %c that meets","BACD"[b]);for(int c=0;c<4;c++){sum+=met[b][c];printf(" %c %.2f%%","BACD"[c],100*met[b][c]/all[b]);}printf(", in all %.2f%%\n",100*sum/all[b]);}
+ printf("rays that meet Earth: %ld\n",earth);
+}
 int main(int argc,char**argv){
  if(argc<3){puts("pressure_check layout.txt orbits [bands] [years] | neighbours [bands] [years] [difference in %] | light | row");return 1;}
- ifstream in(argv[1]);size_t n=0;in>>n>>mass>>deflected>>absorptance>>area;root=sqrt(area);rings.resize(n);
+ ifstream in(argv[1]);size_t n=0;if((in>>ws).peek()=='r'){string word;in>>word>>tall>>broad>>border;ribbon=true;}in>>n>>mass>>deflected>>absorptance>>area;root=sqrt(area);rings.resize(n);
  for(auto&r:rings){
   in>>r.h>>r.panels;r.e=0;for(Z&z:r.shift){double a,b;in>>a>>b;z={a,b};r.e=max(r.e,abs(z));}
-  r.turns=Turns(panel,R+r.h,r.panels,root,r.e);
+  if(!ribbon)r.turns=Turns(panel,R+r.h,r.panels,root,r.e);
   // Rate of change of the shift, from its Fourier series.
   for(int j=0;j<DATES;j++){r.speed[j]=0;for(int k=1-DATES/2;k<DATES/2;k++){Z c=0;for(int i=0;i<DATES;i++)c+=r.shift[i]*polar(1./DATES,-T*k*i/DATES);r.speed[j]+=c*Z(0,k*T/YEAR)*polar(1.,T*k*j/DATES);}}
  }
  if(!in||!n){puts("bad layout");return 1;}
- const string what=argv[2];if(what=="neighbours")neighbours(argc>3?argv[3]:"B",argc>4?atof(argv[4]):3,argc>5?atof(argv[5])/100:.01,argc<=6);else if(what=="orbits")orbits(argc>3?argv[3]:"ABCD",argc>4?atof(argv[4]):3);else light(what=="row");
+ const string what=argv[2];if(what=="neighbours")neighbours(argc>3?argv[3]:"B",argc>4?atof(argv[4]):3,argc>5?atof(argv[5])/100:.01,argc<=6||string(argv[6])!="free",argc<=6||string(argv[6])=="blind",argc<=6);else if(what=="orbits")orbits(argc>3?argv[3]:"ABCD",argc>4?atof(argv[4]):3);else if(ribbon)ribbonLight(what=="row",what=="rise");else light(what=="row");
 }

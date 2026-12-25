@@ -93,6 +93,46 @@ Smallest free gaps in A and B without light pressure, from the outlines of the p
 
 The gaps between neighbours are much smaller than with squares, 242 m at 1 km². The price of the extra light is that every panel has to keep its place to a few metres. [Accuracy](#accuracy) describes how this was tested.
 
+## Ribbons
+
+A ribbon is a flat rectangle in the plane of its orbit, with the length L towards the middle of Earth and the width W along the motion. Its normal is the normal of the orbit. It receives L · W · cos γ of sunlight, where γ is the angle between the Sun and this normal. For the BELT γ stays below about 45°, and the annual mean of cos γ is about 0.93.
+
+- **Along the orbit** the ribbons lie in one plane and cannot shade each other. They are closest at their lower ends, where neighbours keep a gap of about 3 m, explained [below](#gap-between-neighbours). On an eccentric orbit this holds at its slowest point. 0.06% of the step is added, because the flattening of Earth changes the distance between neighbours within a turn.
+- **Between the orbits** the strips that the ribbons sweep in the sky never overlap, on any date, at any position of the ribbons and for the whole disk of the Sun. The gap is 4 m plus 0.1% of the length, plus the reserve for the errors of the control described [below](#light-pressure-and-deflected-light). The lower edge of every ribbon of the BELT stays outside the shadow of Earth.
+- **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 5 km and 2,475 km for 500 km. The lower edge decides, and it stays farthest from the shadow there.
+- **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
+
+The length hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. A narrow ribbon has more gaps along the orbit. With a length of 5 km the BELT receives 16.6 PW of direct light at 1:25, 16.4 PW at 1:50, 15.9 PW at 1:100 and 12.9 PW at 1:500.
+
+Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 5% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.6% at 300 g/m² and 3.6% at 100 g/m², and the layout keeps 5%.
+
+`pressure_check.cpp` flew one ribbon of 5 × 0.2 km on every orbit for three years. At 100, 200, 300 and 500 g/m² no neighbouring orbits shade each other, and at 300 g/m² the smallest gap for the whole disk of the Sun was 20 m. Ribbons of 2, 20 and 100 km pass the same check at 300 g/m². To hold the plane of the orbit, the ribbon must also be able to raise the beam. At 300 g/m² the mean angle of the beam above the ribbon is 5.4°. Its highest value within a turn exceeds 6° on 54% of the days and 8° on 8%, and it reaches 11°. Without this the planes sway by up to 48 km, but neighbours sway together and still do not shade each other. At 100 g/m² the beam would need more than 20° on 1% of the days, and the plane is off by up to 1.4 km.
+
+Gravity keeps a ribbon upright. `ribbon_swing.cpp` calculates this for a stiff ribbon. On an orbit with the eccentricity 0.0043 it swings by 0.24° about the vertical in the plane of the orbit, or up to 0.5° with the free swing. The precession of the orbit slowly twists it about its long axis, by 0.08° per orbit at first and up to 9° without control. A weak damping keeps the twist at 0.3° or less, with a torque of less than 1 N·m for 5 × 0.2 km. Ribbons of 500 × 20 km would need about 3 × 10⁷ N·m, more than a rough estimate of what their light can give. The simulator does not show the swing and the twist.
+
+### Gap between neighbours
+
+The gap is 3 m × 300 g/m² ÷ density + 0.001% of the length:
+
+| Length at 300 g/m² | Gap | Share of the length |
+|---|---|---|
+| 2 km | 3.0 m | 0.15% |
+| 5 km | 3.05 m | 0.061% |
+| 20 km | 3.2 m | 0.016% |
+| 100 km | 4.0 m | 0.004% |
+
+It hardly depends on the length, because the force of light and the mass both grow with the area. At 300 g/m² it covers:
+
+- **Place on the orbit**: a neighbour that is 1% heavier, without the control knowing it, is off its place by up to 0.10 m along the orbit and 0.19 m across it. This is the result of flights of three years.
+- **Swing**: neighbours swing together, so only the difference counts. If the light pushes one ribbon at a point 1% of its sides away from the centre of mass, the ends move by 0.36 m along the orbit and 0.26 m across it. Both are doubled, for an opposite error of the neighbour.
+- **A margin** of about two over the sum, and 0.001% of the length for an error of 0.0006° in the angle.
+
+The 1% differences, the error of the angle and the margin are assumptions. Bending of the ribbon and uneven edges are not included. With this gap neighbours of one orbit never shade each other in the flights, at 100 to 500 g/m² for 5 km and at 300 g/m² for 2, 20 and 100 km, whether they differ in mass by 1% or not at all.
+
+### Accuracy for ribbons
+
+`ribbon.cpp` calculates the light, the shade and the heat for the default properties. For other properties the page adjusts these tables to the new number of ribbons. For ribbons of 5 and 50 km from 100 g/m² up to no light pressure this agrees with `ribbon.cpp` within 2%, except for belt D at 100 g/m² with ribbons of 1:500, where the page is 3% too low.
+
 ## Light pressure and deflected light
 
 Three panel properties decide how many orbits fit into the bands:
@@ -333,6 +373,8 @@ B never comes between the Sun and Earth, so it only warms Earth. The full surfac
 Light from Earth adds 2.1% to the direct sunlight of B alone, 0.37 PW of electricity. Unlike the panels, the surface does not face the Sun squarely and sees more of Earth.
 
 ## Main results
+
+With ribbons of 5 × 0.2 km and the default properties the BELT has 52 orbits with 13.1 million ribbons. They receive 16.61 PW of direct sunlight in the annual mean, from 13.76 PW in June to 18.30 PW at the end of January, and 0.15 PW from Earth. All four belts give 27.61 PW of electric power. The rest of this section is about rhombic panels.
 
 Annual mean electric power in PW, Satellites mode, with the light reflected by Earth and the default panel properties. Light pressure is included:
 

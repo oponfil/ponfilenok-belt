@@ -2,7 +2,7 @@
 // "npm test fresh" also repeats the flight of motion.js when nothing that it depends on has changed.
 const {spawn}=require('child_process'),os=require('os'),path=require('path'),began=Date.now();
 // The longest parts come first, so that the short ones fill the gaps.
-const jobs=[['magnifier','zoom'],['simulator','core'],['simulator','panels'],['simulator','extremes'],['simulator','pressure'],['simulator','interface'],['simulator','bands'],['magnifier','limits'],['magnifier','panels'],['language'],['magnifier','imagery'],['magnifier','bands'],['magnifier','night'],['magnifier','controls']];
+const jobs=[['magnifier','zoom'],['simulator','core'],['simulator','panels'],['simulator','extremes'],['simulator','pressure'],['simulator','interface'],['simulator','bands'],['simulator','ribbon'],['magnifier','limits'],['magnifier','panels'],['language'],['magnifier','imagery'],['magnifier','bands'],['magnifier','night'],['magnifier','controls']];
 const seconds=from=>((Date.now()-from)/1000).toFixed(0)+' s';let failed=0;
 const run=([file,...args])=>new Promise(done=>{
  const start=Date.now(),name=[file,...args].join(' ');let text='';

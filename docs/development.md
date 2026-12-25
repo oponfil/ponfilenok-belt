@@ -26,6 +26,8 @@ data/layout.bin  ->  model/heat.cpp   ->  data/heat.bin    (where the panel heat
 data/layout.bin  ->  model/sparse.cpp ->  data/sparse.bin  (heat of bands with fewer orbits)
 built page       ->  model/pressure_check.cpp -> data/fan.csv  (deflected light that meets panels)
 built page       ->  tests/default_plan.js -> data/plan.bin  (orbits of the default panels under light pressure)
+built page       ->  tests/ribbon_plan.js -> data/ribbon_plan.bin  (orbits of the ribbons for the default properties)
+data/ribbon_plan.bin -> model/ribbon.cpp -> data/ribbon_bands.bin, data/ribbon_heat.bin  (light, shading and heat of ribbons)
 model/annual.cpp ->  data/surface.bin  (Surface mode)
 model/surface_heat.cpp -> data/surface_heat.bin  (heat and light from Earth in Surface mode)
 model/layout.cpp ->  data/shapes.csv, model/core_A.py -> data/core_A.csv  (only for the figure of panel shapes)
@@ -93,20 +95,42 @@ Its sums for 1 km² are also the values of `fanLost` in `simulator.src` and `LOS
 node tests/default_plan.js > plan.bin && mv plan.bin data/
 ```
 
-For other panels the page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
+The ribbons have their own tables. After any change of the default properties or of the ribbon part of `packing`, build the page, run this in the main folder for less than a minute and build again. `npm test` fails if the orbits are out of date:
+
+```bash
+node tests/ribbon_plan.js > ribbon_plan.bin && mv ribbon_plan.bin data/
+clang++ -std=c++17 -O3 -ffast-math -pthread model/ribbon.cpp -o model/ribbon
+model/ribbon data/ribbon_plan.bin bands > data/ribbon_bands.bin
+model/ribbon data/ribbon_plan.bin heat > data/ribbon_heat.bin
+model/ribbon data/ribbon_plan.bin print 5 25
+```
+
+The last line prints one design as text. To fly ribbons with `pressure_check`, write their orbits with `node ../tests/pressure_layout.js 300 30 ribbon 5 0.2 > layout.txt`.
+
+`ribbon_swing.cpp` calculates the swing and the twist of one stiff ribbon. Its numbers are the length and width in km, g/m², altitude in km, eccentricity, damping, offset of the light in % and, if needed, the number of orbits:
+
+```bash
+clang++ -std=c++17 -O3 model/ribbon_swing.cpp -o model/ribbon_swing
+model/ribbon_swing 5 0.2 300 1445 0.0043 0.05 1
+```
+
+The rule for the gap along the orbit stands only in `neededGap` of `simulator.src`. `ribbon_plan.bin` carries its values to `ribbon.cpp`.
+
+For other panels the page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. The difference in mass in % can follow the years, and then `blind`, with which the control does not know this difference. For ribbons it also prints the smallest gap in the plane of the orbit. `rise` flies ribbons for a year and finds how high they raise the beam and what their light meets then. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
 
 ```bash
 node ../tests/pressure_layout.js 300 30 1 > layout.txt
 clang++ -std=c++17 -O3 -ffast-math -pthread pressure_check.cpp -o pressure_check
 ./pressure_check layout.txt orbits B 3
 ./pressure_check layout.txt neighbours B 3
+./pressure_check layout.txt neighbours B 3 1 blind
 ./pressure_check layout.txt light
 ./bands ../data/layout.bin orbits layout.txt
 ```
 
 ## Table formats
 
-All binary tables are little-endian. Only `layout.bin` and `plan.bin` have a header.
+All binary tables are little-endian. Only `layout.bin`, `plan.bin` and `ribbon_plan.bin` have a header.
 
 | File | Content |
 |---|---|
@@ -117,6 +141,7 @@ All binary tables are little-endian. Only `layout.bin` and `plan.bin` have a hea
 | `sparse.bin` | 4 bands × 3 shares of the orbits (0, 0.5, 1) × 4 float32 shares of heat, described in `sparse.cpp` |
 | `fan.csv` | For the default panels and the seven main areas: area of one panel, area of all panels in B, A, C and D in km², then 16 shares of the deflected light of B that meets B, A, C and D, the same for A, C and D |
 | `plan.bin` | float64 density in g/m², deflected share and absorptance in %, uint32 CRC-32 of `layout.bin`. int32 number of areas, for each: float64 km², int32 number of orbits, their float64 altitudes, int32 panels and float32 eccentricities. int32 number of altitudes for the steering beam, for each: float64 altitude, 64 uint16 directions in 0.0001 radians, 64 uint16 shares in 0.0001 |
+| `ribbon_plan.bin`, `ribbon_bands.bin`, `ribbon_heat.bin` | Described in `tests/ribbon_plan.js` and `model/ribbon.cpp`. The tables follow the lengths of the plan, and for each length the shapes 1:25, 1:50, 1:100 and 1:500 |
 | `surface.bin` | 180 dates × 16 band selections × 29 float32 in PW at the mean distance from the Sun |
 | `surface_heat.bin` | 4 float32 areas of B, A, C and D in km²; for each band selection 1–15, for each band in it: 14 float32 described in `surface_heat.cpp` |
 
@@ -128,19 +153,20 @@ The tables contain geometry only. The page multiplies them by the sunlight of ea
 
 `build.py` replaces placeholders in the template with the tables and Earth maps. It also checks the tables: the areas, altitude limits, spacing between orbits and the size of every table. It stops on any mismatch.
 
-The tables are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 2 MB that works without a server or a connection. The tables and maps stand in it before the main script, as base64 text in parts of 64 KB (`<script type="text/plain" class="part …">`).
+The tables are stored as raw deflate, which the page unpacks with its own `inflate()`. The result is one HTML file of about 3 MB that works without a server or a connection. The tables and maps stand in it before the main script, as base64 text in parts of 64 KB (`<script type="text/plain" class="part …">`).
 
 ## The page
 
 All code is in `src/simulator.src`, in plain JavaScript without libraries.
 
-While the page opens, only the line with the name and a bar are visible (class `loading` on the root element). A short script, `opening`, stands before the tables. It chooses the language, makes its button work and moves the bar, which counts the parts of the tables that have arrived. Then the page opens in a fraction of a second, because the orbits of the default panels are ready in `prebuilt`. `packing` is needed only for other panels. Its slow first part, the same for all panels, starts in short pieces when the panel properties open (`prepareOrbits`).
+While the page opens, only the line with the name and a bar are visible (class `loading` on the root element). A short script, `opening`, stands before the tables. It chooses the language, makes its button work and moves the bar, which counts the parts of the tables that have arrived. Then the page opens in a fraction of a second, because the orbits for the default properties are ready in `ribbonPlan` and `prebuilt`. `packing` is needed only for other panels. Its slow first part, the same for all panels, starts in short pieces when the panel properties open (`prepareOrbits`).
 
 | Part | Where to look |
 |---|---|
 | Sunlight and seasons | `season`, `flux` |
 | Tables and power | `layouts`, `shareOf`, `bandPower`, `swarmSeries`, `powerRow` (one date), `sizeTotals` |
 | Orbits under light pressure | `fan`, `fanShare` (deflected light), `packing` (orbits), `prebuilt` (orbits of the default panels), `prepareOrbits`, `layOut` and `setOrbits` (put them into `layouts`), `thinned`, `brighter`, `earthPart` and `sharesOf` (effect of fewer panels) |
+| Ribbons | `mode` is 2 for Ribbon, 1 for Satellites, 0 for Surface. `ribbonPlan`, `setRibbons`, `packing.ribbon` (orbits), `neededGap` and `ribbonGap` (gap between neighbours), `facing` (angle to the Sun), `stripMesh`, `ribbonPlane`, `ribbonBeams`, `ribbonFlashes`, `ribbonFrame` (drawing). `design` is the key of the chosen entry of `layouts`: the area of a rhombus, or for a ribbon its length and shape, such as `5/25` |
 | Sunlight reflected by Earth | `reflected`, `waves`, `received` |
 | Panel properties, temperature, heating of Earth | `panelNow`, `heatShares`, `surfaceShares`, `heatBalance`, `updateHeat` |
 | Mutual influence table | `influence`, `influenceTotal`, `updateInfluence`, `earthShadow`, `selfShadow`, `takenFromEarth`, `heatBalance` (`flow`) |
@@ -155,7 +181,7 @@ While the page opens, only the line with the name and a bar are visible (class `
 | Shadows in the scene | `makeLight`, `veil`, `cast` |
 | Magnifier | `drawLens` |
 | Satellite imagery | `planTiles`, `loadTile`, `useImagery` |
-| Graphs | `curve` (year), `drawSweep` (area) |
+| Graphs | `curve` (year), `drawSweep` (area or length) |
 | Languages, link to the website | `tr`, `dec`, `plural`, `russian`, `setLanguage` |
 
 The scene draws shadows for one moment and one central ray. The power figures come from the tables, not from the picture. The tests compare the two.
@@ -180,7 +206,8 @@ Some values are repeated, because each model file can be used on its own. Change
 | Lowest altitude of a panel edge, 800 km, the same as the lower limit of A | `panel.hpp`, `simulator.src` (`packing`: `FLOOR`, `lowest`), `build.py` and the tests |
 | BELT orbit at 2,429 km | `panel.hpp`, `core_A.py`, `simulator.src` (`packing`) |
 | Packing rules: 23.72°, 0.272°, 0.1%, orbits below 2,430 km, turn of the panels, 1.01 bases | `panel.hpp`, `simulator.src` (`panel`, `packing`); the first four also in `core_A.py` |
-| Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`) |
+| Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`), `ribbon.cpp` |
+| Ribbons: 4 m + 0.1% of the length between the rows, 5% of the deflected light lost on ribbons, the four shapes | `simulator.src` (`packing`, `shapes`), `ribbon.cpp`, `pressure_check.cpp` (without the shapes) |
 | Largest areas, 241,000 and 11,750,000 km² | `panel.hpp` (`LIT`, `LARGEST`; the mode `limits` of `layout.cpp` calculates them), `build.py` (`MAIN`), this documentation. The page takes them from `layout.bin` |
 | Solar constants, 1,361 W/m² | all model files and `simulator.src` |
 | Default efficiency, 30% | `core_A.py`, `simulator.src` (`panelDefaults`, `efficiency`, the field, texts) |
@@ -198,7 +225,7 @@ npm test
 
 | File | Parts | Covers |
 |---|---|---|
-| `tests/simulator.js` | `core`, `pressure`, `panels`, `extremes`, `interface`, `bands` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
+| `tests/simulator.js` | `core`, `pressure`, `panels`, `extremes`, `interface`, `bands`, `ribbon` | tables, geometry, power, shading, light pressure, panel heat, graphs, interface |
 | `tests/language.js` | | both languages: translations and equal figures |
 | `tests/magnifier.js` | `controls`, `panels`, `limits`, `bands`, `imagery`, `night`, `zoom` | magnifier, satellite imagery, scene zoom |
 | `tests/motion.js` | densities in g/m², for example `300` | motion of BELT under light pressure for 1.35 years, all pairs of neighbours, whole solar disk. Compiles `pressure_check.cpp`, so it needs a C++17 compiler. It uses all processor cores for about a minute. If the orbits, the program and the compiler are the same as when the test last passed on this computer, that result counts. `npm test fresh` flies again in any case |
