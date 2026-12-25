@@ -1,6 +1,6 @@
 // Writes the orbits of all bands that the page calculates, for model/pressure_check.cpp.
 // Run: node tests/pressure_layout.js 300 30 1 > layout.txt    (g/m2, deflected %, area of a panel in km2)
-// Ribbons: node tests/pressure_layout.js 300 30 ribbon 5 0.2 > layout.txt    (g/m2, deflected %, long and short side in km)
+// Ribbons: node tests/pressure_layout.js 300 30 ribbon 10 0.1 > layout.txt    (g/m2, deflected %, long and short side in km)
 // The ribbons keep the gap that they need.
 // Then a line before the others has "ribbon", the two sides and the highest altitude of BELT.
 // First line: rings, kg/m2, deflected share, absorptance, area.
@@ -14,8 +14,7 @@ const document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='ca
 const {code}=require('./page.js');
 eval(code+`
 clearTimeout(sweepTimer);
-const o=layouts[area],rings=sides?packing.ribbon(density/1000,deflected/100,panelDefaults.absorptance/100)(...sides):packing(density/1000,deflected/100,panelDefaults.absorptance/100)(o.root,o.days?o.first.panels[0]:0,o.floor);
-if(sides){const count=packing.ribbonCount(...sides,neededGap(sides[0],density));for(const o of rings)o.n=count(o)}
+const o=layouts[area],rings=sides?packing.ribbon(density/1000,deflected/100,panelDefaults.absorptance/100)(...sides,neededGap(density)):packing(density/1000,deflected/100,panelDefaults.absorptance/100)(o.root,o.days?o.first.panels[0]:0,o.floor);
 if(sides)console.log('ribbon',...sides,rings.top+1e-6);
 console.log(rings.length,density/1000,deflected/100,panelDefaults.absorptance/100,area);
 rings.forEach(o=>console.log(o.h,o.n,Array.from({length:64},(_,j)=>[o.x[j],o.y[j]].join(' ')).join(' ')));

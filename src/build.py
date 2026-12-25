@@ -39,7 +39,7 @@ if plan[24:28]!=struct.pack('<I',zlib.crc32(layout)):
 # Rebuild by running node tests/ribbon_plan.js, then model/ribbon.cpp with "bands" and "heat". They describe their formats.
 ribbon={name:Path('../data',f'ribbon_{file}.bin').read_bytes() for name,file in [('ribbonPlan','plan'),('ribbonBands','bands'),('ribbonHeat','heat')]}
 lengths,=struct.unpack_from('<i',ribbon['ribbonPlan'],24)
-assert len(ribbon['ribbonBands'])==4*lengths*(256+45*78)
+assert len(ribbon['ribbonBands'])==lengths*(256+45*78)
 # Deflected light that meets panels. The loop that writes it is in docs/development.md.
 fan=[[float(x) for x in l.split(',')] for l in Path('../data/fan.csv').read_text().split()]
 assert all(len(v)==21 for v in fan) and [v[0] for v in fan]==MAIN and all(fan[0][1:5])

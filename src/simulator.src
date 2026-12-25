@@ -110,7 +110,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 }
 [hidden]{display:none!important}
 #models{margin-bottom:10px}#bands{margin-top:4px}#size,#ribbonSize{color:var(--cyan);font:600 15px system-ui}
-#ribbonRow{flex-wrap:wrap;gap:8px}#shapes{flex:1 1 100%}#shapes button{flex:1}.range #gapMin{width:30px;margin-left:-18px}
+#ribbonRow{cursor:help}#ribbonRow[data-tip]:after{width:max-content;max-width:280px;white-space:normal;line-height:1.35}
 #sweep{display:block;width:100%;margin-top:6px;height:clamp(172px,21dvh,212px);touch-action:none;cursor:crosshair}
 #packedBox{padding:12px 12px 10px;border-radius:9px;background:#09131f;border:1px solid #263c50}
 #panelToggle{position:absolute;padding:0;border:0;background:none;color:#9fb6ca;width:26px;height:26px;min-height:0;border-radius:6px}#panelToggle svg{width:15px;height:15px}
@@ -163,7 +163,6 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="pair" id="emissivityRow" data-tip="How well both faces radiate heat, compared with an ideal black surface. The higher it is, the cooler the panel."><label for="emissivity">Emissivity</label><span class="flex range"><span id="emissivityMin">5</span><input type="range" id="emissivityRange" min="5" max="100" step="1" value="85" aria-label="Emissivity"><span id="emissivityMax">100</span></span><span class="flex"><input type="number" id="emissivity" min="5" max="100" step="1" value="85"><small>%</small></span></div>
 <div class="pair" id="onboardRow" data-tip="Share of the electricity used on the panels, where it turns into heat. The rest is sent away from Earth."><label for="onboard">On-board use</label><span class="flex range"><span id="onboardMin">0</span><input type="range" id="onboardRange" min="0" max="100" step="1" value="100" aria-label="On-board use"><span id="onboardMax">100</span></span><span class="flex"><input type="number" id="onboard" min="0" max="100" step="1" value="100"><small>%</small></span></div>
 <div class="pair" id="densityRow" data-tip="Mass of a panel per square metre. Light pressure shifts the orbits of light panels more, so fewer orbits fit into the belts."><label for="density">Density</label><span class="flex range"><span id="densityMin">50</span><input type="range" id="densityRange" min="0" max="100" step="0.5" value="39" aria-label="Density"><span id="densityMax">5,000</span></span><span class="flex"><input type="number" id="density" min="50" max="5000" step="10" value="300"><small>g/m²</small></span></div>
-<div class="pair" id="gapRow" data-tip="Free space between neighbouring ribbons of one orbit at their lower ends, relative to the length. By default it is as large as the calculation requires: about 3 m at any length, more for lighter ribbons. It covers the differences in how neighbours swing and how well they keep their places."><label for="gap">Gap</label><span class="flex range"><span id="gapMin">0.001</span><input type="range" id="gapRange" min="0" max="100" step="0.5" value="60" aria-label="Gap"><span id="gapMax">1</span></span><span class="flex"><input type="number" id="gap" min="0.001" max="1" step="any" value="0.061"><small>%</small></span></div>
 </div>
 </div>
 <div class="viewTools">
@@ -193,8 +192,8 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div id="models" class="tab" role="group" aria-label="Kind of belt"><button type="button" class="active" data-hint="Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.">Ribbon</button><button type="button" data-hint="Rhombic panels that always face the Sun">Satellites</button><button type="button" data-hint="A continuous surface that all the orbits form together">Surface</button></div>
 <div id="packedBox">
 <div class="pair" id="areaRow" hidden><span>Panel area</span><output id="size"></output></div>
-<div class="pair" id="ribbonRow"><output id="ribbonSize" data-hint="Length towards Earth × width along the orbit · area"></output><div id="shapes" class="tab small" role="group" aria-label="Width of a ribbon relative to its length"><button type="button" data-hint="Width to length 1:25">1:25</button><button type="button" data-hint="Width to length 1:50">1:50</button><button type="button" data-hint="Width to length 1:100">1:100</button><button type="button" data-hint="Width to length 1:500">1:500</button></div></div>
-<div id="sizeLabels" class="sizes" role="group" aria-label="Panel area in square kilometres" hidden></div><div id="lengthLabels" class="sizes" role="group" aria-label="Ribbon length in kilometres"></div>
+<div class="pair" id="ribbonRow"><span>Ribbon area</span><output id="ribbonSize"></output></div>
+<div id="sizeLabels" class="sizes" role="group" aria-label="Panel area in square kilometres" hidden></div><div id="ribbonLabels" class="sizes" role="group" aria-label="Ribbon area in square kilometres"></div>
 <div id="sweepBox"><canvas id="sweep"></canvas><div id="sweepSpin" role="status" aria-label="Calculating the graph" hidden></div></div>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
@@ -233,7 +232,7 @@ const value=(k,c=mask)=>data.subarray((k*16+c)*29,(k*16+c+1)*29);
 // with the sunlight reflected by Earth onto their working side.
 const sum=row=>row[0]+row[1]+row[2]+row[3],received=row=>sum(row)+row[25]+row[26]+row[27]+row[28];
 // Panel properties in percent.
-const panelDefaults={efficiency:30,absorptance:90,deflected:30,emissivity:85,onboard:100,density:300,gap:0},panelNow={...panelDefaults};
+const panelDefaults={efficiency:30,absorptance:90,deflected:30,emissivity:85,onboard:100,density:300},panelNow={...panelDefaults};
 let efficiency=.30;
 // Sunlight on each date relative to 1,361 W/m2 at the mean distance: the inverse
 // square of the distance to the Sun, from Kepler's equation.
@@ -624,13 +623,14 @@ const packing=(()=>{
   }
   return out
  };
- // Panels of one orbit. Neighbours are closest at their lower corners, where the orbit is slowest. There they keep the gap, in km.
+ // Ribbons of one orbit. Neighbours are closest at their lower corners, where the orbit is slowest. There they keep the gap, in km.
  // The flattening of Earth changes the distance between neighbours by up to 0.06% within a turn.
  const ribbonCount=(long,wide,gap)=>o=>{const t=2*atan2((wide+gap)/2,o.a*(1+o.e)-long/2);return floor(T*(1-2*o.e-6e-4)/t+.001)};
  const ribbonLost=.05,ribbonGrid=[...row(FLOOR,LOW,16).slice(0,-1),...row(LOW,2490,8).slice(0,-1),...row(2490,TOP-R-.4,16)],ribbonReady=[];
  // Prepares the next altitude for ribbons, like "step".
  const ribbonStep=()=>{if(ribbonReady.length<ribbonGrid.length)ribbonReady.push(prepare(ribbonGrid[ribbonReady.length],ribbonForce));return ribbonReady.length/ribbonGrid.length};
- // The orbits of all belts for ribbons of the length "long", in km. The width does not matter here: "wide" is the largest one.
+ // The orbits of all belts for ribbons of the length "long" and the width "wide" with the gap "gap" between neighbours, in km.
+ // The rows are as close as they can be without shade: only the errors of the control need room ("reserve").
  // The order is from the bottom up, and "top" is the highest altitude of BELT.
  function ribbon(mass,deflected,absorptance){
   while(ribbonStep()<1);
@@ -653,14 +653,14 @@ const packing=(()=>{
   // Without a shift the smallest space is on one of the axes of the ellipses, on the date when the Sun is farthest from the normal.
   const gapOf=(low,high,half)=>space(low,high,'out',half)-space(low,high,'plain',half)+min(axis(high,-half)-axis(low,half),high.a-low.a-2*half)-reserve(low,high);
   let bare=null,rises=null; // between the altitudes of the calculation
-  return Object.assign((long,wide)=>{
-   const half=long/2,row=.004+.001*long,corner=wide*wide/8/(R+LOW),count=ribbonCount(long,wide,0); // the gap changes the numbers of ribbons, but not which orbits are the best
+  return Object.assign((long,wide,gap)=>{
+   const half=long/2,corner=wide*wide/8/(R+LOW),count=ribbonCount(long,wide,gap);
    // The highest useful orbit of BELT: above it the lower edge comes closer to the shadow of Earth again.
    const lift=h=>axis(circle(h),-half);let peak=2434-1e-6;while(lift(peak+1)>lift(peak))peak++;
-   const least=min(1,cos(asin(circle(peak).si)+DEL))*long+row;
+   const least=min(1,cos(asin(circle(peak).si)+DEL))*long;
    // Distance of the lower edge from the shadow of Earth.
-   const clear=o=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lift(o.h)-flat-R-row};
-   const open=new Map,free=o=>{if(!open.has(o))open.set(o,clear(o));return open.get(o)},apart=(o,last)=>last?gapOf(o,last,half)-corner-row:1;
+   const clear=o=>{const M=N*W;let dark=1e9,flat=1e9;for(let l=0;l<3*M;l++){const q=half*o.plain[l]/o.a;if(o.dark[l%M])dark=min(dark,o.out[l]-q);flat=min(flat,o.plain[l]-q)}return dark+lift(o.h)-flat-R};
+   const open=new Map,free=o=>{if(!open.has(o))open.set(o,clear(o));return open.get(o)},apart=(o,last)=>last?gapOf(o,last,half)-corner:1;
    // The next orbit below: the highest one between two altitudes that keeps "good" at or above zero. It is looked for between
    // the altitudes of the calculation, then the last step is refined.
    const below=(good,top,bottom,guess)=>{
@@ -684,13 +684,13 @@ const packing=(()=>{
     const tried=fill([...kept],kept.at(-1).h-long/4,LOW),m=room(tried);if(m>most){most=m;belt=tried}
    }
    // The other belts repeat the smallest step of BELT along the radius, which it has at its lower end.
-   const slope=axis(circle(LOW+.5),0)-axis(circle(LOW-.5),0),step=(long*cos(asin(circle(LOW).si)+DEL)+row)/slope,lower=[];
+   const slope=axis(circle(LOW+.5),0)-axis(circle(LOW-.5),0),step=(long*cos(asin(circle(LOW).si)+DEL))/slope,lower=[];
    for(let last=belt.at(-1),top=LOW-1e-6;last;){
     const o=below(o=>min(o.h-o.e*o.a-half-FLOOR,apart(o,last),rise(o,last)-step),top,FLOOR+half,lower.length>1?2*lower.at(-1).h-lower.at(-2).h:0);if(!o)break;lower.push(o);last=o;top=o.h-long/4;if(top<FLOOR+half)break
    }
    rises??=upper.map((_,i)=>upper.map((_,j)=>j>i?rise(upper[i],upper[j]):0));
    const above=upperBands(step,count,h=>light(h),upper,rises,belt[0]);
-   return Object.assign([...lower.reverse(),...[...belt].reverse(),...above],{top:belt[0]?.h??2434,step})
+   return Object.assign([...lower.reverse(),...[...belt].reverse(),...above].map(o=>({...o,n:count(o)})),{top:belt[0]?.h??2434,step})
   },{beams})
  }
  return Object.assign((mass,deflected,absorptance)=>{
@@ -789,9 +789,8 @@ const prebuilt=(()=>{
  return {key,plan:Object.assign((d,single,ends,S)=>rings[S],{beams})}
 })();
 function layOut(){
- const {density,deflected,absorptance,gap}=panelNow,key=[density,deflected,absorptance].join();
- // The gap changes only the number of ribbons, not their orbits.
- if(mode===2){if(key+' '+gap!==ribbonKey){ribbonKey=key+' '+gap;setRibbons(key===ribbonPlan.key?ribbonPlan.plan:packing.ribbon(density/1000,deflected/100,absorptance/100))}return}
+ const {density,deflected,absorptance}=panelNow,key=[density,deflected,absorptance].join();
+ if(mode===2){if(key!==ribbonKey){ribbonKey=key;setRibbons(key===ribbonPlan.key?ribbonPlan.plan:packing.ribbon(density/1000,deflected/100,absorptance/100))}return}
  // Surface needs no orbits of its own, but reads the entries of the areas, which are empty until the first layout.
  if(!mode){if(!layoutKey){layoutKey=prebuilt.key;setOrbits(prebuilt.plan)}return}
  if(key===layoutKey)return;
@@ -801,9 +800,9 @@ function layOut(){
 function bandAt(h,top=2434-1e-6){return h<1442?1:h<=top?0:h<3272?2:3}
 // Ribbons: flat rectangles in the plane of their orbit, with the long side towards the middle of Earth and the short one along the
 // motion. They do not turn to the Sun, so they receive its light times the cosine of the angle between the Sun and the normal of
-// their orbit. A design is named by its length in km and the ratio of length to width, such as "5/25". The tables of ribbon.cpp
-// belong to the orbits of ribbon_plan.bin, which are those for the default properties.
-const shapes=[25,50,100,500],ribbonPlan=(()=>{
+// their orbit. All are RIBBON km wide, and the area sets the length. A design is named by its area, such as "ribbon 1". The tables of
+// ribbon.cpp belong to the orbits of ribbon_plan.bin, which are those for the default properties.
+const RIBBON=.1,ribbonName=S=>'ribbon '+S,ribbonPlan=(()=>{
  const table=new DataView(unpack(embedded('ribbonPlan'),RIBBONPLANSIZE).buffer),orbits={},lengths=[];let p=0;
  const next=(size,get)=>()=>{p+=size;return table['get'+get](p-size,true)},real=next(8,'Float64'),whole=next(4,'Int32'),small=next(4,'Float32'),tiny=next(2,'Uint16'),list=(n,get)=>Array.from({length:n},get);
  const key=[real(),real(),real()].join();
@@ -811,38 +810,33 @@ const shapes=[25,50,100,500],ribbonPlan=(()=>{
  const beams=list(whole(),()=>({h:real(),angle:list(64,()=>tiny()/1e4),part:list(64,()=>tiny()/1e4)}));
  return {key,lengths,plan:Object.assign(long=>orbits[long],{beams})}
 })();
-// The gap between neighbouring ribbons of one orbit in km. By default it is the one that they need: 3 m at 300 g/m2 and 0.001% of the
-// length. The first part covers how well light holds their places and how differently it swings them, twice as much as calculated
-// for a difference of 1% (ribbon_swing.cpp, pressure_check.cpp). It does not depend on the length, but lighter ribbons need more.
-// The second part covers an error of the angle of 0.0006 degrees. The property "gap", in % of the length, replaces it if it is not zero.
-const neededGap=(long,density=panelNow.density)=>.003*300/density+1e-5*long,ribbonGap=long=>panelNow.gap?panelNow.gap/100*long:neededGap(long);
+// The gap between neighbouring ribbons of one orbit in km: the smallest one with which they never touch or shade each other. It comes
+// from flights with pressure_check.cpp, in which light holds the places of the ribbons and makes them swing and twist. It depends
+// on the density, but not on the length.
+const neededGap=density=>{const q=300/density;return (.12+.18*q+.22*q*q)/1000};
 function circleAt(h){const a=R+h,si=(a/TOP)**3.5;return {a,si,co:sqrt(1-si*si)}}
-let ribbonKey='',ribbonLay=null;const ribbonSizes=ribbonPlan.lengths;
+let ribbonKey='',ribbonLay=null;const ribbonSizes=ribbonPlan.lengths.map(L=>+(L*RIBBON).toPrecision(6));
 {
  const light=unpack(embedded('ribbonBands'),RIBBONBANDSSIZE).buffer,view=new DataView(light);let at=0;
  const list=n=>Array.from({length:n},()=>{at+=4;return view.getFloat32(at-4,true)});
- for(const long of ribbonSizes)for(const shape of shapes){
-  const wide=long/shape,night=list(24),own=list(24),fan=list(16),table=new Uint16Array(light.slice(at,at+DATES*78)),plan=ribbonPlan.plan,count=gap=>{const n=packing.ribbonCount(long,wide,gap);return q=>({...q,n:n(q)})};at+=DATES*78;
-  const o=layouts[long+'/'+shape]={ribbon:true,long,wide,area:long*wide,root:sqrt(long*wide),night,own,fan,table,days:null,first:settled(plan(long).map(count(plan(long).gap)),null,plan(long).top)};
+ ribbonPlan.lengths.forEach((long,i)=>{
+  const wide=RIBBON,S=ribbonSizes[i],night=list(24),own=list(24),fan=list(16),table=new Uint16Array(light.slice(at,at+DATES*78)),plan=ribbonPlan.plan(long),n=packing.ribbonCount(long,wide,plan.gap);at+=DATES*78;
+  const o=layouts[ribbonName(S)]={ribbon:true,long,wide,area:S,root:sqrt(S),night,own,fan,table,days:null,first:settled(plan.map(q=>({...q,n:n(q)})),null,plan.top)};
   const settle=()=>{
-   const rings=ribbonLay(long,long/shapes[0]),now=settled(rings.map(count(ribbonGap(long))),o.first,rings.top),sums=[0,1,2,3].map(()=>new Float64Array(180));
+   const rings=ribbonLay(long,wide,neededGap(panelNow.density)),now=settled(rings[0]?.n?rings:rings.map(q=>({...q,n:n(q)})),o.first,rings.top),sums=[0,1,2,3].map(()=>new Float64Array(180));
    // "facing" is the mean cosine for the ribbons of each band on the 180 dates.
    for(const [h,n] of now.orbits){const {si,co}=circleAt(h),sum=sums[bandAt(h,now.top)];for(let k=0;k<180;k++)sum[k]+=n*abs(co*seasons[k][0]-si*seasons[k][2])}
    return {...now,facing:sums.map((sum,c)=>sum.map(v=>now.panels[c]?v/now.panels[c]:0))}
   };
   o.now=null;for(const key of ['orbits','panels','ratio','swing','gain','top','facing'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
- }
+ })
 }
-function setRibbons(plan){
- // The shapes share the altitudes, so these are calculated once for each length.
- const known={};ribbonLay=Object.assign((long,wide)=>known[long]??=plan(long,wide),{beams:plan.beams});
- for(const long of ribbonSizes)for(const shape of shapes)layouts[long+'/'+shape].now=null;dropTotals()
-}
-// The page opens with the design of the paper: BELT alone (mask 1) with ribbons of 5 x 0.2 km. "design" is the key of the chosen
+function setRibbons(plan){ribbonLay=plan;for(const S of ribbonSizes)layouts[ribbonName(S)].now=null;dropTotals()}
+// The page opens with the design of the paper: BELT alone (mask 1) with ribbons of 10 km x 100 m. "design" is the key of the chosen
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
-let panelArea=1,ribbonLong=5,ribbonShape=25,design='5/25',panelRoot=1,panelGrain=1,tracks=[];
-const mainLengths=[2,5,10,20,50,100,300,500],sizes=()=>mode===2?ribbonSizes.map(L=>L+'/'+ribbonShape):areas;
+let panelArea=1,ribbonArea=1,design=ribbonName(1),panelRoot=1,panelGrain=1,tracks=[];
+const mainRibbons=[1,2,5,10,20,30,50],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
 const orbitPlan=()=>mode===2?ribbonLay:lay,isRibbon=()=>mode===2;
 // Cosine of the angle between the Sun and the panels of band c on the date k. Rhombi always face the Sun.
 const facing=(d,c,k)=>layouts[d].facing?between(k,i=>layouts[d].facing[c][i]):1;
@@ -855,7 +849,7 @@ const clearCore=()=>mode&&mask===1&&(isRibbon()||panelArea<=litMax);
 const bits=m=>[0,1,2,3].filter(c=>m>>c&1);
 const heatShares=(()=>{
  const start={};
- for(const [data,keys] of [[heatBytes,areas],[unpack(embedded('ribbonHeat'),RIBBONHEATSIZE),ribbonSizes.flatMap(L=>shapes.map(q=>L+'/'+q))]]){
+ for(const [data,keys] of [[heatBytes,areas],[unpack(embedded('ribbonHeat'),RIBBONHEATSIZE),ribbonSizes.map(ribbonName)]]){
  const table=new Uint16Array(data.buffer),signed16=new Int16Array(data.buffer);let at=0;
  for(const S of keys){
   const has=layouts[S].first.panels.reduce((a,n,c)=>a|(n?1<<c:0),0),row=[];
@@ -1016,7 +1010,7 @@ function makeTrack(h,k,n,e=0,top){
  return {k,h,a,n,si,co:sqrt(1-si*si),band:bandAt(h,top),omega:sqrt(398600.4418/(a*a*a)),spacing:2*a*sin(PI/n)/panelRoot*(1-e)}
 }
 function setGeometry(){
- design=isRibbon()?ribbonLong+'/'+ribbonShape:panelArea;
+ design=isRibbon()?ribbonName(ribbonArea):panelArea;
  const {orbits:list,top,root,ribbon,wide}=layouts[design],first=list.findIndex(([h])=>bandAt(h,top)===0);
  panelRoot=root;panelGrain=ribbon?min(root,3*wide):root;
  tracks=list.map(([h,n,e],i)=>makeTrack(h,i-first,n,e,top))
@@ -1083,8 +1077,12 @@ function stripMesh(buf,f,r){
   for(const [from,to] of buf.clip?visibleRuns(buf,f,r,t,2*half*r+4):[[0,T]])for(let j=floor(from/dt),j0=j,end=Math.ceil(to/dt);j<=end;j++){
    const S=sin(j*dt),C=cos(j*dt);
    for(let m=0;m<2;m++){const {a,si,co}=sides[m],o=m?v:u,x=a*si*S,y=a*C,z=a*co*S;o[0]=buf.ox+r*dotXYZ(f[0],x,y,z);o[1]=buf.oy-r*dotXYZ(f[1],x,y,z);o[2]=dotXYZ(f[2],x,y,z)}
+   // A ring seen at a small angle can be thinner than a pixel and would break into dots. It is drawn wider and fainter instead.
+   const {a,si,co}=sides[0],tx=dotXYZ(f[0],a*si*C,-a*S,a*co*C),ty=-dotXYZ(f[1],a*si*C,-a*S,a*co*C),l=Math.hypot(tx,ty)||1,nx=-ty/l,ny=tx/l,w=(v[0]-u[0])*nx+(v[1]-u[1])*ny;
+   u[4]=v[4]=filled;
+   if(abs(w)<1){const more=((w<0?-1:1)-w)/2;u[0]-=nx*more;u[1]-=ny*more;v[0]+=nx*more;v[1]+=ny*more;u[4]=v[4]=filled*max(abs(w),.05)}
    if(j>j0){tri(buf,t.band,p,q,v);tri(buf,t.band,p,v,u)}
-   for(let m=0;m<3;m++){p[m]=u[m];q[m]=v[m]}
+   for(let m=0;m<5;m++)if(m!==3){p[m]=u[m];q[m]=v[m]}
   }
  })
 }
@@ -1253,8 +1251,8 @@ function inset(W,H,F){
  const ex=81*toSun[0],ey=81*toSun[1];
  g.beginPath();g.arc(0,0,81,0,T);g.strokeStyle='#29394d';g.stroke();
  // The rhombus has the same area as a square with a side of 64 units.
- // A ribbon keeps its proportions as long as it is wide enough to be seen.
- const tall=92,broad=isRibbon()?max(3,tall/ribbonShape):0,unit=isRibbon()?tall:64,shape=isRibbon()?[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[p*broad/2,q*tall/2]):[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[unit*(p*panel.base+q*panel.shear)/2,unit*q*panel.height/2]);
+ // A ribbon is drawn wider than it is.
+ const tall=92,broad=isRibbon()?3:0,unit=isRibbon()?tall:64,shape=isRibbon()?[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[p*broad/2,q*tall/2]):[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[unit*(p*panel.base+q*panel.shear)/2,unit*q*panel.height/2]);
  if(shown&&abs(dz)>.0001){
   g.save();g.transform(ax,ay,bx,by,0,0);
   const grad=g.createLinearGradient(-unit/2,-unit/2,unit/2,unit/2);
@@ -1809,7 +1807,7 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
  // Part of the image of the Sun that the bands show, for its glare.
  let shown=0;if(strong){const gw=Math.ceil(w/glareStep),gh=Math.ceil(h/glareStep);buf.glint={gw,gh,level:0,glare:new Float32Array(gw*gh)}}
  const edgeUnit=panel.wide*panelRoot*r/R*abs(d);
- const {long,wide}=layouts[design],ribbon=isRibbon(),cellRows=ribbon?2*ribbonShape:4,cellsAcross=ribbon?2:4;
+ const {long,wide}=layouts[design],ribbon=isRibbon(),cellRows=ribbon?2*long/wide:4,cellsAcross=ribbon?2:4;
  let panelW=edgeUnit/max(.00001,Math.hypot(dot(lf[1],U),dot(lf[1],V)));
  let panelH=edgeUnit/max(.00001,Math.hypot(dot(lf[0],U),dot(lf[0],V)));
  let bx=max(0,floor(buf.ox-r*2)),ex=min(w,Math.ceil(buf.ox+r*2));
@@ -1955,7 +1953,7 @@ const lensSize=(W,H)=>Math.round(max(225,min(360,.54*min(W,H))));
 // Auto makes a panel about 24 px wide, within the limits. Otherwise the slider
 // and the wheel set a fixed magnification. The slider scale is logarithmic.
 const lensMin=4,lensMax=1200,lensLimit=v=>min(lensMax,max(lensMin,v));
-function lensZoom(r){return lensAuto?lensLimit(isRibbon()?min(24/panelGrain,200/ribbonLong)*R/r:mode?24*R/(panelRoot*r):4):lensMag}
+function lensZoom(r){return lensAuto?lensLimit(isRibbon()?min(24/panelGrain,200/layouts[design].long)*R/r:mode?24*R/(panelRoot*r):4):lensMag}
 function setMagnification(v){moveLens();lensAuto=false;lensMag=lensLimit(v);redrawLens()}
 const zoomText=v=>(v<10?dec(String(+v.toFixed(1))):String(Math.round(v)))+'×';
 function syncLens(){
@@ -2234,17 +2232,17 @@ function sizeTotal(d,m){
  const live=liveBands(d,m);for(const c of bits(live))p+=reflect(d,live,c,waveMean);
  return p
 }
-// The list for all areas of the panels, or for all lengths of ribbons with the chosen shape. It is null if it is not ready after
+// The list for all areas of the panels or ribbons. It is null if it is not ready after
 // "time" ms.
-const totalsKey=m=>isRibbon()?ribbonShape+'/'+m:m;
+const totalsKey=m=>isRibbon()?'ribbon '+m:m;
 function sizeTotals(m,time=Infinity){
  const list=totalsOf[totalsKey(m)]??=[],all=sizes(),end=performance.now()+time;
  while(list.length<all.length){list.push(sizeTotal(all[list.length],m));if(performance.now()>end)break}
  return list.length===all.length?list:null
 }
-const areaTicks=Array.from({length:8},(_,i)=>10**i),lengthTicks=[2,5,10,20,50,100,200,500];
-// The axis shows areas or lengths and is logarithmic.
-const sizeValues=()=>isRibbon()?ribbonSizes:areas,sizeNow=()=>isRibbon()?ribbonLong:panelArea;
+const areaTicks=Array.from({length:8},(_,i)=>10**i),ribbonTicks=[1,2,5,10,20,50];
+// The axis of the areas is logarithmic.
+const sizeValues=()=>isRibbon()?ribbonSizes:areas,sizeNow=()=>isRibbon()?ribbonArea:panelArea;
 const sweepX=(S,w)=>{const all=sizeValues();return 28+(w-50)*Math.log(S/all[0])/Math.log(all[all.length-1]/all[0])};
 const sizeAt=(x,w)=>sizeValues().reduce((a,b)=>abs(sweepX(b,w)-x)<abs(sweepX(a,w)-x)?b:a);
 // The power axis fits the curve. Up to the power of the smallest panels it is logarithmic. Above it every doubling takes half the room
@@ -2277,7 +2275,7 @@ function drawSweep(){
  // Teal marks designs without any shading.
  const teal='#75e5e4',amber='#ffcc7e',alone=mask===1,bright=isRibbon()?end:litMax,accent=alone&&sizeNow()<=bright?teal:amber;
  const line=(a,b,c,d,ink)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.stroke()};
- const chosen=(isRibbon()?fmt(ribbonLong)+tr(' km',' км'):areaText(panelArea))+'  ·  '+pw(power)+tr(' PW',' ПВт');
+ const chosen=(isRibbon()?sizeText(ribbonArea)+tr(' km²',' км²'):areaText(panelArea))+'  ·  '+pw(power)+tr(' PW',' ПВт');
  ctx.textAlign='right';ctx.font='600 11px system-ui';ctx.fillStyle=accent;ctx.fillText(chosen,w-2,14);const room=w-14-ctx.measureText(chosen).width;
  ctx.textAlign='left';ctx.font='500 11px system-ui';ctx.fillStyle='#a8bfd1';const title=[tr('Solar PW  ·  compressed scale','Свет, ПВт  ·  сжатая шкала'),tr('Solar PW','Свет, ПВт')];ctx.fillText(title.find(t=>ctx.measureText(t).width<room)??'',1,14);
  ctx.textAlign='right';ctx.font='10px system-ui';
@@ -2292,7 +2290,7 @@ function drawSweep(){
  };
  ctx.textAlign='center';
  if(alone&&!isRibbon()){ctx.setLineDash([2,3]);line(x(litMax),top,x(litMax),bottom,'#98a9be80');ctx.setLineDash([]);label(litMax,teal)}
- for(const S of isRibbon()?lengthTicks:areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
+ for(const S of isRibbon()?ribbonTicks:areaTicks){line(x(S),top,x(S),bottom,'#26394c');label(S,'#b7cadd')}
  if(!totals.length)return;
  ctx.lineJoin='round';
  for(const [lo,hi,color] of alone?[[1,bright,teal],[bright,end,amber]]:[[1,end,amber]]){
@@ -2409,22 +2407,21 @@ const signed=(x,n)=>(x>=.5*10**-n?'+':x<=-.5*10**-n?'−':'')+dec(abs(x).toFixed
 function updateHeat(){
  for(const key in panelNow){
   const field=$(key),range=$(key+'Range'),ends=panelRange(key);
-  ['min','max'].forEach((end,i)=>{field[end]=ends[i];range[end]=wideRange[key]?100*i:ends[i];$(key+(i?'Max':'Min')).textContent=ends[i]<1?dec(String(ends[i])):fmt(ends[i])});
-  // Without a chosen gap the field shows the needed one.
-  const v=panelNow[key]||(key==='gap'?+max(ends[0],100*neededGap(ribbonLong)/ribbonLong).toPrecision(2):0);field.value=v;range.value=toSlider(key,v)
+  ['min','max'].forEach((end,i)=>{field[end]=ends[i];range[end]=wideRange[key]?100*i:ends[i];$(key+(i?'Max':'Min')).textContent=fmt(ends[i])});
+  const v=panelNow[key];field.value=v;range.value=toSlider(key,v)
  }
- $('gapRow').hidden=!isRibbon();$('panelReset').hidden=Object.keys(panelNow).every(key=>panelNow[key]===panelDefaults[key]);
+ $('panelReset').hidden=Object.keys(panelNow).every(key=>panelNow[key]===panelDefaults[key]);
  balance=heatBalance(design,mask,means);
 }
 // Range of a panel property, in whole percent. Electricity comes only from light that is absorbed, and
 // deflected light is not absorbed, so these three limit each other.
 function panelRange(key){
  const {efficiency:e,absorptance:a,deflected:d}=panelNow,down=x=>floor(x+1e-6),up=x=>Math.ceil(x-1e-6);
- return {efficiency:[1,max(e,down(a*(1-d/100)))],absorptance:[min(a,up(e/(1-d/100))),100],deflected:[0,max(d,down(100-100*e/a))],emissivity:[5,100],onboard:[0,100],density:[50,5000],gap:[.001,1]}[key]
+ return {efficiency:[1,max(e,down(a*(1-d/100)))],absorptance:[min(a,up(e/(1-d/100))),100],deflected:[0,max(d,down(100-100*e/a))],emissivity:[5,100],onboard:[0,100],density:[50,5000]}[key]
 }
-function possible(key,v){const [lo,hi]=panelRange(key);return min(hi,max(lo,key==='gap'?+v.toPrecision(2):Math.round(v*10)/10))}
-// The sliders of density and gap are logarithmic, over two and three powers of ten, and give values with two digits.
-const wideRange={density:[50,2],gap:[.001,3]},toSlider=(key,v)=>wideRange[key]?100/wideRange[key][1]*Math.log10(v/wideRange[key][0]):v,fromSlider=(key,x)=>wideRange[key]?+(wideRange[key][0]*10**(x/100*wideRange[key][1])).toPrecision(2):x;
+function possible(key,v){const [lo,hi]=panelRange(key);return min(hi,max(lo,Math.round(v*10)/10))}
+// The slider of the density is logarithmic, over two powers of ten, and gives values with two digits.
+const wideRange={density:[50,2]},toSlider=(key,v)=>wideRange[key]?100/wideRange[key][1]*Math.log10(v/wideRange[key][0]):v,fromSlider=(key,x)=>wideRange[key]?+(wideRange[key][0]*10**(x/100*wideRange[key][1])).toPrecision(2):x;
 function setPanel(key,v){
  if(Number.isFinite(v)){panelNow[key]=possible(key,v);efficiency=panelNow.efficiency/100}
  update()
@@ -2452,11 +2449,12 @@ function describeSize(b){
 }
 // Two or three digits, as many as a width or an area of a ribbon needs.
 const sizeText=v=>v<100?dec(String(+v.toPrecision(3))):fmt(Math.round(v));
-function describeLength(b){
- const L=+b.dataset.length,o=layouts[L+'/'+ribbonShape],n=o.orbits.filter(([h])=>bandAt(h,o.top)===0).length,count=fmt(o.panels[0]);
- const about=L===5&&ribbonShape===25?tr('Baseline design. ','Основной вариант. '):'';
- const tip=about+tr('A ribbon of '+L+' × '+sizeText(o.wide)+' km, '+sizeText(o.area)+' km². Belt B holds '+count+' of them on '+n+' '+orbitWord(n)+'.','Лента '+L+' × '+sizeText(o.wide)+' км площадью '+sizeText(o.area)+' км². В поясе B '+count+' '+plural(o.panels[0],'лента','ленты','лент')+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
- b.textContent=fmt(L);b.setAttribute('data-tip',tip);b.setAttribute('aria-label',L+tr(' km. ',' км. ')+tip)
+const ribbonText=o=>sizeText(o.long)+tr(' km × 100 m',' км × 100 м');
+function describeRibbon(b){
+ const S=+b.dataset.area,o=layouts[ribbonName(S)],n=o.orbits.filter(([h])=>bandAt(h,o.top)===0).length,count=fmt(o.panels[0]);
+ const about=S===1?tr('Baseline design. ','Основной вариант. '):'';
+ const tip=about+tr('A ribbon of '+ribbonText(o)+'. Belt B holds '+count+' of them on '+n+' '+orbitWord(n)+'.','Лента '+ribbonText(o)+'. В поясе B '+count+' '+plural(o.panels[0],'лента','ленты','лент')+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
+ b.textContent=fmt(S);b.setAttribute('data-tip',tip);b.setAttribute('aria-label',S+tr(' km². ',' км². ')+tip)
 }
 function update(){
  layOut();setGeometry();
@@ -2465,13 +2463,15 @@ function update(){
   const list=activeTracks(),n=panelCount(),several=mask&(mask-1);
   series=swarmSeries(design,mask);
   const press=(b,on)=>{b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))},o=layouts[design];
-  $('areaRow').hidden=$('sizeLabels').hidden=isRibbon();$('ribbonRow').hidden=$('lengthLabels').hidden=!isRibbon();
+  $('areaRow').hidden=$('sizeLabels').hidden=isRibbon();$('ribbonRow').hidden=$('ribbonLabels').hidden=!isRibbon();
   $('size').textContent=fmt(panelArea)+tr(' km²',' км²');
-  if(isRibbon())$('ribbonSize').textContent=fmt(+o.long.toPrecision(3))+' × '+sizeText(o.wide)+tr(' km · ',' км · ')+sizeText(o.area)+tr(' km²',' км²');
+  if(isRibbon()){
+   const gap=dec((1000*neededGap(panelNow.density)).toFixed(2));$('ribbonSize').textContent=sizeText(o.area)+tr(' km² · ',' км² · ')+ribbonText(o);
+   $('ribbonRow').setAttribute('data-tip',tr('The long side points to the middle of Earth, the width of 100 m lies along the orbit. Neighbours on one orbit are '+gap+' m apart at their lower ends. With a smaller gap they would touch or shade each other as they swing.','Длинная сторона направлена к центру Земли, ширина 100 м идёт вдоль орбиты. Между соседними лентами одной орбиты у нижнего края '+gap+' м. При меньшем зазоре они, качаясь, задевали или затеняли бы друг друга.'))
+  }
   if(!isRibbon())buttons('sizeLabels').forEach(b=>{describeSize(b);press(b,+b.dataset.area===panelArea)});
-  else buttons('lengthLabels').forEach(b=>{describeLength(b);press(b,+b.dataset.length===ribbonLong)});
-  buttons('shapes').forEach((b,i)=>press(b,shapes[i]===ribbonShape));
-  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon length in km. The scale of the length is logarithmic, the scale of the power is compressed even more at the top. Drag to select 2 to 500 km.','Средняя за год мощность света в ПВт в зависимости от длины ленты в км. Шкала длины логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 2 до 500 км.'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
+  else buttons('ribbonLabels').forEach(b=>{describeRibbon(b);press(b,+b.dataset.area===ribbonArea)});
+  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 to 50 km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 до 50 км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
   $('counts').textContent=fmt(n)+' '+panelWord(n)+' · '+fmt(list.length)+' '+orbitWord(list.length);
   drawSweep()
  }else series=steps.map(surfaceRow);
@@ -2496,12 +2496,11 @@ for(const i of order){
 // Ribbon, Satellites, Surface: the modes 2, 1 and 0.
 buttons('models').forEach((b,i)=>b.onclick=()=>{mode=2-i;update()});
 function chooseArea(S){if(layouts[S]&&S!==panelArea){panelArea=S;update()}}
-function chooseLength(L){if(ribbonSizes.includes(L)&&L!==ribbonLong){ribbonLong=L;update()}}
-const chooseSize=v=>isRibbon()?chooseLength(v):chooseArea(v);
-for(const L of mainLengths){
- const b=document.createElement('button');b.type='button';b.dataset.length=L;b.onclick=()=>chooseLength(L);$('lengthLabels').appendChild(b)
+function chooseRibbon(S){if(ribbonSizes.includes(S)&&S!==ribbonArea){ribbonArea=S;update()}}
+const chooseSize=v=>isRibbon()?chooseRibbon(v):chooseArea(v);
+for(const S of mainRibbons){
+ const b=document.createElement('button');b.type='button';b.dataset.area=S;b.onclick=()=>chooseRibbon(S);$('ribbonLabels').appendChild(b)
 }
-buttons('shapes').forEach((b,i)=>b.onclick=()=>{ribbonShape=shapes[i];update()});
 for(const S of mainAreas){
  const b=document.createElement('button');b.type='button';b.dataset.area=S;b.onclick=()=>chooseArea(S);$('sizeLabels').appendChild(b)
 }
@@ -2634,8 +2633,7 @@ const russian={
  'Orbital model. Drag to rotate, scroll to zoom.':'Модель орбит. Тяните, чтобы повернуть, прокручивайте, чтобы приблизить.',
  'Power at the selected time and annual mean':'Мощность в выбранный день и в среднем за год',
  'Panel properties':'Свойства панелей','Defaults':'Сбросить',
- 'Efficiency':'КПД','Absorptance':'Поглощение','Deflected light':'Отклонение','Emissivity':'Излучение','On-board use':'На борту','Density':'Плотность','Gap':'Зазор',
- 'Free space between neighbouring ribbons of one orbit at their lower ends, relative to the length. By default it is as large as the calculation requires: about 3 m at any length, more for lighter ribbons. It covers the differences in how neighbours swing and how well they keep their places.':'Свободное место между соседними лентами одной орбиты у нижних концов, в процентах от длины. По умолчанию оно такое, какое нужно по расчёту: около 3 м при любой длине, для лёгких лент больше. Оно покрывает разницу в качании соседей и точность, с которой они держат своё место.',
+ 'Efficiency':'КПД','Absorptance':'Поглощение','Deflected light':'Отклонение','Emissivity':'Излучение','On-board use':'На борту','Density':'Плотность',
  'Share of the light on the side towards the Sun that becomes electricity, at working temperature. It cannot exceed the absorbed light: absorptance times the light that is not deflected.':'Доля света на стороне, обращённой к Солнцу, которая становится электричеством при рабочей температуре. Она не больше поглощённого света: поглощение умножить на долю неотклонённого света.',
  'Share of the light that is not deflected and that the panel absorbs. The rest is reflected as by a mirror. The more it absorbs, the hotter it gets.':'Какую долю неотклонённого света панель поглощает. Остальное она отражает, как зеркало. Чем больше поглощение, тем горячее панель.',
  'Share of sunlight that the cells cannot use and that the panel sends sideways, 0° to 7° above its surface. It does not heat the panel, and its recoil holds the orbit against light pressure. More of it leaves room for more orbits. The maximum is what the electricity leaves free.':'Доля солнечного света, который не нужен фотоэлементам: панель отклоняет его вбок, на 0–7° над своей поверхностью. Он не греет панель, а его отдача удерживает орбиту против давления света. Чем больше отклонение, тем больше орбит помещается. Верхний предел — то, что остаётся после электричества.',
@@ -2650,7 +2648,7 @@ const russian={
  'Magnifier':'Лупа','Magnifier (M). Move over the belt to see individual satellites.':'Лупа (M). Наведите на пояс, чтобы увидеть отдельные спутники.','Magnification':'Увеличение','Auto':'Авто','Match the magnification to the panel size':'Подобрать увеличение под размер панели',
  'Orbital belts':'Пояса','Sun-synchronous, 18:00 LTAN':'Солнечно-синхронные, 18:00 LTAN','Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.':'Каждая орбита пересекает экватор с юга на север в 18:00 по местному среднему солнечному времени (LTAN, местное время восходящего узла). Весь год она идёт вдоль границы дня и ночи.',
  'Kind of belt':'Вид пояса','Ribbon':'Лента','Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.':'Плоские ленты в плоскости своей орбиты. Гравитация держит их вертикально, к Солнцу они не поворачиваются.','Rhombic panels that always face the Sun':'Ромбические панели, всегда повёрнутые к Солнцу','A continuous surface that all the orbits form together':'Сплошная поверхность, которую вместе образуют все орбиты',
- 'Length towards Earth × width along the orbit · area':'Длина к Земле × ширина вдоль орбиты · площадь','Width of a ribbon relative to its length':'Ширина ленты относительно длины','Width to length 1:25':'Ширина к длине 1:25','Width to length 1:50':'Ширина к длине 1:50','Width to length 1:100':'Ширина к длине 1:100','Width to length 1:500':'Ширина к длине 1:500','Ribbon length in kilometres':'Длина ленты в километрах',
+ 'Ribbon area':'Площадь ленты','Ribbon area in square kilometres':'Площадь ленты в квадратных километрах',
  'Surface':'Поверхность','Satellites':'Спутники','Panel area':'Площадь панели','Panel area in square kilometres':'Площадь панели в квадратных километрах',
  'Belt of Eternal Light':'Пояс вечного света','Lower belt':'Нижний пояс','Upper belt':'Верхний пояс','Outer belt':'Внешний пояс',
  'Mutual influence':'Взаимное влияние','Annual mean':'В среднем за год','Kind of influence':'Вид влияния','Net':'Итог','Heating minus the blocked sunlight that would have been absorbed':'Нагрев минус закрытый солнечный свет, который был бы поглощён','Sunlight blocked by the row':'Солнечный свет, который закрывает строка','Heating':'Нагрев','Radiation of the row that the column absorbs':'Излучение строки, которое поглощает столбец','Unit':'Единица','Influence of the orbital belts and Earth on each other':'Влияние поясов и Земли друг на друга'

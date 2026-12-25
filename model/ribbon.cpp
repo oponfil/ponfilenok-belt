@@ -2,19 +2,19 @@
 // Build: clang++ -std=c++17 -O3 -ffast-math -pthread ribbon.cpp -o ribbon
 // Run:   ./ribbon ../data/ribbon_plan.bin bands > ../data/ribbon_bands.bin
 //        ./ribbon ../data/ribbon_plan.bin heat > ../data/ribbon_heat.bin
-//        ./ribbon ../data/ribbon_plan.bin print 5 25   (one design as text: length in km, length by width)
+//        ./ribbon ../data/ribbon_plan.bin print 10   (one design as text: length in km)
 //
 // A ribbon is a flat rectangle in the plane of its orbit, with the long side towards the middle of Earth and the short one along
-// the motion. Its orbits come from ../tests/ribbon_plan.js. For every length there are the shapes 1:25, 1:50, 1:100 and 1:500.
+// the motion. Its orbits come from ../tests/ribbon_plan.js. All of them are WIDE.
 //
 // Ribbons of one orbit lie in one plane and never shade each other. A ray crosses the plane of every other orbit at one point.
 // It meets a ribbon there with the probability n * width / (2 pi r), where r is the distance of the point from the middle of Earth,
 // if this point lies between the lower and the upper edges. Orbits have different periods, so their phases are independent and
 // the probabilities multiply. This is exact except for the shift of the orbits, which is left out as in bands.cpp.
 //
-// "bands" writes for each length, then for each shape: the annual shadow losses as in bands.bin (24 float32 for Earth's shadow, 24 for the
+// "bands" writes for each length: the annual shadow losses as in bands.bin (24 float32 for Earth's shadow, 24 for the
 // belt itself), 4 x 4 float32 with the share of the deflected light of belt c that meets belt b, and the shares for 45 dates as in bands.bin.
-// "heat" has the format of heat.bin, for each length, then for each shape. The received share is
+// "heat" has the format of heat.bin, for each length. The received share is
 // the light divided by that of ribbons in open space with the same angle to the Sun. The annual shadow losses are for a panel area
 // of one and contain this angle. Belts are numbered 0 = B, 1 = A, 2 = C, 3 = D. Selections: B = 1, A = 2, C = 4, D = 8.
 #include <atomic>
@@ -24,9 +24,9 @@
 #include <thread>
 #include "panel.hpp"
 using namespace std;
-constexpr int DATES=45,SHAPES[]={25,50,100,500};constexpr double RHO=.26656*D;
+constexpr int DATES=45;constexpr double WIDE=.1,RHO=.26656*D;
 const vector<int> KEEP[4]={{1,5,9,13},{2,6,10,14},{4,5,6,7,12,13,14,15},{8,9,10,11,12,13,14,15}};const int SLOT[]={0,4,8,16};
-const double MAIN_LENGTHS[]={2,5,10,20,50,100,300,500};
+const double MAIN_LENGTHS[]={10,20,50,100,200,300,500};
 struct Circle{double a,s,c,n;int band;Vec normal;double share;}; // share: covered part of a circle times its radius
 struct Design{double tall,broad;bool main;vector<Circle> rings;double panels[4]={};};
 struct Beam{double h,angle[64],part[64];};vector<Beam> beams; // the steering beams of the plan by altitude, for 64 dates
@@ -36,14 +36,12 @@ vector<Design> read(const char*file){
  ifstream in(file,ios::binary);const auto get=[&](auto v){in.read((char*)&v,sizeof v);return v;};for(int i=0;i<3;i++)get(0.);const int lengths=get(0);vector<Design> out;
  for(int k=0;k<lengths;k++){
   const double tall=get(0.),gap=get(0.),top=get(0.);const int n=get(0);vector<double> h(n);vector<float> e(n);for(double&v:h)v=get(0.);for(float&v:e)v=get(0.f);
-  for(int shape:SHAPES){
-   Design d{tall,tall/shape,find(begin(MAIN_LENGTHS),end(MAIN_LENGTHS),tall)!=end(MAIN_LENGTHS)};
+  Design d{tall,WIDE,find(begin(MAIN_LENGTHS),end(MAIN_LENGTHS),tall)!=end(MAIN_LENGTHS)};
    for(int i=0;i<n;i++){
     const double a=R+h[i],q=tilt(h[i]),step=2*atan2((d.broad+gap)/2,a*(1+e[i])-tall/2);Circle r{a,sin(q),cos(q),floor(T*(1-2*e[i]-6e-4)/step+.001),h[i]<1442?1:h[i]<=top+1e-6?0:h[i]<3272?2:3};
     r.normal={r.c,0,-r.s};r.share=r.n*d.broad/T;d.panels[r.band]+=r.n;d.rings.push_back(r);
    }
-   out.push_back(d);
-  }
+  out.push_back(d);
  }
  beams.resize(get(0));for(Beam&b:beams){b.h=get(0.);for(double&v:b.angle)v=get(uint16_t(0))/1e4;for(double&v:b.part)v=get(uint16_t(0))/1e4;}
  if(!in){fputs("bad plan\n",stderr);exit(1);}return out;
@@ -126,8 +124,8 @@ Heat heat(const Design&d,int seed){
 }
 template<class F> void everywhere(int n,F job){atomic<int> next{0};vector<thread> pool;for(int t=max(1,int(thread::hardware_concurrency())-2);t--;)pool.emplace_back([&]{for(int i;(i=next++)<n;)job(i);});for(auto&t:pool)t.join();}
 int main(int argc,char**argv){
- if(argc<3){puts("ribbon plan.bin bands | heat | print length shape");return 1;}
- const string what=argv[2];auto designs=read(argv[1]);if(what=="print")designs.erase(remove_if(designs.begin(),designs.end(),[&](const Design&d){return fabs(d.tall-atof(argv[3]))>1e-9||fabs(d.tall/d.broad-atof(argv[4]))>1e-6;}),designs.end());
+ if(argc<3){puts("ribbon plan.bin bands | heat | print length");return 1;}
+ const string what=argv[2];auto designs=read(argv[1]);if(what=="print")designs.erase(remove_if(designs.begin(),designs.end(),[&](const Design&d){return fabs(d.tall-atof(argv[3]))>1e-9;}),designs.end());
  // Fewer digits for the lengths of the graph alone, so that the file gets smaller.
  const auto whole=[](const Design&d,double v){const int q=d.main?2:16;if(v>1.0001){fprintf(stderr,"too large: %g\n",v);exit(1);}return min(65535l,lround(v*65535/q)*q);};
  const int n=designs.size();vector<Light> l(n);vector<Heat> h(n);if(what!="heat")everywhere(n,[&](int i){l[i]=light(designs[i],i);fan(designs[i],i,l[i].fan);});if(what!="bands")everywhere(n,[&](int i){h[i]=heat(designs[i],i);});

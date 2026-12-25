@@ -2,7 +2,7 @@
 const {createCanvas,Image}=require('@napi-rs/canvas'),window={},devicePixelRatio=1,requestAnimationFrame=f=>queueMicrotask(f);
 const box=()=>({dataset:{},contains(){return false},style:{setProperty(){}},children:[],classList:{toggle(){}},click(){this.onclick?.()},attributes:{},setAttribute(k,v){this.attributes[k]=v},parts:{},querySelector(k){return this.parts[k]??=box()},appendChild(a){this.children.push(a)}});
 const cc=(w,h)=>Object.assign(createCanvas(w,h),{attributes:{},setAttribute(k,v){this.attributes[k]=v},classList:{toggle(){}},style:{},clientWidth:w,clientHeight:h}),row=n=>({children:Array.from({length:n},box)});
-const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),models:row(3),shapes:row(4),measure:row(2),effect:row(3),unit:row(2)},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
+const elements={hud:cc(1,1),lens:cc(1,1),sky:cc(1024,861),chart:cc(300,115),sweep:cc(296,184),models:row(3),measure:row(2),effect:row(3),unit:row(2)},document={getElementById:id=>elements[id]??=box(),createElement:t=>t==='canvas'?createCanvas(2,2):box()};
 const {code,markup,opening,partCount}=require('./page.js');
 eval(code.replace('tex=a;draw()','tex=a;draw();test()')+`
 function test(){
@@ -19,14 +19,14 @@ const collect=()=>{
  const texts=[...seen,$('current').textContent,$('currentValue').textContent,cycleText,$('powerText').textContent,$('widen').attributes['data-hint'],stretched,chart.attributes['aria-label'],totalDetails(0),totalDetails(4)];
  for(effect=0;effect<3;effect++)for(unit=0;unit<2;unit++){updateInfluence();texts.push($('matrix').innerHTML.replace(/<[^>]*?(?:data-hint|data-tip)="([^"]*)"/g,' $1 <x'))}
  // Surface hides the box with the size.
- if(mode)texts.push($('counts').textContent,$(mode===2?'ribbonSize':'size').textContent,$('sweep').attributes['aria-label']);
- if(mode)for(const b of buttons(mode===2?'lengthLabels':'sizeLabels'))texts.push(b.textContent,b.attributes['data-tip'],b.attributes['aria-label']);
+ if(mode)texts.push($('counts').textContent,$(mode===2?'ribbonSize':'size').textContent,$('sweep').attributes['aria-label'],mode===2?$('ribbonRow').attributes['data-tip']:'');
+ if(mode)for(const b of buttons(mode===2?'ribbonLabels':'sizeLabels'))texts.push(b.textContent,b.attributes['data-tip'],b.attributes['aria-label']);
  for(const b of buttons('bands'))texts.push(b.querySelector('output').textContent,b.querySelector('small').textContent,b.querySelector('.orbits').innerHTML,b.querySelector('.orbits').attributes['data-hint']);
  return texts.map(letters)
 };
-const cases=[[2,1,5,0],[2,15,5,1],[2,1,500,0],[2,3,100,1],[2,0,5,0],[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,10000,1],[1,15,largest,0],[1,1,litMax,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;
+const cases=[[2,1,1,0],[2,15,1,1],[2,1,50,0],[2,3,10,1],[2,0,1,0],[1,1,1,0],[1,1,1,1],[1,15,1,0],[1,15,10000,1],[1,15,largest,0],[1,1,litMax,0],[1,0,1,0],[0,15,1,1],[0,3,1,0]];let count=0;
 for(const [m,bands,area,what] of cases)for(const close of [false,true]){
- mode=m;mask=bands;if(m===2)ribbonLong=area;else panelArea=area;metric=what;effect=unit=0;setSunView(false);if(close)$('sideView').onclick();lensOn=close;lensAt=null;
+ mode=m;mask=bands;if(m===2)ribbonArea=area;else panelArea=area;metric=what;effect=unit=0;setSunView(false);if(close)$('sideView').onclick();lensOn=close;lensAt=null;
  setLanguage('en');const en=collect();setLanguage('ru');const ru=collect();
  assert(en.length===ru.length,'same number of texts');
  en.forEach((s,i)=>{
