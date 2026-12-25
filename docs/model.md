@@ -102,7 +102,9 @@ A ribbon is a flat rectangle in the plane of its orbit, with the length L toward
 - **The highest orbit** of the BELT is a little higher for long ribbons: 2,434 km for 10 km and 2,481 km for 575 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 18.1 PW with 2 km², 20.1 PW with 30 km² and 38.0 PW with 57.5 km². From about 19.5 km² it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.4 PW of direct light with ribbons of 1 km², 17.5 PW with 3 km², 19.5 PW with 10 km² and 38.0 PW with 57.5 km². From about 19.5 km² it has a single orbit.
+
+Long ribbons leave no room for some belts. At 300 g/m² C has an orbit up to 329 km and A up to 480 km. D always has at least two. With 32.5 km² all four belts are there, with one orbit each in A, B and C and three in D, and receive 104.7 PW of direct light.
 
 The longest ribbon is 575 km. Without light pressure this is, within 2 km, the largest length whose lower end never enters the shadow of Earth. Light pressure shifts the orbit and leaves a little more room: 18 km at 300 g/m² for this length, in a flight of three years.
 
@@ -276,7 +278,7 @@ Annual means with the default properties:
 
 For B at 1 km², sending all electricity away from Earth lowers the temperature to 7 °C and the net effect to +1.38 W/m². An absorptance of 75% with on-board use gives 35 °C and +1.84 W/m². Panels that deflect nothing would be at 73 °C.
 
-For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W/m² ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). The table is for Satellites. For Surface see [Surface mode](#surface-mode).
+For comparison, the total human influence on climate from 1750 to 2019 is 2.72 W/m² ([IPCC AR6, chapter 7](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/)). The table is for Rhombi. For Surface see [Surface mode](#surface-mode).
 
 ### Change of Earth's temperature
 
@@ -381,7 +383,7 @@ Light from Earth adds 2.1% to the direct sunlight of B alone, 0.37 PW of electri
 
 With ribbons of 10 km × 100 m and the default properties the BELT has 27 orbits with 13.7 million ribbons. They receive 17.41 PW of direct sunlight in the annual mean, from 14.42 PW in June to 19.20 PW at the end of January, and 0.16 PW from Earth. All four belts give 28.21 PW of electric power. The rest of this section is about rhombic panels.
 
-Annual mean electric power in PW, Satellites mode, with the light reflected by Earth and the default panel properties. Light pressure is included:
+Annual mean electric power in PW, Rhombi mode, with the light reflected by Earth and the default panel properties. Light pressure is included:
 
 | Area, km² | Panels in BELT | B | A+B | A+B+C | All bands |
 |---|---|---|---|---|---|

@@ -71,7 +71,7 @@ hr{height:1px;border:0;background:var(--line);margin:15px 0}
 #hint{position:fixed;z-index:9;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:5px 8px;border-radius:6px;background:#06101c;border:1px solid #304355;color:#e5f0fa;font-size:12px;font-weight:500;line-height:1.35;pointer-events:none}
 .sizes [data-tip]:after{width:max-content;max-width:212px;white-space:normal;text-align:left;line-height:1.35}
 .sizes [data-tip]:is(:nth-child(3),:nth-child(4),:nth-child(5)):after{left:50%;transform:translateX(-50%)}
-.sizes [data-tip]:is(:nth-child(6),:nth-child(7),:nth-child(8)):after{left:auto;right:0}
+.sizes [data-tip]:is(:nth-child(6),:nth-child(7),:nth-child(8),:last-child):after{left:auto;right:0;transform:none}
 .toggle[aria-pressed=false] :is(.badge,.name,.orbits){opacity:.52}
 .link{color:var(--cyan);padding:3px;background:none;border:0}
 #models{margin:13px 0 7px}#density{padding:4px 0 9px}#density[hidden]{display:none}#density select{padding:6px 8px}
@@ -189,7 +189,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="panel">
 <section>
 <div class="pair"><h2>Orbital belts</h2><small id="ltan" tabindex="0" data-tip="Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.">Sun-synchronous, 18:00 LTAN</small></div>
-<div id="models" class="tab" role="group" aria-label="Kind of belt"><button type="button" class="active" data-hint="Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.">Ribbon</button><button type="button" data-hint="Rhombic panels that always face the Sun">Satellites</button><button type="button" data-hint="A continuous surface that all the orbits form together">Surface</button></div>
+<div id="models" class="tab" role="group" aria-label="Kind of belt"><button type="button" class="active" data-hint="Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.">Ribbon</button><button type="button" data-hint="Rhombic panels that always face the Sun">Rhombi</button><button type="button" data-hint="A continuous surface that all the orbits form together">Surface</button></div>
 <div id="packedBox">
 <div class="pair" id="areaRow" hidden><span>Panel area</span><output id="size"></output></div>
 <div class="pair" id="ribbonRow"><span>Ribbon area</span><output id="ribbonSize"></output></div>
@@ -270,7 +270,7 @@ function tri(buf,c,A,B,C){
   }
  }
 }
-// Satellites. layout.cpp describes the orbits and bands.cpp the shading model, each with its file.
+// Rhombi. layout.cpp describes the orbits and bands.cpp the shading model, each with its file.
 const DATES=45,keep=[[1,5,9,13],[2,6,10,14],[4,5,6,7,12,13,14,15],[8,9,10,11,12,13,14,15]],slots=keep.map((m,c)=>m.map((_,i)=>i+[0,4,8,16][c]));
 // The large tables are embedded deflate-compressed (RFC 1951) and unpacked here,
 // so the file stays small and still needs no network or browser feature.
@@ -836,12 +836,14 @@ function setRibbons(plan){ribbonLay=plan;for(const S of ribbonSizes)layouts[ribb
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
 let panelArea=1,ribbonArea=1,design=ribbonName(1),panelRoot=1,panelGrain=1,tracks=[];
-const mainRibbons=[1,2,5,10,30,57.5],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
+const mainRibbons=[1,3,10,32.5,57.5],sizes=()=>mode===2?ribbonSizes.map(ribbonName):areas;
 const orbitPlan=()=>mode===2?ribbonLay:lay,isRibbon=()=>mode===2;
 // Cosine of the angle between the Sun and the panels of band c on the date k. Rhombi always face the Sun.
 const facing=(d,c,k)=>layouts[d].facing?between(k,i=>layouts[d].facing[c][i]):1;
 const meanFacing=(d,c)=>layouts[d].facing?flux.reduce((s,f,k)=>s+f*layouts[d].facing[c][k],0)/180/meanFlux:1;
-const clearCore=()=>mode&&mask===1&&(isRibbon()||panelArea<=litMax);
+// BELT is the only belt with panels. A belt can be on and still be empty, when its panels are too large for its altitudes.
+const coreAlone=()=>mask===1||mode&&mask&1&&[1,2,3].every(c=>!(mask>>c&1&&layouts[design].panels[c]));
+const clearCore=()=>mode&&coreAlone()&&(isRibbon()||panelArea<=litMax);
 // Light and heat between the bands and Earth when the bands m are on. For band c: "to" are the
 // shares of its heat that reach B, A, C, D and Earth. "earth" is the part of the view that Earth
 // takes, averaged over both sides, "lit" the same weighted by the sunlight on Earth. "front" is
@@ -1347,17 +1349,18 @@ function veil(buf,lf){
   const list=all.filter(t=>t.band===c);if(!list.length)continue;
   // Each strip holds the panels of one or more neighbouring orbits.
   const strips=min(list.length,c===3?56:14),half=isRibbon()?layouts[design].long/2:orbitStep/2*panelRoot,edge=i=>i===0?list[0].h-half:i===list.length?list[i-1].h+half:(list[i-1].h+list[i].h)/2;
-  const row=h=>{
-   const a=min(TOP,R+h),s=(a/TOP)**3.5,co=sqrt(1-s*s),out=[];
+  // Both edges of a ribbon lie in the plane of its orbit, not in those of the orbits at their altitudes.
+  const row=(h,t)=>{
+   const a=min(TOP,R+h),s=t?t.si:(a/TOP)**3.5,co=sqrt(1-s*s),out=[];
    for(let i=0;i<=cols;i++){
     const u=i*du,x=a/R*s*sin(u),y=a/R*cos(u),z=a/R*co*sin(u);
     out.push([buf.ox+buf.r*dotXYZ(lf[0],x,y,z),buf.oy-buf.r*dotXYZ(lf[1],x,y,z),dotXYZ(lf[2],x,y,z)])
    }
    return out
   };
-  let from=0,prev=row(edge(0));
+  let from=0,prev=isRibbon()?null:row(edge(0));
   for(let j=1;j<=strips;j++){
-   const to=Math.round(j*list.length/strips),next=row(edge(to));let n=0;for(let i=from;i<to;i++)n+=list[i].n;
+   const to=Math.round(j*list.length/strips),next=isRibbon()?row(list[to-1].h+half,list[to-1]):row(edge(to));let n=0;if(isRibbon())prev=row(list[from].h-half,list[from]);for(let i=from;i<to;i++)n+=list[i].n;
    const {si,co}=list[(from+to)>>1]??list[from],area=n/cols*(panelRoot/R*buf.r)**2/2*(isRibbon()?abs(co*sun[0]-si*sun[2]):1);
    for(let i=1;i<=cols;i++)for(const [A,B,C] of [[prev[i-1],prev[i],next[i]],[prev[i-1],next[i],next[i-1]]]){
     const seen=abs((B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]))/2;
@@ -2493,7 +2496,7 @@ for(const i of order){
  b.innerHTML='<span class="badge" style="color:'+colors[i]+'">'+codes[i]+'</span><div class="name"><span style="color:'+colors[i]+'">'+names[i]+'</span><small></small></div><output></output><span class="switch"></span><span class="orbits"></span>';
  b.onclick=()=>{mask^=1<<i;update()};$('bands').appendChild(b)
 }
-// Ribbon, Satellites, Surface: the modes 2, 1 and 0.
+// Ribbon, Rhombi, Surface: the modes 2, 1 and 0.
 buttons('models').forEach((b,i)=>b.onclick=()=>{mode=2-i;update()});
 function chooseArea(S){if(layouts[S]&&S!==panelArea){panelArea=S;update()}}
 function chooseRibbon(S){if(ribbonSizes.includes(S)&&S!==ribbonArea){ribbonArea=S;update()}}
@@ -2649,7 +2652,7 @@ const russian={
  'Orbital belts':'Пояса','Sun-synchronous, 18:00 LTAN':'Солнечно-синхронные, 18:00 LTAN','Every orbit crosses the equator northwards at 18:00 local mean solar time (LTAN, local time of the ascending node). It follows the line between day and night all year.':'Каждая орбита пересекает экватор с юга на север в 18:00 по местному среднему солнечному времени (LTAN, местное время восходящего узла). Весь год она идёт вдоль границы дня и ночи.',
  'Kind of belt':'Вид пояса','Ribbon':'Лента','Flat ribbons in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.':'Плоские ленты в плоскости своей орбиты. Гравитация держит их вертикально, к Солнцу они не поворачиваются.','Rhombic panels that always face the Sun':'Ромбические панели, всегда повёрнутые к Солнцу','A continuous surface that all the orbits form together':'Сплошная поверхность, которую вместе образуют все орбиты',
  'Ribbon area':'Площадь ленты','Ribbon area in square kilometres':'Площадь ленты в квадратных километрах',
- 'Surface':'Поверхность','Satellites':'Спутники','Panel area':'Площадь панели','Panel area in square kilometres':'Площадь панели в квадратных километрах',
+ 'Surface':'Поверхность','Rhombi':'Ромбы','Panel area':'Площадь панели','Panel area in square kilometres':'Площадь панели в квадратных километрах',
  'Belt of Eternal Light':'Пояс вечного света','Lower belt':'Нижний пояс','Upper belt':'Верхний пояс','Outer belt':'Внешний пояс',
  'Mutual influence':'Взаимное влияние','Annual mean':'В среднем за год','Kind of influence':'Вид влияния','Net':'Итог','Heating minus the blocked sunlight that would have been absorbed':'Нагрев минус закрытый солнечный свет, который был бы поглощён','Sunlight blocked by the row':'Солнечный свет, который закрывает строка','Heating':'Нагрев','Radiation of the row that the column absorbs':'Излучение строки, которое поглощает столбец','Unit':'Единица','Influence of the orbital belts and Earth on each other':'Влияние поясов и Земли друг на друга'
 };

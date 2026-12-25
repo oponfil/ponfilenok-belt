@@ -17,7 +17,7 @@ const save=name=>{const a=createCanvas(1024,861);a.getContext('2d').drawImage(ex
 // No test may use the network.
 loadTile=()=>()=>{};
 if(only&&only!=='controls')moveLens=()=>{};
-// The page opens with ribbons. These checks use the panels of Satellites.
+// The page opens with ribbons. These checks use the panels of Rhombi.
 buttons('models')[1].click();
 // Controls. The scene and the overlay must not depend on the lens.
 if(part('controls')){

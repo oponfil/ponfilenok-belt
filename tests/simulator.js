@@ -58,7 +58,7 @@ function verifyPower(){
 assert(mode===2&&mask===1&&design==='ribbon 1'&&activeTracks().length===27&&panelCount()===13747602&&powerReadings(phase).electricMean==='5.27','ribbons at the start '+[design,mode,mask,panelCount(),powerReadings(phase).electricMean]);
 snapshot('initial');
 if(part('ribbon')){
- // Surface opens straight from Ribbon, before any orbits of Satellites are laid out.
+ // Surface opens straight from Ribbon, before any orbits of Rhombi are laid out.
  buttons('models')[2].click();draw();assert(mode===0&&sum(means)>0,'Surface right after the start');buttons('models')[0].click();assert(mode===2&&panelCount()===13747602,'back to Ribbon');
 // The tables are those of the files.
  {const file=name=>fs.readFileSync(__dirname+'/../data/ribbon_'+name+'.bin');for(const [name,key] of [['plan','ribbonPlan'],['bands','ribbonBands'],['heat','ribbonHeat']]){const a=file(name);assert(unpack(tables[key],a.length).every((v,i)=>v===a[i]),'table '+key)}}
@@ -66,11 +66,11 @@ if(part('ribbon')){
  {const plan=packing.ribbon(panelDefaults.density/1000,panelDefaults.deflected/100,panelDefaults.absorptance/100);
   for(const L of mainRibbons.map(S=>10*S)){const a=plan(L,RIBBON,neededGap(300)),b=ribbonPlan.plan(L);assert(a.length===b.length&&a.top===b.top&&a.every((o,i)=>o.h===b[i].h&&abs(o.e-b[i].e)<1e-9),'ready orbits for '+L+' km')}}
  // Ribbons of one orbit keep their gap even where the orbit is slowest, and the rows of BELT are never closer than a length.
- for(const key of [1,2,5,10,57.5].map(ribbonName)){const o=layouts[key];for(const [h,n,e] of o.orbits){const a=(R+h)*(1-0)-o.long/2,step=T/n;assert(o.wide+.0005<=2*(a+(R+h)*e)*Math.tan(step/2)/(1-2*e)+1e-9&&n*(step*a/(1-2*e))>0,'room on the orbit '+[key,h])}
+ for(const key of [1,3,10,32.5,57.5].map(ribbonName)){const o=layouts[key];for(const [h,n,e] of o.orbits){const a=(R+h)*(1-0)-o.long/2,step=T/n;assert(o.wide+.0005<=2*(a+(R+h)*e)*Math.tan(step/2)/(1-2*e)+1e-9&&n*(step*a/(1-2*e))>0,'room on the orbit '+[key,h])}
   const b=o.orbits.filter(([h])=>bandAt(h,o.top)===0);assert(b.every(([h],i)=>!i||h-b[i-1][0]>o.long),'step of the rows '+key)}
  // BELT is sunlit all year. Real rays from the whole solar disk to random points of ribbons meet neither Earth nor a ring of another orbit.
  {let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647;let free=0;
-  for(const key of [1,5,10,30,57.5].map(ribbonName)){const o=layouts[key],list=o.orbits.filter(([h])=>bandAt(h,o.top)===0).map(([h])=>({h,...circleAt(h)}));
+  for(const key of [1,3,10,32.5,57.5].map(ribbonName)){const o=layouts[key],list=o.orbits.filter(([h])=>bandAt(h,o.top)===0).map(([h])=>({h,...circleAt(h)}));
    for(let i=0;i<4000;i++){const k=180*random(),S=season(k),f=panelFrame(S),w=T*random(),q=.26656*D/(1-.0167*cos(T*k/180)),v=S.map((s,c)=>s+q*(cos(w)*f[0][c]+sin(w)*f[1][c])),at=floor(list.length*random()),g=list[at],r=g.a+o.long*(random()-.5),u=T*random(),x=[r*g.si*sin(u),r*cos(u),r*g.co*sin(u)];
     const l=Math.hypot(...v),b=dot(x,v)/l;assert(b>=0||dot(x,x)-b*b>R*R,'shadow of Earth '+[key,g.h,k]);
     list.forEach((p,j)=>{if(j===at)return;const t=-(p.co*x[0]-p.si*x[2])/(p.co*v[0]-p.si*v[2]);if(t<=0)return;const d=Math.hypot(...x.map((c,i)=>c+t*v[i]));assert(d<p.a-o.long/2||d>p.a+o.long/2,'shade '+[key,g.h,p.h,k]);free++})}}
@@ -86,15 +86,19 @@ if(part('ribbon')){
  // The gap follows the density, and the hint shows it in metres.
  {const tip=()=>/([\\d.]+) m apart/.exec($('ribbonRow').tip)[1];ribbonArea=1;mask=1;update();assert(tip()==='0.52','gap '+tip());panelNow.density=100;update();assert(tip()==='2.64','gap at 100 g/m2 '+tip());Object.assign(panelNow,panelDefaults);update()}
  // Controls and the graph.
- {const click=i=>buttons('ribbonLabels')[i].click();click(3);assert(ribbonArea===10&&$('ribbonSize').textContent==='10 km² · 100 km × 100 m'&&$('counts').textContent==='1,548,178 ribbons · 3 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
+ {const click=i=>buttons('ribbonLabels')[i].click();click(2);assert(ribbonArea===10&&$('ribbonSize').textContent==='10 km² · 100 km × 100 m'&&$('counts').textContent==='1,548,178 ribbons · 3 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
   const list=sizeTotals(1);assert(list.length===ribbonSizes.length&&list.every(p=>p>9&&p<40)&&abs(list[ribbonSizes.indexOf(10)]-received(means))<1e-6,'graph by area');
   assert(ribbonSizes[0]===1&&ribbonSizes.at(-1)===57.5&&mainRibbons.every(S=>ribbonSizes.includes(S)),'areas of ribbons');
   sweep.getBoundingClientRect=()=>({left:0,top:0,width:296,height:184});sweep.setPointerCapture=()=>{};resizePanel({clientX:28});assert(ribbonArea===1,'left end of the graph');resizePanel({clientX:274});assert(ribbonArea===57.5,'right end of the graph');
   assert(!$('ribbonRow').hidden&&$('areaRow').hidden&&$('sizeLabels').hidden&&!$('ribbonLabels').hidden,'controls of the tab');
-  buttons('models')[1].click();assert(mode===1&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Satellites');buttons('models')[0].click();assert(mode===2&&ribbonArea===57.5,'the ribbon stays chosen')}
+  buttons('models')[1].click();assert(mode===1&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Rhombi');buttons('models')[0].click();assert(mode===2&&ribbonArea===57.5,'the ribbon stays chosen')}
+ // 32.5 km2 is the last button with all four belts. The empty belts of longer ribbons change nothing, and one flat ring never shades itself.
+ {ribbonArea=32.5;mask=15;update();assert(layouts[design].panels.every(n=>n>0),'four belts');ribbonArea=57.5;mask=3;update();assert(clearCore()&&activeTracks().length===1,'an empty belt casts no shadow');
+  for(const [S,m] of [[44.8,3],[57.5,9]]){ribbonArea=S;mask=m;phase=168;update();sun=season(phase);const lf=setupLight(sun),t=activeTracks().find(t=>t.band===0),long=layouts[design].long;let dark=0;
+   for(let i=0;i<200;i++)for(const k of [-.45,0,.45]){const u=T*i/200,a=(t.a+k*long)/R,p=[a*t.si*sin(u),a*cos(u),a*t.co*sin(u)];dark+=cast(...p,dot(sun,p),lf,false,abs(t.co*sun[0]-t.si*sun[2]))}assert(dark<60,'a ring shades itself '+[S,m,dark])}}
  // Drawing: single ribbons lie in the plane of their orbit and have the right size on the screen, seen along the normal.
- {ribbonArea=30;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
-  let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=t.n*30*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
+ {ribbonArea=29.5;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
+  let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=t.n*29.5*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
   for(const [S,m] of [[1,1],[1,15],[10,15],[57.5,9]]){ribbonArea=S;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[S,m].join('-'))}}
  // The deflected light: the brightest direction is near the line of the nodes, in the fans of all orbits. Behind the ribbons there is none.
  {ribbonArea=1;mask=1;phase=60;update();$('sideView').onclick();for(let i=0;i<60&&abs(sideGoal-sideTo)>.01;i++)draw();const level=view.flash.level,rose=beamRose(lightFrame());assert(level>20&&abs(sum(rose.map((_,i)=>0)))===0&&abs(rose.reduce((a,b)=>a+b)-1)<1e-9,'flash '+level);snapshot('ribbon-side');
@@ -104,7 +108,7 @@ if(part('ribbon')){
  phase=83;console.log('Checked ribbons');
  mask=1;ribbonArea=1;phase=83;setSunView(false);az=1.19;el=.32;update()
 }
-// The tab Satellites opens with the design of the paper: BELT alone, panels of 1 km2. The other checks start from three bands.
+// The tab Rhombi opens with the design of the paper: BELT alone, panels of 1 km2. The other checks start from three bands.
 buttons('models')[1].click();
 assert(panelArea===1&&mode===1&&mask===1&&activeTracks().every(t=>t.band===0)&&activeTracks().reduce((a,t)=>a+t.n,0)===layouts[1].panels[0]&&powerReadings(phase).electricMean==='4.01','start '+[panelArea,mode,mask,powerReadings(phase).electricMean]);
 // The rest starts from the layout without light pressure and from panels that deflect nothing.
