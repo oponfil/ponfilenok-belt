@@ -37,7 +37,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(344px,29%,410px);gri
 html:not(.loading) #loading{display:none}.loading :is(#view,.panel){visibility:hidden;opacity:0}#view,.panel{transition:opacity .35s}
 #lensSpin{position:absolute;width:30px;height:30px;border-radius:50%;pointer-events:none;background:#07111ecc;box-shadow:0 0 0 3px #07111ecc}
 :is(#lensSpin,#sweepSpin):after{content:"";position:absolute;inset:3px;border-radius:50%;border:3px solid #ffffff38;border-top-color:#f59331;animation:spin .8s linear infinite}
-#sweepBox{position:relative}#sweepSpin{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-12px 0 0 -11px;pointer-events:none}#sweepSpin:after{border-top-color:var(--cyan)}
+#sweepBox{position:relative}#sweep:focus-visible{outline:1px solid var(--cyan);outline-offset:1px;border-radius:4px}#sweepSpin{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-12px 0 0 -11px;pointer-events:none}#sweepSpin:after{border-top-color:var(--cyan)}
 @keyframes spin{to{transform:rotate(360deg)}}
 #lensBox{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;pointer-events:none}
 kbd{font:600 10px/1 system-ui;padding:3px 5px;border:1px solid #4a6079;border-bottom-width:2px;border-radius:4px;color:#b1c7da}.active kbd{border-color:#7d4310;color:inherit}@media(hover:none){kbd{display:none}}
@@ -194,7 +194,7 @@ table{width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0 
 <div class="pair" id="areaRow" hidden><span>Panel area</span><output id="size"></output></div>
 <div class="pair" id="ribbonRow"><span>Ribbon area</span><output id="ribbonSize"></output></div>
 <div id="sizeLabels" class="sizes" role="group" aria-label="Panel area in square kilometres" hidden></div><div id="ribbonLabels" class="sizes" role="group" aria-label="Ribbon area in square kilometres"></div>
-<div id="sweepBox"><canvas id="sweep"></canvas><div id="sweepSpin" role="status" aria-label="Calculating the graph" hidden></div></div>
+<div id="sweepBox"><canvas id="sweep" tabindex="0" role="slider" aria-valuemin="1"></canvas><div id="sweepSpin" role="status" aria-label="Calculating the graph" hidden></div></div>
 <div class="pair"><span id="counts"></span></div></div>
 <div id="bands"></div>
 </section>
@@ -641,11 +641,20 @@ const packing=(()=>{
   // The same without the outline.
   const light=h=>{let i=upper.findIndex(o=>o.h>=h);if(i<=0)i=1;const A=upper[i-1],B=upper[i],w=(h-A.h)/(B.h-A.h);return bent({...circle(h),x:mix(A.x,B.x,w),y:mix(A.y,B.y,w),sway:B.sway})};
   const axis=(o,shift)=>(o.a+shift)*cos(asin(o.si)+DEL),middle=list.map((o,i)=>i).filter(i=>list[i].h>=LOW-1e-6&&list[i].h<=2490),upper=list.filter(o=>o.h>=2434);
+  const sparse=new Float64Array(3*N/2*W/4);
   // Free space between two outlines in the sky without the ribbons, and with the strips that they sweep: "half" outwards from the lower
   // orbit and inwards from the upper one. "corner" is the height of the outer corners over the circle.
+  // The smallest value is looked for on every fourth phase and every second date first, and then around all points whose value is within 16%
+  // of the whole range, or on all points if an orbit is far from a circle. The full search gave the same in all 3 million
+  // comparisons for 12 sets of properties from 50 to 5000 g/m2.
   const space=(low,high,key,half)=>{
-   const A=low[key],B=high[key],a=half/low.a,b=half/high.a,M=N*W,free=l=>B[l]-b*high.plain[l]-A[l]-a*low.plain[l];let m=1e9,at=0;
-   for(let k=0;k<3;k++)for(let j=0;j<M;j+=W)for(let i=0,l=k*M+j,to=key==='plain'?W/2:W;i<to;i++,l++){const d=B[l]-b*high.plain[l]-A[l]-a*low.plain[l];if(d<m){m=d;at=l}}
+   const A=low[key],B=high[key],C=low.plain,D=high.plain,a=half/low.a,b=half/high.a,M=N*W,to=key==='plain'?W/2:W,free=l=>B[l]-b*D[l]-A[l]-a*C[l];let m=1e9,most=-1e9,at=0,n=0;
+   const all=!(max(low.e,high.e)<.1);if(all)for(let l=0;l<3*M;l+=W)for(let i=0;i<to;i++){const d=free(l+i);if(d<m){m=d;at=l+i}}
+   if(!all){
+    for(let l=0;l<3*M;l+=2*W)for(let i=0;i<to;i+=4){const d=free(l+i);sparse[n++]=d;if(d<m)m=d;if(d>most)most=d}
+    const limit=m+.16*(most-m);m=1e9;n=0;
+    for(let k=0;k<3;k++)for(let j=0;j<N;j+=2)for(let i=0;i<to;i+=4)if(sparse[n++]<=limit)for(let v=-1;v<2;v++)for(let u=-2;u<3;u++){const l=k*M+(j+v+N)%N*W+(i+u+W)%W,d=free(l);if(d<m){m=d;at=l}}
+   }
    const day=floor(at/W)*W,layer=floor(at/M)*M,i=at-day,j=(day-layer)/W;let less=0;
    for(const [p,q] of [[day+(i+1)%W,day+(i+W-1)%W],[layer+(j+1)%N*W+i,layer+(j+N-1)%N*W+i]]){const l=free(p),r=free(q),bend=l-2*m+r;if(bend>0)less+=(l-r)**2/(8*bend)}
    return m-less
@@ -871,7 +880,7 @@ function setRibbons(plan){
  const last=[ribbonEnd,ribbonBase];ribbonLay=plan;ribbonEnd=ribbonSize(max(100,plan.longest));ribbonBase=ribbonSize(plan.usual(RIBBON,neededGap(panelNow.density))||10);
  for(const S of last)if(![...ribbonSizes,ribbonEnd,ribbonBase].includes(S))delete layouts[ribbonName(S)];
  for(const S of [ribbonEnd,ribbonBase])if(!layouts[ribbonName(S)])blendRibbon(S);
- const list=ribbonList();ribbonArea=!ribbonWish?ribbonBase:ribbonWish>=ribbonEnd*.98?ribbonEnd:list.includes(ribbonWish)?ribbonWish:ribbonBase;
+ const list=ribbonList();ribbonArea=!ribbonWish?ribbonBase:ribbonWish>=ribbonEnd*.99?ribbonEnd:list.includes(ribbonWish)?ribbonWish:ribbonBase;
  for(const S of list)layouts[ribbonName(S)].now=null;dropTotals()
 }
 // An entry for an area without tables of its own: they lie between those of the two nearest lengths.
@@ -881,7 +890,7 @@ function blendRibbon(S){
  addRibbon(+(S/RIBBON).toPrecision(6),{night:both('night'),own:both('own'),fan:both('fan'),table:both('table'),first:{panels:mix(A.first.panels,B.first.panels)},blend:[...near,part]})
 }
 // The areas of the graph from the smallest to the largest. Those too close to the two above are left out. The buttons have five of them.
-const ribbonList=()=>[...ribbonSizes.filter(S=>S<ribbonEnd*.98&&abs(S/ribbonBase-1)>.03),ribbonBase,ribbonEnd].sort((a,b)=>a-b),mainRibbons=()=>[ribbonBase,...[.85,1.7,5.525].filter(S=>S<ribbonEnd*.98),ribbonEnd];
+const ribbonList=()=>[...ribbonSizes.filter(S=>S<ribbonEnd*.99&&abs(S/ribbonBase-1)>.01),ribbonBase,ribbonEnd].sort((a,b)=>a-b),mainRibbons=()=>[ribbonBase,...[1,2,5].filter(S=>S<ribbonEnd*.98&&ribbonSizes.includes(S)),ribbonEnd];
 // The page opens with the design of the paper: BELT alone (mask 1) with ribbons of the baseline design. "design" is the key of the chosen
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
@@ -2560,7 +2569,8 @@ function update(){
    // The last button is the longest ribbon, whatever its number is.
    const main=mainRibbons();b.hidden=i<all.length-1&&i>=main.length-1;if(b.hidden)return;
    b.dataset.area=i<all.length-1?main[i]:ribbonEnd;describeRibbon(b);press(b,+b.dataset.area===ribbonArea)});
-  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select '+sizeText(ribbonSizes[0])+' to '+sizeText(ribbonEnd)+' km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от '+sizeText(ribbonSizes[0])+' до '+sizeText(ribbonEnd)+' км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните, чтобы выбрать от 1 км² до 11,75 млн км².'));
+  sweep.setAttribute('aria-label',isRibbon()?tr('Annual mean solar power in PW by ribbon area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag or use the arrow keys to select '+sizeText(ribbonSizes[0])+' to '+sizeText(ribbonEnd)+' km².','Средняя за год мощность света в ПВт в зависимости от площади ленты в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните или нажимайте стрелки, чтобы выбрать от '+sizeText(ribbonSizes[0])+' до '+sizeText(ribbonEnd)+' км².'):tr('Annual mean solar power in PW by panel area in km². The scale of the area is logarithmic, the scale of the power is compressed even more at the top. Drag or use the arrow keys to select 1 km² to 11.75 million km².','Средняя за год мощность света в ПВт в зависимости от площади панели в км². Шкала площади логарифмическая, шкала мощности вверху сжата ещё сильнее. Тяните или нажимайте стрелки, чтобы выбрать от 1 км² до 11,75 млн км².'));
+  sweep.setAttribute('aria-valuemax',sizeValues().length);sweep.setAttribute('aria-valuenow',sizeValues().indexOf(sizeNow())+1);sweep.setAttribute('aria-valuetext',$(isRibbon()?'ribbonSize':'size').textContent);
   $('counts').textContent=fmt(n)+' '+panelWord(n)+' · '+fmt(list.length)+' '+orbitWord(list.length);
   drawSweep()
  }else series=steps.map(surfaceRow);
@@ -2619,6 +2629,12 @@ function resizePanel(e){
 sweep.onpointerdown=e=>{sweep.setPointerCapture(e.pointerId);fast=true;sideSharp=false;resizePanel(e)};
 sweep.onpointermove=e=>{if(sweep.hasPointerCapture(e.pointerId))resizePanel(e)};
 sweep.onlostpointercapture=()=>{fast=false;redraw()};
+// The arrow keys go to the next area. They also work after a click on a button of an area, and then the graph takes the focus.
+$('packedBox').onkeydown=e=>{
+ const step={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+ if(!step||e.metaKey||e.ctrlKey||e.altKey)return;
+ e.preventDefault();sweep.focus({preventScroll:true});const all=sizeValues(),S=all[all.indexOf(sizeNow())+step];if(S)chooseSize(S)
+};
 // A row of buttons where one is active.
 function choice(id,pick){const list=buttons(id),show=i=>list.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))});list.forEach((b,i)=>b.onclick=()=>{show(i);pick(i)});return show}
 const showMetric=choice('measure',i=>{metric=i;curve()}),showEffect=choice('effect',i=>{effect=i;updateInfluence()}),showUnit=choice('unit',i=>{unit=i;updateInfluence()});

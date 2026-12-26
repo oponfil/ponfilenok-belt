@@ -26,7 +26,7 @@
 using namespace std;
 constexpr int DATES=45;constexpr double WIDE=.017,RHO=.26656*D;
 const vector<int> KEEP[4]={{1,5,9,13},{2,6,10,14},{4,5,6,7,12,13,14,15},{8,9,10,11,12,13,14,15}};const int SLOT[]={0,4,8,16};
-const double MAIN_LENGTHS[]={28.9,50,100,325,623};
+const double MAIN_AREAS[]={.4913,1,2,5,10.591}; // those with a button, in km2
 struct Circle{double a,s,c,n;int band;Vec normal;double share;}; // share: covered part of a circle times its radius
 struct Design{double tall,broad;bool main;vector<Circle> rings;double panels[4]={};};
 struct Beam{double h,angle[64],part[64];};vector<Beam> beams; // the steering beams of the plan by altitude, for 64 dates
@@ -36,7 +36,7 @@ vector<Design> read(const char*file){
  ifstream in(file,ios::binary);const auto get=[&](auto v){in.read((char*)&v,sizeof v);return v;};for(int i=0;i<3;i++)get(0.);const int lengths=get(0);vector<Design> out;
  for(int k=0;k<lengths;k++){
   const double tall=get(0.),gap=get(0.),top=get(0.);const int n=get(0);vector<double> h(n);vector<float> e(n);for(double&v:h)v=get(0.);for(float&v:e)v=get(0.f);
-  Design d{tall,WIDE,find(begin(MAIN_LENGTHS),end(MAIN_LENGTHS),tall)!=end(MAIN_LENGTHS)};
+  Design d{tall,WIDE,any_of(begin(MAIN_AREAS),end(MAIN_AREAS),[&](double S){return fabs(tall*WIDE/S-1)<1e-6;})};
    for(int i=0;i<n;i++){
     const double a=R+h[i],q=tilt(h[i]),step=2*atan2((d.broad+gap)/2,a*(1+e[i])-tall/2);Circle r{a,sin(q),cos(q),floor(T*(1-2*e[i]-6e-4)/step+.001),h[i]<1442?1:h[i]<=top+1e-6?0:h[i]<3272?2:3};
     r.normal={r.c,0,-r.s};r.share=r.n*d.broad/T;d.panels[r.band]+=r.n;d.rings.push_back(r);

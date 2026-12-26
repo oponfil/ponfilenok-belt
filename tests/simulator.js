@@ -89,7 +89,7 @@ if(part('ribbon')){
   assert(ribbonPlan.plan.usual()===28.9,'ready length');
   const first=buttons('ribbonLabels')[0],set=density=>{Object.assign(panelNow,panelDefaults,{density});update()},chosen=()=>[ribbonArea,+first.dataset.area,$('ribbonSize').textContent].join();mask=1;first.click();
   set(100);assert(chosen()==='0.4573,0.4573,0.457 km² · 26.9 km × 17 m'&&activeTracks().length===10&&!layouts[ribbonName(.4879)],'the length follows the density '+chosen());
-  buttons('ribbonLabels')[1].click();set(500);assert(ribbonArea===.85&&+first.dataset.area===.4879&&!layouts[ribbonName(.4573)],'a chosen area stays');first.click();
+  buttons('ribbonLabels')[1].click();set(500);assert(ribbonArea===1&&+first.dataset.area===.4879&&!layouts[ribbonName(.4573)],'a chosen area stays');first.click();
   set(300);assert(chosen()==='0.4913,0.4913,0.491 km² · 28.9 km × 17 m','the default again '+chosen());assert(ribbonList().every((S,i,a)=>!i||S>a[i-1]),'order of the areas')}
  // Other properties: with lighter ribbons and without the deflected light fewer ribbons fit.
  {buttons('ribbonLabels')[0].click();mask=1;const at=q=>{Object.assign(panelNow,panelDefaults,q);update();return [panelCount(),sum(means)]},a=at({}),b=at({density:500}),c=at({density:100});assert(c[0]<a[0]&&a[0]<b[0]&&abs(c[1]-15.308)<.02&&abs(b[1]-18.167)<.02,'density '+[a,b,c]);
@@ -102,15 +102,19 @@ if(part('ribbon')){
   for(let i=0;i<720;i++){const s=season(i/4),t=Math.tan(.26656*D/(1-.0167*cos(T*i/720))),x=at(o.x,i*64/720),y=at(o.y,i*64/720);for(let j=0;j<720;j++){const c=cos(T*j/720),u=sin(T*j/720),r=o.a*(1-x*x-y*y)/(1+x*c+y*u)-half,g=r*(c*s[1]+u*(o.si*s[0]+o.co*s[2]));if(g<0)clear=min(clear,sqrt(r*r-g*g)+g*t-R)}}
   assert(clear>-.1&&clear<.6,'the longest ribbon and the half-shadow '+[m,d,2*half,clear])}
  // Controls and the graph.
- {const click=i=>buttons('ribbonLabels')[i].click();click(2);assert(ribbonArea===1.7&&$('ribbonSize').textContent==='1.7 km² · 100 km × 17 m'&&$('counts').textContent==='8,772,431 ribbons · 3 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
-  const list=sizeTotals(1);assert(list.length===ribbonList().length&&list.every(p=>p>9&&p<42)&&abs(list[ribbonList().indexOf(1.7)]-received(means))<1e-6,'graph by area');
-  assert(ribbonSizes[0]===.17&&ribbonEnd===10.591&&ribbonBase===.4913&&mainRibbons().join()==='0.4913,0.85,1.7,5.525,10.591'&&mainRibbons().every(S=>ribbonSizes.includes(S)),'areas of ribbons');
+ {const click=i=>buttons('ribbonLabels')[i].click();click(2);assert(ribbonArea===2&&$('ribbonSize').textContent==='2 km² · 118 km × 17 m'&&$('counts').textContent==='5,954,340 ribbons · 2 orbits','length button '+[$('ribbonSize').textContent,$('counts').textContent]);
+  const list=sizeTotals(1);assert(list.length===ribbonList().length&&list.every(p=>p>9&&p<42)&&abs(list[ribbonList().indexOf(2)]-received(means))<1e-6,'graph by area');
+  assert(ribbonSizes[0]===.17&&ribbonEnd===10.591&&ribbonBase===.4913&&mainRibbons().join()==='0.4913,1,2,5,10.591'&&mainRibbons().every(S=>ribbonSizes.includes(S)),'areas of ribbons');
   sweep.getBoundingClientRect=()=>({left:0,top:0,width:296,height:184});sweep.setPointerCapture=()=>{};resizePanel({clientX:28});assert(ribbonArea===.17,'left end of the graph');resizePanel({clientX:274});assert(ribbonArea===10.591,'right end of the graph');
+  // The arrow keys go to the next area and stop at the ends. The areas are close enough to show each step of the number of orbits.
+  sweep.focus=()=>{};const key=(key,more)=>$('packedBox').onkeydown({key,preventDefault(){},...more});key('ArrowRight');assert(ribbonArea===10.591,'the last area');key('ArrowLeft');assert(ribbonArea===10.4,'one area back '+ribbonArea);key('ArrowLeft',{metaKey:true});assert(ribbonArea===10.4,'a key of the browser');
+  click(0);key('ArrowRight');assert(ribbonArea===.5&&$('counts').textContent.endsWith('9 orbits'),'the next area');key('ArrowDown');assert(ribbonArea===.4913&&ribbonWish===0,'back to the baseline design');
+  {const all=ribbonList(),n=all.map(S=>layouts[ribbonName(S)].orbits.filter(([h])=>bandAt(h,layouts[ribbonName(S)].top)===0).length);assert(all.length>125&&all.every((S,i)=>!i||S/all[i-1]<1.065)&&n.every((v,i)=>!i||all[i]<.3||v<=n[i-1]&&v>=n[i-1]-1),'steps of the area '+n)}resizePanel({clientX:274});
   assert(!$('ribbonRow').hidden&&$('areaRow').hidden&&$('sizeLabels').hidden&&!$('ribbonLabels').hidden,'controls of the tab');
   buttons('models')[1].click();assert(mode===1&&$('ribbonRow').hidden&&!$('areaRow').hidden,'controls of Rhombi');buttons('models')[0].click();assert(mode===2&&ribbonArea===10.591,'the ribbon stays chosen')}
- // 5.525 km2 is the last button with all four belts. The empty belts of longer ribbons change nothing, and one flat ring never shades itself.
- {ribbonArea=5.525;mask=15;update();assert(layouts[design].panels.every(n=>n>0),'four belts');ribbonArea=10.591;mask=3;update();assert(clearCore()&&activeTracks().length===1,'an empty belt casts no shadow');
-  for(const [S,m] of [[7.599,3],[10.591,9]]){ribbonArea=S;mask=m;phase=168;update();sun=season(phase);const lf=setupLight(sun),t=activeTracks().find(t=>t.band===0),long=layouts[design].long;let dark=0;
+ // 5 km2 is the last button with all four belts. The empty belts of longer ribbons change nothing, and one flat ring never shades itself.
+ {ribbonArea=5;mask=15;update();assert(layouts[design].panels.every(n=>n>0),'four belts');ribbonArea=10.591;mask=3;update();assert(clearCore()&&activeTracks().length===1,'an empty belt casts no shadow');
+  for(const [S,m] of [[7.6,3],[10.591,9]]){ribbonArea=S;mask=m;phase=168;update();sun=season(phase);const lf=setupLight(sun),t=activeTracks().find(t=>t.band===0),long=layouts[design].long;let dark=0;
    for(let i=0;i<200;i++)for(const k of [-.45,0,.45]){const u=T*i/200,a=(t.a+k*long)/R,p=[a*t.si*sin(u),a*cos(u),a*t.co*sin(u)];dark+=cast(...p,dot(sun,p),lf,false,abs(t.co*sun[0]-t.si*sun[2]))}assert(dark<60,'a ring shades itself '+[S,m,dark])}}
  // The longest ribbon follows the properties. The last button and the end of the graph move with it, and a chosen area that gets too
  // large comes back when it fits again.
@@ -121,11 +125,11 @@ if(part('ribbon')){
   // ribbon.cpp for the orbits of this design gives 39.17 PW in B and 54.26 PW in D when both are on.
   set(100,30);mask=9;update();assert(abs(means[0]/39.17-1)<.03&&abs(means[3]/54.26-1)<.04,'tables between two lengths '+[means[0],means[3]]);mask=1;
   set(300,30);buttons('ribbonLabels')[3].click();set(100,0);assert(ribbonArea===2.737&&buttons('ribbonLabels')[3].hidden&&+last.dataset.area===2.737,'a smaller limit '+ribbonArea);
-  set(300,30);assert(ribbonArea===5.525&&!buttons('ribbonLabels')[3].hidden&&!Object.keys(layouts).includes(ribbonName(2.737)),'the chosen area comes back')}
+  set(300,30);assert(ribbonArea===5&&!buttons('ribbonLabels')[3].hidden&&!Object.keys(layouts).includes(ribbonName(2.737)),'the chosen area comes back')}
  // Drawing: the ribbons lie in the plane of their orbit and cover the right area on the screen, seen along the normal. The gaps are less than a pixel wide.
- {ribbonArea=5.015;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
-  let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=T*t.a*295*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
-  for(const [S,m] of [[.4913,1],[.4913,15],[1.7,15],[10.591,9]]){ribbonArea=S;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[S,m].join('-'))}}
+ {ribbonArea=5;mask=1;update();const t=activeTracks()[0],N=[t.co,0,-t.si].map(v=>-v);phase=0;sun=season(0);const F=dot(N,sun)<0?N.map(v=>-v):N,f=frame(atan2(F[1],F[0]),asin(F[2])),b=target(900,900),r=200;b.ribbons=false;mesh(b,f,r);
+  let some=0;for(let i=0;i<b.z.length;i++)if(b.z[i]>-9)some++;const want=T*t.a*layouts[design].long*(r/R)**2;assert(abs(some/want-1)<.03,'area on the screen '+[some,want]);
+  for(const [S,m] of [[.4913,1],[.4913,15],[2,15],[10.591,9]]){ribbonArea=S;mask=m;phase=83;az=1.6;el=.5;update();snapshot('ribbon-'+[S,m].join('-'))}}
  // The deflected light: the brightest direction is near the line of the nodes, in the fans of all orbits. Behind the ribbons there is none.
  {ribbonArea=.4913;mask=1;phase=60;update();$('sideView').onclick();for(let i=0;i<60&&abs(sideGoal-sideTo)>.01;i++)draw();const level=view.flash.level,rose=beamRose(lightFrame());assert(level>20&&abs(sum(rose.map((_,i)=>0)))===0&&abs(rose.reduce((a,b)=>a+b)-1)<1e-9,'flash '+level);snapshot('ribbon-side');
   assert(!flashes(view&&frame(az,el)[2].map(v=>-v),panelFrame(sun)),'no flash from behind');setSunView(false)}

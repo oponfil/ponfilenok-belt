@@ -13,11 +13,12 @@ const {code}=require('./page.js');
 eval(code+`
 clearTimeout(sweepTimer);
 {const {density,deflected,absorptance}=panelDefaults,out=[],put=(type,...v)=>out.push(Buffer.from(type.from(v).buffer)),plan=packing.ribbon(density/1000,deflected/100,absorptance/100);
-// The lengths for the five main areas, 8 more for each factor of ten up to 40 km and 28 above, where every length changes the number of
-// orbits. Lighter ribbons can be longer than the longest one with the default properties. Their orbits
+// The areas of the graph in km2 are round numbers, close enough together to show each step of the number of orbits: every row holds the first
+// area, the last one and the step. The baseline design and the longest ribbon come on top. Lighter ribbons can be longer than the longest one with the default properties. Their orbits
 // are those of the first of these lighter designs, in g/m2 and % of deflected light, that can be so long.
-const usual=plan.usual(RIBBON,neededGap(density)),main=[usual,50,100,325,plan.longest],lengths=[10,...main],lighter=[[200,30],[100,30],[50,30],[50,15]].map(([m,d])=>packing.ribbon(m/1000,d/100,absorptance/100)),end=lighter.at(-1).longest;
-for(const [from,to,n] of [[10,40,8],[40,plan.longest,28],[plan.longest,end,28]]){const steps=Math.round(n*Math.log10(to/from));for(let i=1;i<=steps;i++){const v=+(from*(to/from)**(i/steps)).toPrecision(3);if(main.every(m=>Math.abs(v/m-1)>.03))lengths.push(v)}}
+const usual=plan.usual(RIBBON,neededGap(density)),special=[usual,plan.longest],lengths=[...special],lighter=[[200,30],[100,30],[50,30],[50,15]].map(([m,d])=>packing.ribbon(m/1000,d/100,absorptance/100)),end=lighter.at(-1).longest;
+for(const [from,to,step] of [[.17,.49,.01],[.5,.975,.025],[1,1.95,.05],[2,4.9,.1],[5,10.4,.2],[10.5,30,.5]])for(let i=0;i<=Math.round((to-from)/step);i++){const S=+(from+i*step).toFixed(3),L=S/RIBBON;if(L<end&&special.every(m=>Math.abs(L/m-1)>.001))lengths.push(L)}
+lengths.push(end);
 lengths.sort((a,b)=>a-b);
 put(Float64Array,density,deflected,absorptance);put(Int32Array,lengths.length);
 for(const L of lengths){const gap=neededGap(density),q=(L>plan.longest?lighter.find(p=>p.longest>=L):plan)(L,RIBBON,gap);put(Float64Array,L,gap,q.top);put(Int32Array,q.length);put(Float64Array,...q.map(o=>o.h));put(Float32Array,...q.map(o=>o.e))}

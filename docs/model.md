@@ -102,7 +102,7 @@ A ribbon is a flat rectangle in the plane of its orbit, with the length L toward
 - **The highest orbit** of the BELT is a little higher for long ribbons: 2,436 km for 28.9 km and 2,485 km for 623 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 18.0 PW of direct light with ribbons of 0.491 km², 18.7 PW with 0.85 km², 18.8 PW with 1.7 km² and 39.6 PW with 10.6 km². From about 3.3 km² it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 18.0 PW of direct light with ribbons of 0.491 km², 18.3 PW with 1 km², 14.9 PW with 2 km², 19.0 PW with 5 km² and 39.6 PW with 10.6 km². From about 3.2 km² it has a single orbit.
 
 **The length of the baseline design** follows the density, the deflected light and the absorptance. It is the longest ribbon, in steps of 0.1 km, with ten orbits in the BELT whose lower ends stay out of the half-shadow of Earth all year. With one length for all densities the number of orbits would jump between nine and ten and hide the effect of the density itself.
 
