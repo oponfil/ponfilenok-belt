@@ -40,8 +40,10 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <set>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <mutex>
 #include <string>
@@ -220,6 +222,14 @@ void prepare(Hold&h,const Day&d,int turns){
   for(int i=0;i<6;i++){for(int j=0;j<6;j++)dP[i][j]=X[i][j]+X[j][i]+C[i][j]-g[0][i]*g[0][j]-g[1][i]*g[1][j];
    ds[i]=-g[0][i]*b[0]-g[1][i]*b[1];for(int k=0;k<3;k++)ds[i]+=P[i][k+3]*S[k];if(i<3)for(int k=0;k<3;k++)ds[i]+=A[k][i]*s[k+3];else ds[i]+=s[i-3];}
  };
+ // Within the plane of its orbit a ribbon moves independently of its motion across it, and only the first is controlled here. The other one
+ // has no weight, so rounding errors in it would never fade. They would grow for years and then spoil the gains. They are removed every day.
+ if(ribbon){
+  const auto flat=[&](double&x,double&y,double&z){const double q=x*S[0]+y*S[1]+z*S[2];x-=q*S[0];y-=q*S[1];z-=q*S[2];};
+  for(int i=0;i<6;i++)for(int m:{0,3})flat(h.P[i][m],h.P[i][m+1],h.P[i][m+2]);
+  for(int j=0;j<6;j++)for(int m:{0,3})flat(h.P[m][j],h.P[m+1][j],h.P[m+2][j]);
+  for(double&q:h.s)q=0;
+ }
  for(int k=turns*PARTS;k--;){
   const int part=k%PARTS;const double u=T*(part+.5)/PARTS;
   double a[6][6],b[6][6],x[6][6],p[6],q[6],y[6];rate(h.P,h.s,u+H,a,p);for(int i=0;i<6;i++){for(int j=0;j<6;j++)x[i][j]=h.P[i][j]+H*a[i][j];y[i]=h.s[i]+H*p[i];}rate(x,y,u,b,q);
@@ -257,6 +267,8 @@ struct Turning{
  array<V,4> corners()const{array<V,4> v;int k=0;for(auto [p,q]:{pair{-.5,-.5},{.5,-.5},{.5,.5},{-.5,.5}})v[k++]=b*(broad*p)+a*(tall*q);return v;}
 };
 struct Pair{Turning turn[2];int kind=0;double free=0,twist=0;double lit=1;double heavier=0;bool hold=true,across=true,known=true;double side=0,flat=1e9;double lag=0,gap=1e9,error=0,extra=0,near=1e9;V x,v;};
+// -ffast-math removes the usual checks for infinite and undefined values, so this one reads the bits.
+bool finite(V x){for(double q:{x.x,x.y,x.z}){uint64_t bits;memcpy(&bits,&q,8);if((bits>>52&2047)==2047)return false;}return true;}
 // Free gap between two panels seen along a ray: the largest one across any of their sides, as "distance along the side normal".
 double apart(const array<V,4>&A,const array<V,4>&B,V ray){
  double best=-1e9;for(const auto*P:{&A,&B})for(int k:{0,1}){const V n=unit(cross((*P)[k+1]-(*P)[k],ray));double a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(V q:A){a0=min(a0,dot(q,n));a1=max(a1,dot(q,n));}for(V q:B){b0=min(b0,dot(q,n));b1=max(b1,dot(q,n));}best=max({best,a0-b1,b0-a1});}
@@ -381,6 +393,7 @@ Path fly(const Orbit&r,double years,Z start,Z*later=nullptr,Pair*pair=nullptr,Tu
   }
   Five&l=who?l2:l1;if(!solve(day,want,room,l,f))l={};
   out.lack+=1e-3*hypot(l[1],l[2])>.015*room;double sum=0;for(int j=0;j<PARTS;j++){(who?beam2:beam)[j]=day.outward[j]*f[j][0]+day.along[j]*f[j][1];sum+=hypot(f[j][0],f[j][1])/PARTS;if(ribbon){const double u=T*(j+.5)/PARTS;(who?beam2:beam)[j]=(who?beam2:beam)[j]-day.W*((dot(day.W,day.face)<0?-1:1)*hypot(A,B)-A*cos(u)-B*sin(u));}}out.use+=sum/(cap*day.cosine);out.days++;}
+  if(pair&&!finite(pair->x)){puts("a panel is lost: its place is not a number");exit(1);}
   while(t<(k+1)*DAY){
    step();if(!pair||t-k*DAY>6*3600||(ribbon&&t<SETTLED))continue;
    const V n=unit(cross(x,v));auto A=ribbon?pair->turn[0].corners():corners(sidesOf(v,n,sun,r.turns)),B=ribbon?pair->turn[1].corners():corners(sidesOf(pair->v,n,sun,r.turns));for(V&q:A)q=q+x;for(V&q:B)q=q+pair->x;const V d=pair->x-x;pair->near=min(pair->near,sqrt(dot(d,d)));
@@ -464,7 +477,8 @@ void neighbours(const string&bands,double years,double heavier,bool hold,bool ac
   vector<int> list;for(size_t i=0;i<rings.size();i++)if("BACD"[beltOf(rings[i].h)]==b)list.push_back(i);if(list.empty())continue;
   if(ribbon){const size_t m=list.size();for(size_t i=0;i<3*m;i++)list.push_back(list[i]);}vector<Pair> pairs(list.size());const auto start=years>1?starts(list):vector<Z>(list.size());everywhere(list.size(),[&](int q){pairs[q].free=free;pairs[q].kind=ribbon?4*q/int(list.size()):0;pairs[q].heavier=heavier;pairs[q].hold=hold;pairs[q].across=across;pairs[q].known=known;const Path o=fly(rings[list[q]],years,start[q],nullptr,&pairs[q]);if(ribbon)pairs[q].lit=o.got/o.flat;});
   size_t worst=0;double error=0,side=0,flat=1e9,extra=0,near=1e9,twist=0;for(size_t q=0;q<pairs.size();q++){side=max(side,pairs[q].side);flat=min(flat,pairs[q].flat);if(pairs[q].gap<pairs[worst].gap)worst=q;error=max(error,pairs[q].error);extra=max(extra,pairs[q].extra);twist=max(twist,pairs[q].twist);near=min(near,pairs[q].near);}
-  printf("band %c, neighbours on each of %zu orbits, the second one heavier by %.1f%%: smallest free gap as seen from the whole Sun %.2f m at %.1f km, centres at least %.1f m apart, off its place by up to %.2f m along the panel and %.2f m across it, extra light for this up to %.2f%% of sunlight, orbits with shade %td\n",b,list.size()/(ribbon?4:1),100*heavier,1e3*pairs[worst].gap,rings[list[worst]].h,1e3*near,1e3*error,1e3*side,100*extra,count_if(pairs.begin(),pairs.end(),[](const Pair&p){return p.gap<0;}));
+  set<double> dark;for(size_t i=0;i<pairs.size();i++)if(pairs[i].gap<0)dark.insert(rings[list[i]].h); // a ribbon is flown four times on each orbit
+  printf("band %c, neighbours on each of %zu orbits, the second one heavier by %.1f%%: smallest free gap as seen from the whole Sun %.2f m at %.1f km, centres at least %.1f m apart, off its place by up to %.2f m along the panel and %.2f m across it, extra light for this up to %.2f%% of sunlight, orbits with shade %zu\n",b,list.size()/(ribbon?4:1),100*heavier,1e3*pairs[worst].gap,rings[list[worst]].h,1e3*near,1e3*error,1e3*side,100*extra,dark.size());
   if(ribbon)printf("  in the plane of the orbit the gap is at least %.2f m, the twist up to %.2f degrees\n",1e3*flat,twist/D);
   if(ribbon){double sum=0,all=0,least=1;for(size_t q=0;q<pairs.size();q++){const double w=rings[list[q]].panels;sum+=w*pairs[q].lit;all+=w;least=min(least,pairs[q].lit);}printf("  the turned ribbons receive %.2f%% less light than flat ones, on one orbit up to %.2f%%\n",100*(1-sum/all),100*(1-least));}
  }

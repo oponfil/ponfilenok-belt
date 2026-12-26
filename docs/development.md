@@ -105,16 +105,16 @@ model/ribbon data/ribbon_plan.bin heat > data/ribbon_heat.bin
 model/ribbon data/ribbon_plan.bin print 10
 ```
 
-The last line prints one design as text. To fly ribbons with `pressure_check`, write their orbits with `node ../tests/pressure_layout.js 300 30 ribbon 25 0.02 > layout.txt`.
+The last line prints one design as text. To fly ribbons with `pressure_check`, write their orbits with `node ../tests/pressure_layout.js 300 30 ribbon 28.9 0.017 > layout.txt`.
 
 `ribbon_swing.cpp` calculates the swing and the twist of one stiff ribbon. Its numbers are the length and width in km, g/m², altitude in km, eccentricity, damping, offset of the light in % and, if needed, the number of orbits and the stiffness with which the beam holds the twist:
 
 ```bash
 clang++ -std=c++17 -O3 model/ribbon_swing.cpp -o model/ribbon_swing
-model/ribbon_swing 25 0.02 300 2436 0.004 0.05 1 600 10
+model/ribbon_swing 28.9 0.017 300 2436 0.004 0.05 1 600 10
 ```
 
-The rule for the gap along the orbit stands only in `neededGap` of `simulator.src`. `ribbon_plan.bin` carries its value to `ribbon.cpp`. After a change of the flight, of the width or of the assumptions, find the smallest gap again: `pressure_check layout.txt neighbours B 3 1 blind 0.74` flies ribbons with a gap of 0.74 m. The word `passive` at the end leaves out the control of the twist. `orbits B 3 flat` flies ribbons that do not twist at all.
+The rule for the gap along the orbit stands only in `neededGap` of `simulator.src`. `ribbon_plan.bin` carries its value to `ribbon.cpp`. After a change of the flight, of the width or of the assumptions, find the smallest gap again: `pressure_check layout.txt neighbours B 3 1 blind 0.74` flies ribbons with a gap of 0.74 m. The word `passive` at the end leaves out the control of the twist. `orbits B 3 flat` flies ribbons that do not twist at all. The program stops if the place of a ribbon is no longer a number.
 
 For other panels the page itself places the orbits under light pressure. `pressure_check` tests this layout for a density, a deflected share and an area. Its mode `row` prints one line of `fan.csv`. `orbits` tests all pairs of neighbours. The bands and the number of years can follow, for example `orbits B 3`, which takes about a minute. All bands for three years take several minutes. `neighbours` flies two panels next to each other on every orbit. The difference in mass in % can follow the years, and then `blind`, with which the control does not know this difference. Ribbons also swing and twist there. The gap in metres can follow, otherwise it is that of the layout. `rise` flies ribbons for a year and finds how high they raise the beam and what their light meets then. `light` takes about 20 seconds. `bands orbits` finds the light of these orbits, to compare with the estimate of the page:
 
@@ -207,7 +207,7 @@ Some values are repeated, because each model file can be used on its own. Change
 | BELT orbit at 2,429 km | `panel.hpp`, `core_A.py`, `simulator.src` (`packing`) |
 | Packing rules: 23.72°, 0.272°, 0.1%, orbits below 2,430 km, turn of the panels, 1.01 bases | `panel.hpp`, `simulator.src` (`panel`, `packing`); the first four also in `core_A.py` |
 | Deflected beam: a fan of 6.94° above the panel, 100 km above Earth, share lost on panels | `pressure_check.cpp`, `simulator.src` (`fan`, `fanLost`, `packing`), `ribbon.cpp` |
-| Ribbons: the width of 20 m, 0.06% more step between neighbours, 5% of the deflected light lost on ribbons | `simulator.src` (`RIBBON`, `packing`), `ribbon.cpp`, `pressure_check.cpp` (without the width) |
+| Ribbons: the width of 17 m, 0.06% more step between neighbours, 5% of the deflected light lost on ribbons | `simulator.src` (`RIBBON`, `packing`), `ribbon.cpp`, `pressure_check.cpp` (without the width) |
 | Largest areas, 241,000 and 11,750,000 km² | `panel.hpp` (`LIT`, `LARGEST`; the mode `limits` of `layout.cpp` calculates them), `build.py` (`MAIN`), this documentation. The page takes them from `layout.bin` |
 | Solar constants, 1,361 W/m² | all model files and `simulator.src` |
 | Default efficiency, 30% | `core_A.py`, `simulator.src` (`panelDefaults`, `efficiency`, the field, texts) |

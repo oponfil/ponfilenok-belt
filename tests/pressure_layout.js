@@ -1,6 +1,6 @@
 // Writes the orbits of all bands that the page calculates, for model/pressure_check.cpp.
 // Run: node tests/pressure_layout.js 300 30 1 > layout.txt    (g/m2, deflected %, area of a panel in km2)
-// Ribbons: node tests/pressure_layout.js 300 30 ribbon 25 0.02 > layout.txt    (g/m2, deflected %, long and short side in km)
+// Ribbons: node tests/pressure_layout.js 300 30 ribbon 28.9 0.017 > layout.txt    (g/m2, deflected %, long and short side in km)
 // The ribbons keep the gap that they need.
 // Then a line before the others has "ribbon", the two sides and the highest altitude of BELT.
 // First line: rings, kg/m2, deflected share, absorptance, area.

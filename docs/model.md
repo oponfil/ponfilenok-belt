@@ -95,52 +95,64 @@ The gaps between neighbours are much smaller than with squares, 242 m at 1 km².
 
 ## Ribbons
 
-A ribbon is a flat rectangle in the plane of its orbit, with the length L towards the middle of Earth and the width W along the motion. In the simulator W is always 20 m, and the area sets the length. Its normal is the normal of the orbit. It receives L · W · cos γ of sunlight, where γ is the angle between the Sun and this normal. For the BELT γ stays below about 45°, and the annual mean of cos γ is about 0.93.
+A ribbon is a flat rectangle in the plane of its orbit, with the length L towards the middle of Earth and the width W along the motion. In the simulator W is always 17 m, and the area sets the length. Its normal is the normal of the orbit. It receives L · W · cos γ of sunlight, where γ is the angle between the Sun and this normal. For the BELT γ stays below about 45°, and the annual mean of cos γ is about 0.93.
 
 - **Along the orbit** the ribbons lie in one plane and cannot shade each other. They are closest at their lower ends, where neighbours keep a gap of 0.74 m at 300 g/m², explained [below](#gap-between-neighbours). On an eccentric orbit this holds at its slowest point. 0.06% of the step is added, because the flattening of Earth changes the distance between neighbours within a turn.
 - **Between the orbits** the strips that the ribbons sweep in the sky never overlap, on any date, at any position of the ribbons and for the whole disk of the Sun. The only extra room is the reserve for the errors of the control described [below](#light-pressure-and-deflected-light). The lower edge of every ribbon of the BELT stays outside the shadow of Earth.
-- **The highest orbit** of the BELT is a little higher for long ribbons: 2,436 km for 25 km and 2,485 km for 623 km. The lower edge decides, and it stays farthest from the shadow there.
+- **The highest orbit** of the BELT is a little higher for long ribbons: 2,436 km for 28.9 km and 2,485 km for 623 km. The lower edge decides, and it stays farthest from the shadow there.
 - **The other belts** repeat the smallest step of the BELT along the radius, as with rhombi.
 
-The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 17.2 PW of direct light with ribbons of 0.5 km², 18.8 PW with 1 km², 18.9 PW with 2 km² and 39.8 PW with 12.46 km². From about 3.9 km² it has a single orbit.
+The area hardly matters for the light: rows of short and long ribbons fill the same part of the sky. With only a few orbits the light changes in steps, because a whole number of rows must fit. The BELT receives 18.0 PW of direct light with ribbons of 0.491 km², 18.7 PW with 0.85 km², 18.8 PW with 1.7 km² and 39.6 PW with 10.6 km². From about 3.3 km² it has a single orbit.
 
-Long ribbons leave no room for some belts. At 300 g/m² C has an orbit up to 329 km and A up to 480 km. D always has at least two. With 6.5 km² all four belts are there, with one orbit each in A, B and C and three in D, and receive 101.9 PW of direct light.
+**The length of the baseline design** follows the density, the deflected light and the absorptance. It is the longest ribbon, in steps of 0.1 km, with ten orbits in the BELT whose lower ends stay out of the half-shadow of Earth all year. With one length for all densities the number of orbits would jump between nine and ten and hide the effect of the density itself.
+
+| Density, g/m² | Length, km | Mass of a ribbon, t | Lowest orbit, km | Distance to the half-shadow in flight, km | Direct light of the BELT, PW |
+|---:|---:|---:|---:|---:|---:|
+| no light pressure | 28.4 | – | 1,474 | 0.3 | 18.5 |
+| 500 | 28.7 | 244 | 1,458 | 1.0 | 18.2 |
+| 300 | 28.9 | 147 | 1,446 | 0.5 | 18.0 |
+| 200 | 28.6 | 97 | 1,443 | 5.0 | 17.4 |
+| 100 | 26.9 | 46 | 1,443 | 22.6 | 15.3 |
+
+The plan of the orbits uses their mean shape. In flight the flattening of Earth also changes the radius and the inclination within every turn, and the lower ends come closer to the half-shadow by J₂R²/a · (¼ cos g cos² t − ¾ sin g sin t cos t), about 0.6 km. Here t is the tilt of the orbit and g = t + 23.7° the largest angle between the Sun and its normal. The choice of the length asks for this distance. `pressure_check.cpp` flew the lowest orbits for three years, and none of these ribbons entered the half-shadow. Ribbons 0.1 km longer did at 300 and 500 g/m² and without light pressure. At 100 and 200 g/m² the lower limit of the BELT, 1,442 km, decides. If ten orbits do not fit at all, as at 100 g/m² without deflected light, the page takes ribbons of 10 km.
+
+Long ribbons leave no room for some belts. At 300 g/m² C has an orbit up to 329 km and A up to 483 km. D always has at least two. With 5.5 km² all four belts are there, with one orbit each in A, B and C and three in D, and receive 101.4 PW of direct light.
 
 **The longest ribbon** is the one whose lower end stays out of the half-shadow of Earth all year on the orbit that suits its length best without light pressure, 2,470 to 2,510 km high. The page finds it again for every density, absorptance and share of deflected light. Light pressure shifts the orbit away from the shadow, so lighter ribbons can be longer. The width does not matter.
 
 | Density, g/m² | Deflected light | Longest ribbon, km | Shift of the orbit, km | Direct light of the BELT, PW |
 |---:|---:|---:|---:|---:|
 | no light pressure | – | 577 | 0 | 38.5 |
-| 500 | 30% | 605 | 22 | 39.3 |
-| 300 | 30% | 623 | 37 | 39.8 |
-| 200 | 30% | 646 | 56 | 40.4 |
-| 100 | 30% | 715 | 113 | 42.1 |
-| 300 | 0% | 477 | 135 | 30.4 |
+| 500 | 30% | 605 | 22 | 39.2 |
+| 300 | 30% | 623 | 37 | 39.6 |
+| 200 | 30% | 646 | 56 | 40.0 |
+| 100 | 30% | 715 | 113 | 41.3 |
+| 300 | 0% | 477 | 135 | 30.2 |
 
 `pressure_check.cpp` flew these ribbons for three years. With steering, and without light pressure, they kept 0.1 to 0.6 km between their lower end and the half-shadow, so the limit has almost no reserve. Without the deflected light nothing holds the plane of the orbit. Even an upright ribbon drifted by 50 km, and its lower end entered the half-shadow by 2.8 km. If light also twists the ribbon, the plane drifts much farther. On higher orbits, which this rule leaves to the next belts, a ribbon without steering could be longer, because light pressure shifts them less.
 
-Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 4.3% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.0% at 300 g/m² and 2.9% at 100 g/m². The layout keeps 5%.
+Light pressure pushes a ribbon only partly along the plane of its orbit. The light that is neither absorbed nor deflected is reflected as by a mirror and does not push it along the plane at all. The deflected light leaves within the plane of the orbit, 0° to 6.94° above the ribbon, and passes Earth at 100 km or more. 4.3% of it meets other ribbons of the BELT, none meets Earth. This is without the rise of the beam that holds the plane of the orbit. With it the share falls to 4.0% at 300 g/m² and 3.1% at 100 g/m². The layout keeps 5%.
 
-`pressure_check.cpp` flew one ribbon of 25 km on every orbit for three years, with its twist and with the control described [below](#hold-of-the-twist). At 200, 300 and 500 g/m² no neighbouring orbits shade each other. The smallest free gap for the whole disk of the Sun was 77, 56 and 46 m. The outlines in this check are those of upright ribbons. Their swing and twist would take at most about 8, 7 and 6 m of it. Ribbons of 10, 50 and 100 km pass the same check at 300 g/m². To hold the plane of the orbit, the ribbon must also be able to raise the beam. At 300 g/m² the mean angle of the beam above the ribbon is 5.5°. Its highest value within a turn exceeds 6° on 55% of the days and 8° on 10%, and it reaches 11.5°. The difference between the two halves of the width, which holds the twist, comes on top. At 100 g/m² the beam would need more than 20° on 10% of the days. The plane is then off by up to 25 km, and in the third year one pair of orbits shades each other for a time, by up to 0.16 km. If the beam may rise to 30°, the plane stays within 0.8 km and no orbits shade each other.
+`pressure_check.cpp` flew one ribbon of the baseline length on every orbit for three years, with its twist and with the control described [below](#hold-of-the-twist). At 200, 300 and 500 g/m² no neighbouring orbits shade each other. The smallest free gap for the whole disk of the Sun was 87, 67 and 53 m. A flight of ten years at 300 g/m² gave the same, 66 m. The outlines in this check are those of upright ribbons. Their swing and twist would take at most about 9, 8 and 7 m of it. Ribbons of 10, 50 and 100 km pass the same check at 300 g/m². To hold the plane of the orbit, the ribbon must also be able to raise the beam. At 300 g/m² the mean angle of the beam above the ribbon is 5.5°. Its highest value within a turn exceeds 6° on 55% of the days and 8° on 10%, and it reaches 13.1°. The difference between the two halves of the width, which holds the twist, comes on top. At 100 g/m² the beam would need more than 20° on 11% of the days. The plane is then off by up to 24 km, and in the second year one pair of orbits shades each other for a time, by up to 0.4 km. If the beam may rise to 30°, the plane stays within 0.7 km and no orbits shade each other.
 
-In the other belts, at 100 and 300 g/m², orbits of A do not shade each other either, and in C and D neighbouring rows stay at least twice as far apart along the radius as when they touch. But the beam cannot hold all planes there. At 300 g/m² they are off by up to 8 km in A, 0.6 km in C and 35 km in D, and neighbours sway together.
+In the other belts, at 100 and 300 g/m², orbits of A do not shade each other either, and in C and D neighbouring rows stay at least twice as far apart along the radius as when they touch. But the beam cannot hold all planes there. At 300 g/m² they are off by up to 9 km in A, 0.3 km in C and 30 km in D, and neighbours sway together.
 
 Gravity keeps a ribbon upright. `ribbon_swing.cpp` calculates this for a stiff ribbon. On an orbit with the eccentricity 0.0043 it swings by 0.24° about the vertical in the plane of the orbit, or up to 0.5° with the free swing. The simulator does not show the swing and the twist.
 
 ### Hold of the twist
 
-Gravity holds the twist about the long axis only weakly, because a ribbon 20 m wide has little inertia across its length. If light pushes at a point 1% of the width away from the centre of mass, a ribbon without control twists by up to 19° at 300 g/m². This is too much. The changed light pressure then disturbs the orbit faster than the beam can correct it: in the flights the planes of the orbits drifted by up to 108 km, orbits shaded each other, and neighbours on one orbit lost their places and met.
+Gravity holds the twist about the long axis only weakly, because a ribbon 17 m wide has little inertia across its length. If light pushes at a point 1% of the width away from the centre of mass, a ribbon without control twists by up to 24° at 300 g/m². This is too much. The changed light pressure then disturbs the orbit faster than the beam can correct it: in the flights the planes of the orbits drifted by up to 191 km, orbits shaded each other, and neighbours on one orbit lost their places and met.
 
 So the beam also holds the twist. It rises more on one half of the width than on the other. With one half raised by 20° and the other left flat, the torque is d · sin 20° / 8 of the sunlight times the width, where d is the share of deflected light. With d = 30% this is 20% more than the push of light at a distance of 1% of the width needs. `pressure_check.cpp` flies this control with ten times the stiffness of gravity, and counts the push of the raised half across the ribbon. The largest twist is then:
 
 | Density | Largest twist | Light lost by the twist |
 |---|---|---|
-| 500 g/m² | 0.6° | less than 0.01% |
-| 300 g/m² | 0.9° | less than 0.01% |
-| 200 g/m² | 1.4° | 0.01% |
-| 100 g/m² | 2.8° | 0.04% |
+| 500 g/m² | 0.7° | less than 0.01% |
+| 300 g/m² | 1.1° | less than 0.01% |
+| 200 g/m² | 1.6° | 0.01% |
+| 100 g/m² | 3.2° | 0.06% |
 
-The loss is so small that the simulator leaves it out. The torque reaches about 0.5 N·m for a ribbon of 25 km and 10 N·m for 500 km, when the Sun stands closest to the normal of the orbit. `ribbon_swing.cpp` gives half of this, because it keeps the Sun at its largest angle. With less than about 25% of deflected light the beam cannot give it: in a flight with 20% neighbours touched. Then the centre of the light pressure must be closer to the centre of mass. The page does not check this.
+The loss is so small that the simulator leaves it out. For a ribbon of 28.9 km at 300 g/m² the torque reaches 0.46 N·m in flight, and the beam can give 0.50 N·m. It grows with the length, to about 8 N·m for 500 km. It is largest when the Sun stands closest to the normal of the orbit. `ribbon_swing.cpp` gives about half of this, because it keeps the Sun at its largest angle. With less than about 25% of deflected light the beam cannot hold the twist fully. In flights of three years with 20% it reached 3.7°, and neighbours only just stayed apart. Then the centre of the light pressure must be closer to the centre of mass. The page does not check this.
 
 ### Gap between neighbours
 
@@ -151,13 +163,13 @@ The gap is the smallest one with which neighbours on one orbit never touch or sh
 | 500 g/m² | 0.44 m |
 | 300 g/m² | 0.74 m |
 | 200 g/m² | 1.11 m |
-| 100 g/m² | 2.22 m |
+| 100 g/m² | 2.25 m |
 
-The simulator uses 222 g/m ÷ density. This follows the results and is at most 0.02 m above them. The gap does not depend on the length, because the force of light and the mass both grow with the area. It was found for a width of 20 m and 30% of deflected light.
+The simulator uses 0.736 q + 0.004 q² metres, where q is 300 g/m² divided by the density. This follows the results for the orbit that needs most, the highest one at 2,436 km, and is at most 0.02 m above them. At 300 g/m² neighbours stayed apart for ten years. The gap does not depend on the length, because the force of light and the mass both grow with the area. It was found for a width of 17 m and 30% of deflected light.
 
 What moves the neighbours in these flights:
 
-- **Mass**: one is 1% heavier than the other, or 1% lighter. The control does not know this and answers only to errors of place, speed and twist. At 300 g/m² it keeps the ribbon within 0.22 m along the orbit and 0.73 m across it, with at most 3% of the sunlight.
+- **Mass**: one is 1% heavier than the other, or 1% lighter. The control does not know this and answers only to errors of place, speed and twist. At 300 g/m² it keeps the ribbon within 0.24 m along the orbit and 0.77 m across it, with at most 3.3% of the sunlight.
 - **Swing**: light pushes each ribbon at a point 1% of its length and width away from the centre of mass, in opposite directions for the two. At 300 g/m² their ends then differ by up to 0.7 m. This takes most of the gap. A weak torque damps the swing, with 5% of the critical damping.
 
 The 1% differences, the damping and the stiffness of the control are assumptions, everything else follows from the motion. The stiffness hardly matters: ten times more leaves the same gap. Bending of the ribbon, uneven edges and errors of the measured place and twist are not included. In the outer belts, above all in D, the Sun can stand almost in the plane of the orbit. The gap is not checked there, but such light carries little power.
@@ -408,7 +420,7 @@ Light from Earth adds 2.1% to the direct sunlight of B alone, 0.37 PW of electri
 
 ## Main results
 
-With ribbons of 25 km × 20 m and the default properties the BELT has 11 orbits with 27.2 million ribbons. They receive 17.22 PW of direct sunlight in the annual mean, from 14.24 PW in June to 19.00 PW at the end of January, and 0.16 PW from Earth. All four belts give 28.30 PW of electric power. The rest of this section is about rhombic panels.
+With ribbons of 28.9 km × 17 m and the default properties the BELT has 10 orbits with 28.9 million ribbons. They receive 17.95 PW of direct sunlight in the annual mean, from 14.86 PW in June to 19.81 PW at the end of January, and 0.17 PW from Earth. All four belts give 28.06 PW of electric power. The rest of this section is about rhombic panels.
 
 Annual mean electric power in PW, Rhombi mode, with the light reflected by Earth and the default panel properties. Light pressure is included:
 

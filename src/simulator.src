@@ -662,25 +662,30 @@ const packing=(()=>{
   // could take longer ones without steering, because light pressure shifts them by hundreds of km, but they do not count.
   let longest=10,over=3000;while(over-longest>1){const L=(longest+over)>>1;if(clear(at(peakOf(L/2)),L/2)>=0)longest=L;else over=L}
   let bare=null,rises=null; // between the altitudes of the calculation
-  return Object.assign((long,wide,gap)=>{
+  // The orbits of BELT from the top down, "free", the distance of an orbit from the shadow, and "below" for the next orbits.
+  const rows=(long,wide,gap)=>{
    const half=long/2,corner=wide*wide/8/(R+LOW),count=ribbonCount(long,wide,gap);
    const peak=peakOf(half);
    const least=min(1,cos(asin(circle(peak).si)+DEL))*long;
    const open=new Map,free=o=>{if(!open.has(o))open.set(o,clear(o,half));return open.get(o)},apart=(o,last)=>last?gapOf(o,last,half)-corner:1;
-   // The next orbit below: the highest one between two altitudes that keeps "good" at or above zero. It is looked for between
-   // the altitudes of the calculation, then the last step is refined.
-   const below=(good,top,bottom,guess)=>{
-    let hi=at(top),lack=good(hi);if(lack>=0)return hi;
+   // The next orbit below: the highest one between two altitudes that keeps "room", the distance from the orbit above, and "floor", that
+   // from Earth or its shadow, at or above zero. It is looked for between the altitudes of the calculation, then the last step is refined.
+   const below=(room,floor,top,bottom,guess)=>{
+    const both=o=>min(floor(o),room(o));let good=both,hi=at(top),lack=good(hi);if(lack>=0)return hi;
     for(let i=list.findLastIndex(o=>o.h<top);i>=0&&list[i].h>=bottom-8;i--){
-     let o=list[i].h<bottom?at(bottom):list[i],spare=good(o);if(spare<0){hi=o;lack=spare;if(o.h<=bottom)break;continue}
+     let o=list[i].h<bottom?at(bottom):list[i],spare=both(o),tight=false;
+     // Near the bottom a step can begin too low and end too close to the orbit above. The highest orbit with enough distance may still fit.
+     if(spare<0){const wide=room(o),near=room(hi);if(wide<0||near>=0){hi=o;lack=spare;if(o.h<=bottom)break;continue}tight=true;good=room;spare=wide;lack=near}
+     const start=o;
      for(let n=0;n<40&&hi.h-o.h>1e-4&&spare>5e-4;n++){
       const w=guess>o.h&&guess<hi.h?(guess-o.h)/(hi.h-o.h):n%4===3?.5:min(.98,max(.02,spare/(spare-lack)-1e-3)),q=at(o.h+w*(hi.h-o.h)),x=good(q);guess=0;if(x>=0){o=q;spare=x}else{hi=q;lack=x}
      }
-     return o
+     if(!tight||floor(o)>=0)return o;
+     good=both;hi=start;lack=both(start);if(start.h<=bottom)break
     }
     return null
    };
-   const fill=(rings,top,bottom)=>{for(let o;top>=bottom;top=o.h-long/4){const last=rings.at(-1);o=below(o=>min(free(o),apart(o,last)),top,bottom,rings.length>1?2*last.h-rings.at(-2).h:0);if(!o)break;rings.push(o)}return rings},room=rings=>rings.reduce((s,o)=>s+count(o),0);
+   const fill=(rings,top,bottom)=>{for(let o;top>=bottom;top=o.h-long/4){const last=rings.at(-1);o=below(o=>apart(o,last),free,top,bottom,rings.length>1?2*last.h-rings.at(-2).h:0);if(!o)break;rings.push(o)}return rings},room=rings=>rings.reduce((s,o)=>s+count(o),0);
    // As in "middleBand": the ranges fix the altitudes to skip on a coarse grid.
    bare??=middle.map(i=>middle.map(j=>j>i?gapOf(list[i],list[j],0):0));
    const parts=ranges(middle.length,j=>{const o=list[middle[j]];return o.h>peak||free(o)<0?0:count(o)},(i,j)=>bare[i][j],least);
@@ -689,15 +694,32 @@ const packing=(()=>{
     fill(kept,min(list[middle[high]].h,kept.length?kept.at(-1).h-long/4:peak),max(LOW,list[middle[low]].h-8));if(!kept.length)continue;
     const tried=fill([...kept],kept.at(-1).h-long/4,LOW),m=room(tried);if(m>most){most=m;belt=tried}
    }
+   return {belt,free,apart,below,count,half}
+  };
+  // The length of the baseline design in km: the longest ribbon, in steps of 0.1 km, with ten orbits in BELT whose lower ends stay out of
+  // the half-shadow also in flight. The oblateness of Earth lowers an orbit by "dip" where the shadow is closest: within a turn the radius
+  // changes by J2 R^2 cos^2 t / 4a and the inclination by 3/4 J2 (R/a)^2 sin t cos t, where t is the tilt. pressure_check.cpp
+  // confirms this. 0 if ten orbits do not fit even for the shortest ribbons, of 10 km.
+  const ORBITS=10,dip=o=>{const t=asin(o.si),g=t+23.704*D,J2=1.08262668e-3*R*R/o.a;return J2*(cos(g)*o.co**2/4-sin(g)*.75*o.si*o.co)};
+  const usual=(wide,gap)=>{
+   const fits=n=>{const {belt,free}=rows(n/10,wide,gap);return belt.length>=ORBITS&&belt.every(o=>free(o)>=dip(o))};
+   // The search starts near the usual answer.
+   let low=287,high=low,step=2;
+   if(fits(low))for(high=low+step;high<400&&fits(high);high=low+step){low=high;step*=2}
+   else for(low=max(100,high-step);!fits(low);low=max(100,high-step)){if(low===100)return 0;high=low;step*=2}
+   while(high-low>1){const n=(low+high)>>1;if(fits(n))low=n;else high=n}return low/10
+  };
+  return Object.assign((long,wide,gap)=>{
+   const {belt,apart,below,count,half}=rows(long,wide,gap);
    // The other belts repeat the smallest step of BELT along the radius, which it has at its lower end.
    const slope=axis(circle(LOW+.5),0)-axis(circle(LOW-.5),0),step=(long*cos(asin(circle(LOW).si)+DEL))/slope,lower=[];
    for(let last=belt.at(-1),top=LOW-1e-6;last;){
-    const o=below(o=>min(o.h-o.e*o.a-half-FLOOR,apart(o,last),rise(o,last)-step),top,FLOOR+half,lower.length>1?2*lower.at(-1).h-lower.at(-2).h:0);if(!o)break;lower.push(o);last=o;top=o.h-long/4;if(top<FLOOR+half)break
+    const o=below(o=>min(apart(o,last),rise(o,last)-step),o=>o.h-o.e*o.a-half-FLOOR,top,FLOOR+half,lower.length>1?2*lower.at(-1).h-lower.at(-2).h:0);if(!o)break;lower.push(o);last=o;top=o.h-long/4;if(top<FLOOR+half)break
    }
    rises??=upper.map((_,i)=>upper.map((_,j)=>j>i?rise(upper[i],upper[j]):0));
    const above=upperBands(step,count,h=>light(h),upper,rises,belt[0]);
    return Object.assign([...lower.reverse(),...[...belt].reverse(),...above].map(o=>({...o,n:count(o)})),{top:belt[0]?.h??2434-1e-6,step})
-  },{beams,longest})
+  },{beams,longest,usual})
  }
  return Object.assign((mass,deflected,absorptance)=>{
   while(step()<1);
@@ -806,22 +828,22 @@ function layOut(){
 function bandAt(h,top=2434-1e-6){return h<1442?1:h<=top?0:h<3272?2:3}
 // Ribbons: flat rectangles in the plane of their orbit, with the long side towards the middle of Earth and the short one along the
 // motion. They do not turn to the Sun, so they receive its light times the cosine of the angle between the Sun and the normal of
-// their orbit. All are RIBBON km wide, and the area sets the length. A design is named by its area, such as "ribbon 0.5". The tables of
+// their orbit. All are RIBBON km wide, and the area sets the length. A design is named by its area, such as "ribbon 0.85". The tables of
 // ribbon.cpp belong to the orbits of ribbon_plan.bin, which are those for the default properties.
-const RIBBON=.02,ribbonName=S=>'ribbon '+S,ribbonPlan=(()=>{
+const RIBBON=.017,ribbonName=S=>'ribbon '+S,ribbonPlan=(()=>{
  const table=new DataView(unpack(embedded('ribbonPlan'),RIBBONPLANSIZE).buffer),orbits={},lengths=[];let p=0;
  const next=(size,get)=>()=>{p+=size;return table['get'+get](p-size,true)},real=next(8,'Float64'),whole=next(4,'Int32'),small=next(4,'Float32'),tiny=next(2,'Uint16'),list=(n,get)=>Array.from({length:n},get);
  const key=[real(),real(),real()].join();
  for(let left=whole();left--;){const long=real(),gap=real(),top=real(),n=whole(),h=list(n,real),e=list(n,small);lengths.push(long);orbits[long]=Object.assign(h.map((h,i)=>({...circleAt(h),h,e:e[i]})),{top,gap})}
  const beams=list(whole(),()=>({h:real(),angle:list(64,()=>tiny()/1e4),part:list(64,()=>tiny()/1e4)}));
- return {key,lengths,plan:Object.assign(long=>orbits[long],{beams,longest:real()})}
+ const longest=real(),usual=real();return {key,lengths,plan:Object.assign(long=>orbits[long],{beams,longest,usual:()=>usual})}
 })();
 // The gap between neighbouring ribbons of one orbit in km: the smallest one with which they never touch or shade each other. It comes
 // from flights with pressure_check.cpp, in which light makes the ribbons swing and twist, and their beams hold the place and the twist. It is
-// inversely proportional to the density and does not depend on the length.
-const neededGap=density=>.222/density;
+// almost inversely proportional to the density and does not depend on the length.
+const neededGap=density=>{const q=300/density;return (.7358*q+.0042*q*q)/1000};
 function circleAt(h){const a=R+h,si=(a/TOP)**3.5;return {a,si,co:sqrt(1-si*si)}}
-const ribbonSize=long=>+(long*RIBBON).toPrecision(6),ribbonSizes=ribbonPlan.lengths.map(ribbonSize);let ribbonKey='',ribbonLay=null,ribbonEnd=ribbonSize(ribbonPlan.plan.longest);
+const ribbonSize=long=>+(long*RIBBON).toPrecision(6),ribbonSizes=ribbonPlan.lengths.map(ribbonSize);let ribbonKey='',ribbonLay=null,ribbonEnd=ribbonSize(ribbonPlan.plan.longest),ribbonBase=ribbonSize(ribbonPlan.plan.usual());
 {
  const light=unpack(embedded('ribbonBands'),RIBBONBANDSSIZE).buffer,view=new DataView(light);let at=0;
  const list=n=>Array.from({length:n},()=>{at+=4;return view.getFloat32(at-4,true)});
@@ -841,27 +863,29 @@ function addRibbon(long,data){
  };
  o.now=null;for(const key of ['orbits','panels','ratio','swing','gain','top','facing'])Object.defineProperty(o,key,{get:()=>(o.now??=settle())[key]})
 }
-// The longest ribbon depends on the properties, see "longest" in "packing". Its area is the last one of the graph and of the buttons,
-// and it stays chosen when it changes. It also stands in for a chosen area, "ribbonWish", while that is too large. Its tables lie between those of the two nearest
-// lengths. Areas just below it are left out. Without steering very light ribbons fit only on lower orbits, so the graph goes to 100 km at least.
+// Two ribbons depend on the properties, see "longest" and "usual" in "packing": the longest one, "ribbonEnd", with the last area of the
+// graph and of the buttons, and the baseline design, "ribbonBase", with the first button. Each stays chosen when it changes: then
+// "ribbonWish", the chosen area, is Infinity or 0. The longest one also stands in for a chosen area while that is too large, and the
+// baseline design for one close to it. Without steering very light ribbons fit only on lower orbits, so the graph goes to 100 km at least.
 function setRibbons(plan){
- const last=ribbonEnd;ribbonLay=plan;ribbonEnd=ribbonSize(max(100,plan.longest));
- if(ribbonEnd!==last){
-  if(!ribbonSizes.includes(last))delete layouts[ribbonName(last)];
-  if(!ribbonSizes.includes(ribbonEnd)){
-   const i=min(ribbonSizes.length-1,max(1,ribbonSizes.findIndex(S=>S>ribbonEnd)>>>0)),near=[i-1,i].map(i=>ribbonName(ribbonSizes[i])),[A,B]=near.map(d=>layouts[d]),same=A.first.panels.every((n,c)=>!n===!B.first.panels[c]);
-   const w=min(1,max(0,Math.log(ribbonEnd/A.area)/Math.log(B.area/A.area))),part=same?w:Math.round(w),mix=(p,q)=>p.map((v,i)=>v+part*(q[i]-v)),both=key=>mix(A[key],B[key]);
-   addRibbon(+(ribbonEnd/RIBBON).toPrecision(6),{night:both('night'),own:both('own'),fan:both('fan'),table:both('table'),first:{panels:mix(A.first.panels,B.first.panels)},blend:[...near,part]})
-  }
- }
- ribbonArea=ribbonWish<ribbonEnd*.98?ribbonWish:ribbonEnd;
- for(const S of ribbonList())layouts[ribbonName(S)].now=null;dropTotals()
+ const last=[ribbonEnd,ribbonBase];ribbonLay=plan;ribbonEnd=ribbonSize(max(100,plan.longest));ribbonBase=ribbonSize(plan.usual(RIBBON,neededGap(panelNow.density))||10);
+ for(const S of last)if(![...ribbonSizes,ribbonEnd,ribbonBase].includes(S))delete layouts[ribbonName(S)];
+ for(const S of [ribbonEnd,ribbonBase])if(!layouts[ribbonName(S)])blendRibbon(S);
+ const list=ribbonList();ribbonArea=!ribbonWish?ribbonBase:ribbonWish>=ribbonEnd*.98?ribbonEnd:list.includes(ribbonWish)?ribbonWish:ribbonBase;
+ for(const S of list)layouts[ribbonName(S)].now=null;dropTotals()
 }
-const ribbonList=()=>[...ribbonSizes.filter(S=>S<ribbonEnd*.98),ribbonEnd],mainRibbons=()=>[...[.5,1,2,6.5].filter(S=>S<ribbonEnd*.98),ribbonEnd];
-// The page opens with the design of the paper: BELT alone (mask 1) with ribbons of 25 km x 20 m. "design" is the key of the chosen
+// An entry for an area without tables of its own: they lie between those of the two nearest lengths.
+function blendRibbon(S){
+ const i=min(ribbonSizes.length-1,max(1,ribbonSizes.findIndex(v=>v>S)>>>0)),near=[i-1,i].map(i=>ribbonName(ribbonSizes[i])),[A,B]=near.map(d=>layouts[d]),same=A.first.panels.every((n,c)=>!n===!B.first.panels[c]);
+ const w=min(1,max(0,Math.log(S/A.area)/Math.log(B.area/A.area))),part=same?w:Math.round(w),mix=(p,q)=>p.map((v,i)=>v+part*(q[i]-v)),both=key=>mix(A[key],B[key]);
+ addRibbon(+(S/RIBBON).toPrecision(6),{night:both('night'),own:both('own'),fan:both('fan'),table:both('table'),first:{panels:mix(A.first.panels,B.first.panels)},blend:[...near,part]})
+}
+// The areas of the graph from the smallest to the largest. Those too close to the two above are left out. The buttons have five of them.
+const ribbonList=()=>[...ribbonSizes.filter(S=>S<ribbonEnd*.98&&abs(S/ribbonBase-1)>.03),ribbonBase,ribbonEnd].sort((a,b)=>a-b),mainRibbons=()=>[ribbonBase,...[.85,1.7,5.525].filter(S=>S<ribbonEnd*.98),ribbonEnd];
+// The page opens with the design of the paper: BELT alone (mask 1) with ribbons of the baseline design. "design" is the key of the chosen
 // entry of "layouts", "panelRoot" the square root of its area and "panelGrain" the size that decides whether single panels can be
 // seen: for ribbons it is less, because they are narrow.
-let panelArea=1,ribbonArea=.5,ribbonWish=.5,design=ribbonName(.5),panelRoot=1,panelGrain=1,tracks=[];
+let panelArea=1,ribbonArea=ribbonBase,ribbonWish=0,design=ribbonName(ribbonArea),panelRoot=1,panelGrain=1,tracks=[];
 const sizes=()=>mode===2?ribbonList().map(ribbonName):areas;
 const orbitPlan=()=>mode===2?ribbonLay:lay,isRibbon=()=>mode===2;
 // Cosine of the angle between the Sun and the panels of band c on the date k. Rhombi always face the Sun.
@@ -2511,10 +2535,10 @@ function describeSize(b){
 }
 // Two or three digits, as many as a width or an area of a ribbon needs.
 const sizeText=v=>v<100?dec(String(+v.toPrecision(3))):fmt(Math.round(v));
-const ribbonText=o=>sizeText(o.long)+tr(' km × 20 m',' км × 20 м');
+const ribbonText=o=>sizeText(o.long)+tr(' km × 17 m',' км × 17 м');
 function describeRibbon(b){
  const S=+b.dataset.area,o=layouts[ribbonName(S)],n=o.orbits.filter(([h])=>bandAt(h,o.top)===0).length,count=fmt(o.panels[0]);
- const about=S===.5?tr('Baseline design. ','Основной вариант. '):'';
+ const about=S!==ribbonBase?'':n===10?tr('Baseline design: the longest ribbon with ten orbits in the BELT. Its length follows the density. ','Основной вариант: самая длинная лента, при которой в BELT десять орбит. Длина зависит от плотности. '):tr('Baseline design. ','Основной вариант. ');
  const tip=about+tr('A ribbon of '+ribbonText(o)+'. Belt B holds '+count+' of them on '+n+' '+orbitWord(n)+'.','Лента '+ribbonText(o)+'. В поясе B '+count+' '+plural(o.panels[0],'лента','ленты','лент')+' на '+n+' '+plural(n,'орбите','орбитах','орбитах')+'.');
  b.textContent=sizeText(S);b.setAttribute('data-tip',tip);b.setAttribute('aria-label',sizeText(S)+tr(' km². ',' км². ')+tip)
 }
@@ -2529,7 +2553,7 @@ function update(){
   $('size').textContent=fmt(panelArea)+tr(' km²',' км²');
   if(isRibbon()){
    const gap=dec((1000*neededGap(panelNow.density)).toFixed(2));$('ribbonSize').textContent=sizeText(o.area)+tr(' km² · ',' км² · ')+ribbonText(o);
-   $('ribbonRow').setAttribute('data-tip',tr('The long side points to the middle of Earth, the width of 20 m lies along the orbit. Neighbours on one orbit are '+gap+' m apart at their lower ends. With a smaller gap they would touch or shade each other as they swing.','Длинная сторона направлена к центру Земли, ширина 20 м идёт вдоль орбиты. Между соседними лентами одной орбиты у нижнего края '+gap+' м. При меньшем зазоре они, качаясь, задевали или затеняли бы друг друга.'))
+   $('ribbonRow').setAttribute('data-tip',tr('The long side points to the middle of Earth, the width of 17 m lies along the orbit. Neighbours on one orbit are '+gap+' m apart at their lower ends. With a smaller gap they would touch or shade each other as they swing.','Длинная сторона направлена к центру Земли, ширина 17 м идёт вдоль орбиты. Между соседними лентами одной орбиты у нижнего края '+gap+' м. При меньшем зазоре они, качаясь, задевали или затеняли бы друг друга.'))
   }
   if(!isRibbon())buttons('sizeLabels').forEach(b=>{describeSize(b);press(b,+b.dataset.area===panelArea)});
   else buttons('ribbonLabels').forEach((b,i,all)=>{
@@ -2561,7 +2585,7 @@ for(const i of order){
 // Ribbons, Rhombi, Surface: the modes 2, 1 and 0.
 buttons('models').forEach((b,i)=>b.onclick=()=>{mode=2-i;update()});
 function chooseArea(S){if(layouts[S]&&S!==panelArea){panelArea=S;update()}}
-function chooseRibbon(S){if(ribbonList().includes(S)&&S!==ribbonArea){ribbonArea=S;ribbonWish=S===ribbonEnd?Infinity:S;update()}}
+function chooseRibbon(S){if(ribbonList().includes(S)&&S!==ribbonArea){ribbonArea=S;ribbonWish=S===ribbonEnd?Infinity:S===ribbonBase?0:S;update()}}
 const chooseSize=v=>isRibbon()?chooseRibbon(v):chooseArea(v);
 for(let i=0;i<5;i++){
  const b=document.createElement('button');b.type='button';b.onclick=()=>chooseRibbon(+b.dataset.area);$('ribbonLabels').appendChild(b)
