@@ -24,9 +24,9 @@
 #include <thread>
 #include "panel.hpp"
 using namespace std;
-constexpr int DATES=45;constexpr double WIDE=.1,RHO=.26656*D;
+constexpr int DATES=45;constexpr double WIDE=.02,RHO=.26656*D;
 const vector<int> KEEP[4]={{1,5,9,13},{2,6,10,14},{4,5,6,7,12,13,14,15},{8,9,10,11,12,13,14,15}};const int SLOT[]={0,4,8,16};
-const double MAIN_LENGTHS[]={10,30,100,325,623};
+const double MAIN_LENGTHS[]={25,50,100,325,623};
 struct Circle{double a,s,c,n;int band;Vec normal;double share;}; // share: covered part of a circle times its radius
 struct Design{double tall,broad;bool main;vector<Circle> rings;double panels[4]={};};
 struct Beam{double h,angle[64],part[64];};vector<Beam> beams; // the steering beams of the plan by altitude, for 64 dates

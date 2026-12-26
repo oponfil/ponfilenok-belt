@@ -16,7 +16,7 @@ clearTimeout(sweepTimer);
 // The lengths for the five main areas, 8 more for each factor of ten up to 40 km and 28 above, where every length changes the number of
 // orbits. Lighter ribbons can be longer than the longest one with the default properties. Their orbits
 // are those of the first of these lighter designs, in g/m2 and % of deflected light, that can be so long.
-const main=[10,30,100,325,plan.longest],lengths=[...main],lighter=[[200,30],[100,30],[50,30],[50,15]].map(([m,d])=>packing.ribbon(m/1000,d/100,absorptance/100)),end=lighter.at(-1).longest;
+const main=[25,50,100,325,plan.longest],lengths=[10,...main],lighter=[[200,30],[100,30],[50,30],[50,15]].map(([m,d])=>packing.ribbon(m/1000,d/100,absorptance/100)),end=lighter.at(-1).longest;
 for(const [from,to,n] of [[10,40,8],[40,plan.longest,28],[plan.longest,end,28]]){const steps=Math.round(n*Math.log10(to/from));for(let i=1;i<=steps;i++){const v=+(from*(to/from)**(i/steps)).toPrecision(3);if(main.every(m=>Math.abs(v/m-1)>.03))lengths.push(v)}}
 lengths.sort((a,b)=>a-b);
 put(Float64Array,density,deflected,absorptance);put(Int32Array,lengths.length);
