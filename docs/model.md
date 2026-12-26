@@ -140,7 +140,7 @@ So the beam also holds the twist. It rises more on one half of the width than on
 | 200 g/m² | 1.4° | 0.01% |
 | 100 g/m² | 2.8° | 0.04% |
 
-The loss is so small that the simulator leaves it out. The torque is about 0.25 N·m for a ribbon of 25 km and 5 N·m for 500 km. With less than about 25% of deflected light the beam cannot give it: in a flight with 20% neighbours touched. Then the centre of the light pressure must be closer to the centre of mass. The page does not check this.
+The loss is so small that the simulator leaves it out. The torque reaches about 0.5 N·m for a ribbon of 25 km and 10 N·m for 500 km, when the Sun stands closest to the normal of the orbit. `ribbon_swing.cpp` gives half of this, because it keeps the Sun at its largest angle. With less than about 25% of deflected light the beam cannot give it: in a flight with 20% neighbours touched. Then the centre of the light pressure must be closer to the centre of mass. The page does not check this.
 
 ### Gap between neighbours
 
