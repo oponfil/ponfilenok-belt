@@ -15,7 +15,7 @@ With a connection, the magnifier and the enlarged scene also load satellite imag
 ## What it shows
 
 - Flat ribbons, 20 m wide and 10 to 623 km long, in the plane of their orbit. Gravity keeps them upright, and they do not turn to the Sun.
-- Rhombic panels that always face the Sun, of any area from 1 to 11.75 million km², in four altitude belts from 800 to 5,974 km: A (lower), B (BELT), C (upper) and D (outer).
+- Rhombic panels that always face the Sun, of any area from 1 to 11.75 million km², in [four altitude belts](docs/guide.md#belt-colours) from 800 to 5,974 km: A (lower), B (BELT), C (upper) and D (outer).
 - Power through the year, day by day, and its annual mean, with the sunlight reflected by Earth.
 - Mutual influence of the belts and Earth: shading, heating and the net effect, in PW or °C.
 - Panel temperature and the heating of Earth, with adjustable efficiency, absorptance, deflected light, emissivity and on-board use of electricity.

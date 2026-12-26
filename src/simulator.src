@@ -1668,8 +1668,8 @@ function backColors(){
 }
 // The sunlit side is dark and glossy, like glass over solar cells. What the panels do not absorb they reflect as a mirror does,
 // so from most directions only the black sky is seen in them. The scene brightens the bands for visibility.
-// In codes order (B, A, C, D): cool gold, ice blue, silver, indigo. Use lighter shades for the controls and plots.
-const bandTones=[[147,139,105],[48,124,161],[83,92,112],[49,39,91]];
+// In codes order (B, A, C, D): cool gold, blue, silver, indigo. Use lighter shades for the controls and plots.
+const bandTones=[[147,139,105],[39,101,131],[83,92,112],[49,39,91]];
 const sheenColors=bandTones.map(q=>q.map(v=>255*v/max(...q)));
 const colors=sheenColors.map(q=>'#'+q.map(v=>Math.round(80+175*v/255).toString(16).padStart(2,'0')).join(''));
 // The panels show the mirror image of the Sun, for the same camera as the Sun in the background (sunFocus) and at the same
@@ -1913,19 +1913,47 @@ function paint(buf,p,f,r,lf,quality,ribbons,smooth){
     rr=base[0]*val;gg=base[1]*val;bb=base[2]*val;
     if(strong&&!dark&&!behind){
      // Angle between the reflected sunlight and the direction to the camera, which changes over the picture.
-     const q=buf.look,far=sqrt(1+q*q*r2),toSun=(d-q*(X*sx+Y*sy))/far;let off;
+     const q=buf.look,far=sqrt(1+q*q*r2),toSun=(d-q*(X*sx+Y*sy))/far;let nx=sun[0],ny=sun[1],nz=sun[2],off;
      if(mode===1)off=acos(min(1,toSun));
      else if(ribbon)off=2*acos(min(1,abs(co*(sun[0]+F[0]/far-q*(X*U[0]+Y*V[0])/far)-s*(sun[2]+F[2]/far-q*(X*U[2]+Y*V[2])/far))/sqrt(2+2*toSun)));
      else{
       // The drawn sheet consists of small flat pieces. A mirror needs the exact normal of the Surface at u and v.
       const e0=F[0]-q*(X*U[0]+Y*V[0]),e1=F[1]-q*(X*U[1]+Y*V[1]),e2=F[2]-q*(X*U[2]+Y*V[2]),[q0,q1]=tilts[c],si=sin(q0+v*(q1-q0)),cu=sqrt(1-si*si),pu=sin(u*T),pv=cos(u*T),lean=3.5*si/cu*pu;
       const n0=cu-lean*si*pu,n1=-lean*pv,n2=-si-lean*cu*pu;
+      const invN=1/sqrt(1+lean*lean);nx=n0*invN;ny=n1*invN;nz=n2*invN;
       off=2*acos(min(1,abs(n0*(sun[0]+e0/far)+n1*(sun[1]+e1/far)+n2*(sun[2]+e2/far))/sqrt((1+lean*lean)*(2+2*toSun))))
+     }
+     // Reflect the viewing ray about the panel normal and intersect it with the unit Earth.
+     if(mode!==2){
+       const vx=(F[0]-q*(X*U[0]+Y*V[0]))/far,vy=(F[1]-q*(X*U[1]+Y*V[1]))/far,vz=(F[2]-q*(X*U[2]+Y*V[2]))/far,
+             nf=nx*vx+ny*vy+nz*vz,rx=2*nf*nx-vx,ry=2*nf*ny-vy,rz=2*nf*nz-vz,
+             t=-(x*rx+y*ry+a*rz),h=t*t+1-r2-z*z;
+       if(t>0&&h>0){
+         const dist=t-sqrt(h),px=x+rx*dist,py=y+ry*dist,pz=a+rz*dist;
+         const ix=floor(1024+(atan2(py,px)-rot)*2048/T)&2047,iy=min(1023,floor(512-asin(max(-1,min(1,pz)))*1024/PI));
+         const idx=4*(iy*2048+ix),dayMap=tex[0],illum=sqrt(max(0,ds+dist*(rx*sun[0]+ry*sun[1]+rz*sun[2]))),edge=(1-sqrt(h))**3;
+         const mix=strong*min(1,val/lit)*min(1,h*30)*(.54+.38*(1-abs(nf))**3);
+         rr+=mix*(dayMap[idx]*illum+32*edge-.55*rr);
+         gg+=mix*(dayMap[idx+1]*illum+100*edge-.55*gg);
+         bb+=mix*(dayMap[idx+2]*illum+166*edge-.55*bb)
+       }
+       // The curved sheet has a wider highlight along the bend and a brighter rim.
+       if(mode===0){
+         const nv=abs(nf),grazing=(1-min(1,nv))**3;
+         const hl=sqrt(max(1e-12,2+2*toSun)),along=(ny*(sun[0]+vx)-nx*(sun[1]+vy))/hl;
+         const streak=Math.exp(-off*off/.35-75*along*along);
+         const shade=.59+.39*Math.exp(-off*off/.68);
+         rr*=shade;gg*=shade;bb*=shade;
+         const broad=strong*(1-loss)*min(1,val/lit)*(.30*Math.exp(-off*off/.065)+.33*streak+.105*grazing);
+         rr+=broad*(228-rr);gg+=broad*(238-gg);bb+=broad*(255-bb)
+       }
      }
      const near=off/sheenWidth;
      if(near<3){
-      const image=strong*(1-loss)*min(1,max(0,(disk-off)/pixel+.5)),soft=.5*strong*(1-loss)*Math.exp(-near*near),k=min(1,val/lit),a=sheenColors[c],e=imageColors[c];
+      const image=strong*(1-loss)*min(1,max(0,(disk-off)/pixel+.5)),soft=.23*strong*(1-loss)*Math.exp(-near*near),k=min(1,val/lit),a=sheenColors[c],e=imageColors[c];
       rr+=soft*(a[0]*k-rr);gg+=soft*(a[1]*k-gg);bb+=soft*(a[2]*k-bb);
+      const spec=.83*strong*(1-loss)*k*Math.exp(-near*near*12);
+      rr+=spec*(246-rr);gg+=spec*(250-gg);bb+=spec*(255-bb)
       if(image){rr+=image*(e[0]-rr);gg+=image*(e[1]-gg);bb+=image*(e[2]-bb);shown+=image;buf.glint.glare[floor(j/glareStep)*buf.glint.gw+floor(i/glareStep)]+=image/glareStep**2}
      }
     }

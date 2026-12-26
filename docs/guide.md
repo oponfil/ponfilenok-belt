@@ -4,6 +4,19 @@ Open `ponfilenok-belt.html` in Chrome. It starts with the BELT alone and ribbons
 
 The line with the name stands above the panel on the right, on a phone above the scene. The black hole and the cat next to it open the website of Entropianism and the source code on GitHub, and the button switches between English and Russian. The first visit follows the language of the browser, later ones your last choice. An address with `?lang=ru` or `?lang=en` always opens in that language.
 
+## Belt colours
+
+The letters A–D identify the belts in order of increasing altitude. When describing the scene, you can also refer to each belt by colour. For example, the **Golden Belt** is belt B, the **Belt of Eternal Light (BELT)**.
+
+| ID | Belt | Colour | Base colour (HEX) | Informal name |
+| --- | --- | --- | --- | --- |
+| A | Lower belt | Blue | `#276583` | Blue Belt |
+| B | Belt of Eternal Light (BELT) | Gold | `#938B69` | Golden Belt |
+| C | Upper belt | Silver | `#535C70` | Silver Belt |
+| D | Outer belt | Indigo | `#31275B` | Indigo Belt |
+
+The HEX values give the base colours of the sunlit faces. Shadows and reflections change how they appear. On the reverse side, colour shows temperature. Use the letters A–D in tables and calculations so each belt is identifiable from either side.
+
 ## Scene
 
 - **Drag** to orbit, **scroll** to zoom up to 20×. The camera follows the Sun through the year until you drag.
@@ -15,7 +28,7 @@ The line with the name stands above the panel on the right, on a phone above the
 What the scene shows:
 
 - **The Sun** appears in the background when the camera looks towards it, at its true angular size of about half a degree. The glow around it is wider: it makes the Sun look at least as bright as its reflection in the panels. Earth and the orbits are drawn without perspective, so zooming does not move the Sun.
-- **The sunlit side of the panels** is dark and glossy, like glass over solar cells. From Earth outwards the belts are ice blue (A), cool gold (B, BELT), silver (C) and indigo (D). The Sun is reflected in them as in a mirror. To see it on BELT, start from **Sun view** and drag sideways by about 19°: a small bright disk slides along the belt, and the magnifier shows it made of single panels. In Surface mode the sheet is curved, so the reflection is a bright point. With BELT alone it is seen from few directions, with all belts from most. The less light the panels absorb, the stronger the reflection. In reality the belts would be darker and the reflected Sun much brighter. See [model.md](model.md#sunlit-side-and-deflected-light-in-the-scene).
+- **The sunlit side of the panels** is dark and glossy, like glass over solar cells. The Sun is reflected in them as in a mirror. To see it on BELT, start from **Sun view** and drag sideways by about 19°: a small bright disk slides along the belt, and the magnifier shows it made of single panels. In Surface mode the sheet is curved, so the reflection is a bright point. Turn the view to see a broader highlight follow the curve. Both the sheet and the rhombi can also reflect Earth. With BELT alone it is seen from few directions, with all belts from most. The less light the panels absorb, the stronger the reflection. In reality the belts would be darker and the reflected Sun much brighter. See [model.md](model.md#sunlit-side-and-deflected-light-in-the-scene).
 - **Deflected light** shows as a pink flash when the camera looks along the panels: 0° to 7° above them, on the side of the Sun. From most sides the two ends of the belt flash. From the side to which the panels send their main beams, the whole belt does. **Side view** turns the camera there. A line at the top tells how many times as bright as Earth the flash is from this direction. It compares all panels with Earth lit by half, only in infrared light beyond 0.97 µm. In Surface mode the ends of the sheet flash too. The pink is a false colour, because this light is infrared. If the camera stays in place and the date changes, a flash comes and goes in about a week or two, as a distant observer would see it. The beams are drawn about ten times wider than they are, otherwise they would be hard to find. See [model.md](model.md#sunlit-side-and-deflected-light-in-the-scene).
 - **The dark side of the panels** has a false colour that shows the temperature, from dark red to amber. At the default settings sunlit panels are at 38–55 °C, and most of the scale lies there, so a difference of one or two degrees is visible. Panels in shade are much darker. In Surface mode the side away from the Sun has the same colours. Parts that the Sun meets at a low angle are colder and darker.
 - **Shadows** on Earth and on the panels show one moment and the central solar ray. Panels too small for the picture cast an even shadow with their average density. The power figures do not come from the picture. They include the whole solar disk and all overlaps.

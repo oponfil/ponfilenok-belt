@@ -248,8 +248,8 @@ if(part('pressure')){
   panelNow.deflected=0;layOut();assert(lit(3,270)===null,'nothing deflected');panelNow.deflected=30;layOut();[az,el,phase,mask,mode,panelArea]=was;update()}
  // The controls use altitude order, while the model puts BELT first.
  {const hex=q=>q.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-  assert(order.map(c=>hex(bandTones[c])).join() === '307ca1,938b69,535c70,31275b','ice blue, cool gold, silver, indigo');
-  assert(order.map(c=>hex(sheenColors[c])).join() === '4cc4ff,fff1b6,bdd1ff,896dff','coloured sheen');
+  assert(order.map(c=>hex(bandTones[c])).join() === '276583,938b69,535c70,31275b','blue, cool gold, silver, indigo');
+  assert(order.map(c=>hex(sheenColors[c])).join() === '4cc5ff,fff1b6,bdd1ff,896dff','coloured sheen');
   assert(hex(imageColors[0])==='f6faff','cool white solar disk on BELT');
   // The reflection of the Sun: a disk opposite to the Sun in the sky, as large as the Sun and only where there are panels.
   const was=[az,el,phase,mask,mode,panelArea,fromSun];mask=1;mode=1;panelArea=1;phase=83;sun=season(phase);update();fromSun=false;
