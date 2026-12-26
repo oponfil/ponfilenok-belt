@@ -246,10 +246,11 @@ if(part('pressure')){
    assert(mean>.75*all&&mean<all&&around.some(v=>!v),'light of the Surface '+[mean,all])}
   panelNow.deflected=0;assert(!flashes(frame(az,el)[2],panelFrame(sun)),'no flash of the Surface without deflected light');panelNow.deflected=30;mode=1;update();
   panelNow.deflected=0;layOut();assert(lit(3,270)===null,'nothing deflected');panelNow.deflected=30;layOut();[az,el,phase,mask,mode,panelArea]=was;update()}
- // The sunlit side is dark in every band and equally bright for the eye. BELT is blue, the others keep the hue of their labels.
- {for(const q of bandTones)assert(abs(sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2)-beltTone)<.01&&max(...q)<110,'all bands equally dark '+q);
-  assert(bandTones[0][2]>1.4*bandTones[0][1]&&bandTones[0][1]>1.4*bandTones[0][0],'BELT is blue '+bandTones[0]);
-  bandTones.slice(1).forEach((q,c)=>[1,3,5].forEach((i,k)=>assert(abs(q[k]/max(...q)-parseInt(colors[c+1].slice(i,i+2),16)/max(...[1,3,5].map(i=>parseInt(colors[c+1].slice(i,i+2),16))))<1e-9,'hue of band '+(c+1))));
+ // The controls use altitude order, while the model puts BELT first.
+ {const hex=q=>q.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+  assert(order.map(c=>hex(bandTones[c])).join() === '307ca1,938b69,535c70,31275b','ice blue, cool gold, silver, indigo');
+  assert(order.map(c=>hex(sheenColors[c])).join() === '4cc4ff,fff1b6,bdd1ff,896dff','coloured sheen');
+  assert(hex(imageColors[0])==='f6faff','cool white solar disk on BELT');
   // The reflection of the Sun: a disk opposite to the Sun in the sky, as large as the Sun and only where there are panels.
   const was=[az,el,phase,mask,mode,panelArea,fromSun];mask=1;mode=1;panelArea=1;phase=83;sun=season(phase);update();fromSun=false;
   const from=angle=>{const lf=panelFrame(sun),F=sun.map((v,c)=>v*cos(angle*D)+lf[0][c]*sin(angle*D));az=atan2(F[1],F[0]);el=asin(F[2]);draw();
@@ -258,7 +259,7 @@ if(part('pressure')){
    for(let k=0;k<view.z.length;k++)if(view.z[k]>-9&&Math.hypot(k%view.w-view.ox,floor(k/view.w)-view.oy)>shot.r*cv.width/shot.W*1.06){n++;for(let i=0;i<3;i++)sum[i]+=p[4*k+i]}
    assert(n>200,'BELT beside Earth '+n);return sum.map(v=>v/n)};
   assert(!from(0).share&&!from(60).share,'no image of the Sun on BELT in Sun view and from the side');
-  const off=colour();assert(off[2]>1.3*off[1]&&off[1]>1.3*off[0]&&max(...off)<130,'BELT is dark blue '+off);
+  const off=colour();assert(off[0]>off[1]&&off[0]<1.12*off[1]&&off[1]>1.2*off[2]&&off[1]<1.45*off[2]&&max(...off)<165,'BELT is cool gold '+off);
   const image=from(19),f=shot.f,place=-sunFocus*min(view.w,view.h)/dot(sun,f[2]);snapshot('reflection');
   assert(image.share>.6&&Math.hypot(image.x-place*dot(sun,f[0]),image.y-place*dot(sun,f[1]))<8,'the image is opposite to the Sun '+JSON.stringify([image,place*dot(sun,f[0]),place*dot(sun,f[1])]));
   panelNow.absorptance=99;assert(mirrorStrength()>.3&&mirrorStrength()<.33,'weaker image');panelNow.absorptance=100;assert(!from(19).share,'no image without reflection');panelNow.absorptance=90;

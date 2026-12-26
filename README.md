@@ -2,7 +2,7 @@
 
 An interactive 3D model of the Belt of Eternal Light (BELT): orbital solar panels for data centers, on dawn–dusk orbits around Earth. All orbits are Sun-synchronous with an 18:00 LTAN (local time of the ascending node).
 
-![The simulator: three belts of orbiting panels around Earth, with the power, the annual cycle and the mutual influence of the belts](docs/screenshot.jpg)
+![The simulator: four belts of orbiting panels around Earth, with the power, the annual cycle and the mutual influence of the belts](docs/screenshot.jpg)
 
 ## Run it
 

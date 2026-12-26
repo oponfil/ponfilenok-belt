@@ -218,7 +218,7 @@ const plural=(n,one,few,many)=>{const a=n%100,b=n%10;return a>10&&a<15?many:b===
 const orbitWord=n=>tr(n===1?'orbit':'orbits',plural(n,'орбита','орбиты','орбит')),panelWord=n=>mode===2?tr('ribbons',plural(n,'лента','ленты','лент')):tr('panels',plural(n,'панель','панели','панелей'));
 // Belts by their internal number, which the masks and tables use: BELT, lower, upper, outer. The letters go by altitude,
 // from the bottom up: A is the lower belt and B is BELT. "order" lists the numbers in the order of the letters.
-const names=['Belt of Eternal Light','Lower belt','Upper belt','Outer belt'],codes='BACD',order=[1,0,2,3],colors=['#f2f6fa','#ffc173','#35e07f','#d69afb'],limits=[[1442,2434],[800,1442],[2434,3272],[3272,TOP-R]];
+const names=['Belt of Eternal Light','Lower belt','Upper belt','Outer belt'],codes='BACD',order=[1,0,2,3],limits=[[1442,2434],[800,1442],[2434,3272],[3272,TOP-R]];
 const fmt=x=>x.toLocaleString(tr('en-US','ru-RU'),{maximumFractionDigits:2,useGrouping:tr(true,'min2')}),pw=x=>dec(x.toFixed(2)),buttons=id=>Array.from($(id).children);
 // The tables and maps stand before this script as base64 text, in parts, so that the page can show how much has arrived.
 window.stopCounting?.();
@@ -1667,14 +1667,15 @@ function backColors(){
  return balance.shade.map((q,c)=>q?Array.from({length:backSteps+1},(_,i)=>infraredColor(celsius(q+sunlight*(mode?facing(design,c,phase):1)*i/backSteps,e))):null)
 }
 // The sunlit side is dark and glossy, like glass over solar cells. What the panels do not absorb they reflect as a mirror does,
-// so from most directions only the black sky is seen in them. BELT is dark blue, the other bands are dark shades of their own
-// colours, all equally bright for the eye. This is brighter than in reality, otherwise the panels would be lost in the dark.
-const beltTone=62,bandHues=['#3f7fc4',...colors.slice(1)].map(c=>{const q=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),k=sqrt(.2126*q[0]**2+.7152*q[1]**2+.0722*q[2]**2);return q.map(v=>v/k)});
-const bandTones=bandHues.map(q=>q.map(v=>beltTone*v));
+// so from most directions only the black sky is seen in them. The scene brightens the bands for visibility.
+// In codes order (B, A, C, D): cool gold, ice blue, silver, indigo. Use lighter shades for the controls and plots.
+const bandTones=[[147,139,105],[48,124,161],[83,92,112],[49,39,91]];
+const sheenColors=bandTones.map(q=>q.map(v=>255*v/max(...q)));
+const colors=sheenColors.map(q=>'#'+q.map(v=>Math.round(80+175*v/255).toString(16).padStart(2,'0')).join(''));
 // The panels show the mirror image of the Sun, for the same camera as the Sun in the background (sunFocus) and at the same
 // size. All panels face the Sun, so together they are one large flat mirror and the image is opposite to the Sun in the sky.
 // Around it there is a sheen in the colour of the band, because real panels are not perfectly flat and parallel.
-const sheenWidth=9*D,sheenColors=bandHues.map(q=>q.map(v=>255*v/max(...q))),imageColors=sheenColors.map((q,c)=>c?q.map(v=>.6*255+.4*v):[255,253,244]);
+const sheenWidth=9*D,imageColors=sheenColors.map((q,c)=>c?q.map(v=>.6*255+.4*v):[246,250,255]);
 // Angular radius of the Sun on the selected date.
 const sunRadius=()=>.26656*D/(1-.0167*cos(T*phase/180));
 // The reflected Sun is far too bright for a screen, so its strength grows only with the square root of the reflected share.
